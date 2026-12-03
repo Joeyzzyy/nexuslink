@@ -29,11 +29,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "請選擇機票檔案", code: "OCR_NO_FILE" }, { status: 400 });
   }
   if (!ACCEPT.includes(file.type)) {
-    return Response.json({ error: "格式不支持（僅限 JPG/PNG/PDF）", code: "BAD_FORMAT" }, { status: 400 });
+    return Response.json({ error: "格式唔支援（只限圖片或可攜式檔案）", code: "BAD_FORMAT" }, { status: 400 });
   }
   if (file.size > 4 * 1024 * 1024) {
     return Response.json(
-      { error: "檔案超過 4MB 上限，請壓縮或截圖後再上傳", code: "FILE_TOO_LARGE" },
+      { error: "檔案超過 4 兆字節上限，請壓縮或截圖後再上傳", code: "FILE_TOO_LARGE" },
       { status: 400 }
     );
   }
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   } catch (e) {
     console.error("[parse-ticket]", e);
     return Response.json(
-      { error: e instanceof Error ? e.message : "識別失敗，請手動輸入" },
+      { error: "識別失敗，請手動輸入" },
       { status: 500 }
     );
   }

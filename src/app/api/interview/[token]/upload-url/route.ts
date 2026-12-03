@@ -9,11 +9,11 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** 整場連續錄製：視頻上限 200MB（≈70KB/s 碼率下 45 分鐘綽綽有餘） */
+/** 整場連續錄製：視頻上限 200 兆字節（≈70KB/s 碼率下 45 分鐘綽綽有餘） */
 const MAX_SESSION_VIDEO_SIZE = 200 * 1024 * 1024;
-/** 整場 WAV 音頻上限 48MB（16kHz mono 16-bit ≈ 32KB/s，25 分鐘綽綽有餘） */
+/** 整場 WAV 音頻上限 48 兆字節（16kHz mono 16-bit ≈ 32KB/s，25 分鐘綽綽有餘） */
 const MAX_SESSION_AUDIO_SIZE = 48 * 1024 * 1024;
-/** 逐題模式單題視頻上限 30MB（90 秒 @500kbps ≈ 5.6MB，留足餘量） */
+/** 逐題模式單題視頻上限 30 兆字節（90 秒 @500kbps ≈ 5.6 兆字節，留足餘量） */
 const MAX_QUESTION_VIDEO_SIZE = 30 * 1024 * 1024;
 
 const QUESTION_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
@@ -24,7 +24,7 @@ const QUESTION_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
  *  - 整場錄製：{ kind: "session", size, contentType }
  *  - 逐題錄製：{ kind: "question", questionId, attempt?, size, contentType }
  *  - 作品照片：{ kind: "photo", photoKey, size, contentType }  photoKey: dish-1 / dish-2 / dish-3 / work-1 / work-2
- * 生成 Supabase 簽名上傳 URL（瀏覽器直傳，繞開 Vercel 4.5MB 限制）。
+ * 生成 Supabase 簽名上傳 URL（瀏覽器直傳，繞開 Vercel 4.5 兆字節 限制）。
  * contentType 支持視頻（webm/mp4）、audio/wav（客戶端提取嘅純音頻）及作品照片（jpeg/png）。
  */
 export async function POST(
@@ -68,10 +68,10 @@ export async function POST(
   if (body.kind === "session") {
     if (isPhoto) return Response.json({ error: "文件格式不支持" }, { status: 400 });
     if (isAudio && body.size > MAX_SESSION_AUDIO_SIZE) {
-      return Response.json({ error: "音頻超過 48MB 上限" }, { status: 400 });
+      return Response.json({ error: "音頻超過 48 兆字節 上限" }, { status: 400 });
     }
     if (!isAudio && body.size > MAX_SESSION_VIDEO_SIZE) {
-      return Response.json({ error: "視頻超過 200MB 上限" }, { status: 400 });
+      return Response.json({ error: "視頻超過 200 兆字節 上限" }, { status: 400 });
     }
     const ext = isAudio ? "wav" : baseType === "video/mp4" ? "mp4" : "webm";
     path = `videos/${interview.id}/session.${ext}`;
@@ -85,10 +85,10 @@ export async function POST(
     }
     const attempt = Math.min(Math.max(Math.floor(body.attempt || 1), 1), 4);
     if (isAudio && body.size > MAX_SESSION_AUDIO_SIZE) {
-      return Response.json({ error: "音頻超過 48MB 上限" }, { status: 400 });
+      return Response.json({ error: "音頻超過 48 兆字節 上限" }, { status: 400 });
     }
     if (!isAudio && body.size > MAX_QUESTION_VIDEO_SIZE) {
-      return Response.json({ error: "視頻超過 30MB 上限" }, { status: 400 });
+      return Response.json({ error: "視頻超過 30 兆字節 上限" }, { status: 400 });
     }
     const ext = isAudio ? "wav" : baseType === "video/mp4" ? "mp4" : "webm";
     path = `videos/${interview.id}/q/${body.questionId}-a${attempt}.${ext}`;
@@ -101,7 +101,7 @@ export async function POST(
       return Response.json({ error: "缺少參數" }, { status: 400 });
     }
     if (body.size > MAX_PHOTO_SIZE) {
-      return Response.json({ error: "照片超過 10MB 上限" }, { status: 400 });
+      return Response.json({ error: "照片超過 10 兆字節 上限" }, { status: 400 });
     }
     const ext = baseType === "image/png" ? "png" : "jpg";
     path = `photos/${interview.id}/${body.photoKey}.${ext}`;

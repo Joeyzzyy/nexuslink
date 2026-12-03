@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   const subscription = await getActiveSubscription(customer.id);
   if (!subscription) {
     return Response.json(
-      { error: "AI 面試為付費功能，請先訂閱 Basic（HK$199/月）或 Advanced（HK$399/月）計劃", code: "SUBSCRIPTION_REQUIRED" },
+      { error: "人工智能面試為付費功能，請先訂閱基本計劃（每月港幣 199 元）或進階計劃（每月港幣 399 元）", code: "SUBSCRIPTION_REQUIRED" },
       { status: 402 }
     );
   }
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
   const plan = form.get("plan") === "advanced" ? "advanced" : "basic";
   if (plan === "advanced" && subscription.plan !== "advanced") {
     return Response.json(
-      { error: "自製 CV 面試需要 Advanced Plan（HK$399/月），請升級訂閱", code: "PLAN_UPGRADE_REQUIRED" },
+      { error: "自製履歷面試需要進階計劃（每月港幣 399 元），請升級訂閱", code: "PLAN_UPGRADE_REQUIRED" },
       { status: 403 }
     );
   }
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
   // 簡歷必填：basic（核實 CV）冇簡歷無法做匹配分析；advanced（自製 CV）由問答生成 CV，簡歷可選
   if (plan === "basic" && !hasResumeFile && !resumeText) {
     return Response.json(
-      { error: "請上傳工人簡歷（PDF/TXT）或貼上簡歷文字，沒有簡歷不能發起核實 CV 面試" },
+      { error: "請上傳工人履歷（可攜式檔案或純文字檔）或貼上履歷文字，未有履歷不能發起核實履歷面試" },
       { status: 400 }
     );
   }
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
   // 上傳簡歷原件 + 提取文字（PDF/TXT）
   if (hasResumeFile) {
     if (resumeFile.size > 4 * 1024 * 1024) {
-      return Response.json({ error: "簡歷文件不能超過 4MB" }, { status: 400 });
+      return Response.json({ error: "履歷檔案不能超過 4 兆字節" }, { status: 400 });
     }
     const ext = resumeFile.name.split(".").pop()?.toLowerCase() || "bin";
     resumeFilePath = `resumes/${Date.now()}-${randomBytes(4).toString("hex")}.${ext}`;

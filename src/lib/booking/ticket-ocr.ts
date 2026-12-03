@@ -95,7 +95,7 @@ export async function parseTicket(
 
   // 路線 B：Gemini
   const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("機票自動識別未配置（GEMINI_API_KEY），請手動輸入");
+  if (!key) throw new Error("機票自動識別未配置，請手動輸入");
 
   const res = await fetch(`${GEMINI_URL}?key=${key}`, {
     method: "POST",

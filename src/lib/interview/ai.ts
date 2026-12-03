@@ -1,5 +1,5 @@
 /**
- * 視頻面試 AI 能力。
+ * 視頻面試 人工智能 能力。
  *
  * 優先級：
  * - 語音轉寫：STT_API_KEY（OpenAI 兼容平台，默認硅基流動 SenseVoice）> GEMINI_API_KEY（直接吃視頻文件）
@@ -122,7 +122,7 @@ export async function transcribeVideo(
   // 註：MiniMax STT（asr-1.0）唔接受 mp4/webm 容器，所以唔加 MiniMax 路線，保留 Gemini 兜底
   if (process.env.GEMINI_API_KEY) {
     if (videoBuffer.length > 20 * 1024 * 1024) {
-      throw new Error("視頻超過 Gemini 內聯上限（20MB），請縮短錄製時間");
+      throw new Error("影片超過服務內聯上限（20 兆字節），請縮短錄製時間");
     }
     const text = await geminiGenerate(
       [
@@ -228,7 +228,7 @@ export async function generateReport(
   if (!hasLlm()) {
     return {
       score: 0,
-      summary: "AI 未配置（MINIMAX_API_KEY / GEMINI_API_KEY），未生成報告。",
+      summary: "人工智能 未配置（MINIMAX_API_KEY / GEMINI_API_KEY），未生成報告。",
       strengths: [],
       concerns: [],
       resumeMatch: "",
@@ -257,7 +257,7 @@ export async function generateReport(
   }
 }
 
-/** Advanced（自製 CV）生成的結構化 CV；欄位值全部為面試作答提取/整理的文字 */
+/** Advanced（自製 履歷）生成的結構化 履歷；欄位值全部為面試作答提取/整理的文字 */
 export interface WorkerCv {
   fullName: string;
   summary: string;
@@ -273,7 +273,7 @@ export interface WorkerCv {
 }
 
 /**
- * 自製 CV：工人姓名 + 全部問答逐字稿 → 結構化 CV（提取作答中的事實資料，唔好虛構）。
+ * 自製 履歷：工人姓名 + 全部問答逐字稿 → 結構化 履歷（提取作答中的事實資料，唔好虛構）。
  * 失敗拋出異常，由調用方決定降級（面試照常完成）。
  */
 export async function generateCv(
@@ -281,13 +281,13 @@ export async function generateCv(
   qaList: { question: string; answer: string }[]
 ): Promise<WorkerCv> {
   if (!hasLlm()) {
-    throw new Error("AI 未配置（MINIMAX_API_KEY / GEMINI_API_KEY），未能生成 CV");
+    throw new Error("人工智能 未配置（MINIMAX_API_KEY / GEMINI_API_KEY），未能生成 履歷");
   }
   const qa = qaList
     .map((q, i) => `Q${i + 1} ${q.question}\nA：${q.answer}`)
     .join("\n\n");
   const raw = await llmJson(
-    "你係外傭 CV 整理助手。根據工人視頻面試逐字稿，為工人製作一份結構化 CV。只提取作答中明確提到嘅事實（姓名、年齡、國籍、學歷、語言、工作經驗、技能、照顧經驗、可到崗時間等），唔好虛構、唔好推測；搵唔到嘅欄位留空字串/空數組。語言能力用簡短清單（如 \"English（fluent）\"）。照顧經驗按類型（長者/寵物/家務烹飪/小童/嬰幼兒）逐項一句話。全部用繁體中文。只輸出 JSON：{\"fullName\": string, \"summary\": string(50字內個人簡介), \"basicInfo\": [{\"label\": string, \"value\": string}](如年齡/國籍/宗教/婚姻狀況等), \"languages\": string[], \"workExperience\": string[](每段一句話), \"skills\": string[], \"careExperience\": [{\"label\": string, \"value\": string}], \"education\": string, \"availability\": string, \"additionalNotes\": string(其他值得僱主留意嘅事項，冇則空)}。",
+    "你係外傭 履歷 整理助手。根據工人視頻面試逐字稿，為工人製作一份結構化 履歷。只提取作答中明確提到嘅事實（姓名、年齡、國籍、學歷、語言、工作經驗、技能、照顧經驗、可到崗時間等），唔好虛構、唔好推測；搵唔到嘅欄位留空字串/空數組。語言能力用簡短中文清單（如「英文（流利）」）。照顧經驗按類型（長者/寵物/家務烹飪/小童/嬰幼兒）逐項一句話。全部用繁體中文。只輸出 JSON：{\"fullName\": string, \"summary\": string(50字內個人簡介), \"basicInfo\": [{\"label\": string, \"value\": string}](如年齡/國籍/宗教/婚姻狀況等), \"languages\": string[], \"workExperience\": string[](每段一句話), \"skills\": string[], \"careExperience\": [{\"label\": string, \"value\": string}], \"education\": string, \"availability\": string, \"additionalNotes\": string(其他值得僱主留意嘅事項，冇則空)}。",
     `工人姓名：${workerName}\n\n【面試問答】\n${qa}`
   );
   try {
@@ -315,7 +315,7 @@ export async function generateCv(
       generatedBy: "ai",
     };
   } catch {
-    throw parseError("MiniMax / Gemini（CV 生成）", raw);
+    throw parseError("MiniMax / Gemini（履歷 生成）", raw);
   }
 }
 
@@ -333,7 +333,7 @@ export interface EmployerRecord {
 }
 
 /**
- * Advanced v2（實時逐題）生成的結構化 CV，對照甲方《advanced CV template.pdf》11 章。
+ * Advanced v2（實時逐題）生成的結構化 履歷，對照甲方《advanced 履歷 template.pdf》11 章。
  * 欄位值全部為面試作答提取/整理的文字，搵唔到留空。
  */
 export interface WorkerCvV2 {
@@ -370,7 +370,7 @@ export interface WorkerCvV2 {
 }
 
 /**
- * 自製 CV v2：工人姓名 + 逐題問答 → 11 章審查表結構。
+ * 自製 履歷 v2：工人姓名 + 逐題問答 → 11 章審查表結構。
  * 問答中「僱主#k」前綴嘅題目按順序歸入 employers[k-1] 嘅 6 個欄位。
  * 失敗拋出異常，由調用方決定降級（面試照常完成）。
  */
@@ -379,7 +379,7 @@ export async function generateCvV2(
   qaList: { question: string; answer: string }[]
 ): Promise<WorkerCvV2> {
   if (!hasLlm()) {
-    throw new Error("AI 未配置（MINIMAX_API_KEY / GEMINI_API_KEY），未能生成 CV");
+    throw new Error("人工智能 未配置（MINIMAX_API_KEY / GEMINI_API_KEY），未能生成 履歷");
   }
   const qa = qaList
     .map((q, i) => `Q${i + 1} ${q.question}\nA：${q.answer}`)
@@ -460,6 +460,6 @@ export async function generateCvV2(
       photoNote: str(parsed.photoNote),
     };
   } catch {
-    throw parseError("MiniMax / Gemini（CV 生成 v2）", raw);
+    throw parseError("MiniMax / Gemini（履歷 生成 v2）", raw);
   }
 }

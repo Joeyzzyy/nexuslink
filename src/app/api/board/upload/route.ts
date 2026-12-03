@@ -38,10 +38,10 @@ export async function POST(request: Request) {
   }
   const ext = ACCEPT[file.type];
   if (!ext) {
-    return Response.json({ error: "格式不支持（僅限 JPG/PNG/WebP/GIF）" }, { status: 400 });
+    return Response.json({ error: "格式唔支援（只限常見圖片格式）" }, { status: 400 });
   }
   if (file.size > 4 * 1024 * 1024) {
-    return Response.json({ error: "圖片超過 4MB 上限，請壓縮後再上傳" }, { status: 400 });
+    return Response.json({ error: "圖片超過 4 兆字節上限，請壓縮後再上傳" }, { status: 400 });
   }
 
   const path = `${customer.id}/${Date.now()}-${randomBytes(4).toString("hex")}.${ext}`;

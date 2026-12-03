@@ -34,7 +34,7 @@ export default function WhatsAppFloat() {
       href={whatsappLink}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="WhatsApp 聯絡我們"
+      aria-label="透過即時通訊聯絡我們"
       className={`fixed bottom-5 right-5 z-50 flex items-center justify-center rounded-full bg-[#25d366] text-white shadow-[0_4px_16px_rgba(37,211,102,0.45)] transition-all duration-500 hover:scale-105 hover:bg-[#1eb856] ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
       } ${compact ? "h-11 w-11" : "h-14 w-14"}`}

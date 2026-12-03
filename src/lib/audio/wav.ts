@@ -42,7 +42,7 @@ export async function blobToWav(blob: Blob): Promise<Blob> {
   const arrayBuffer = await blob.arrayBuffer();
   const w = window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
   const Ctor = w.AudioContext || w.webkitAudioContext;
-  if (!Ctor) throw new Error("瀏覽器唔支持 AudioContext");
+  if (!Ctor) throw new Error("瀏覽器唔支援錄音功能");
   const ctx = new Ctor();
   let decoded: AudioBuffer;
   try {

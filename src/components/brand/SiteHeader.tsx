@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X, UserRound, LogOut, ChevronDown } from "lucide-react";
 import Logo from "./Logo";
-import LanguageSwitcher from "./LanguageSwitcher";
 import { openLogin } from "@/components/auth/login-events";
 import { Button, Modal } from "@/components/ui";
 import { brandName } from "@/lib/brand";
@@ -130,7 +129,6 @@ export default function SiteHeader() {
         )}
 
         <div className="hidden items-center gap-2.5 md:flex">
-          <LanguageSwitcher />
           {authChecked && account ? (
             <>
               {/* 郵箱 + 下拉菜單 */}
@@ -241,9 +239,6 @@ export default function SiteHeader() {
             aria-label={t.header.mobileNav}
           >
             <div className="flex flex-col gap-1 px-5 py-4">
-              <div className="flex justify-end pb-1">
-                <LanguageSwitcher />
-              </div>
               {authChecked && isHome &&
                 NAV_HREFS.map((item) => (
                   <a

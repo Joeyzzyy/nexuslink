@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   // 簡歷必填：沒有簡歷，AI 無法做「簡歷 × 回答」匹配分析
   if (!hasResumeFile && !resumeText) {
     return Response.json(
-      { error: "請上傳工人簡歷（PDF/TXT）或貼上簡歷文字，沒有簡歷不能發起面試" },
+      { error: "請上傳工人履歷（可攜式檔案或純文字檔）或貼上履歷文字，未有履歷不能發起面試" },
       { status: 400 }
     );
   }
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   // 上傳簡歷原件 + 提取文字（PDF/TXT）
   if (hasResumeFile) {
     if (resumeFile.size > 4 * 1024 * 1024) {
-      return Response.json({ error: "簡歷文件不能超過 4MB" }, { status: 400 });
+      return Response.json({ error: "履歷檔案不能超過 4 兆字節" }, { status: 400 });
     }
     const ext = resumeFile.name.split(".").pop()?.toLowerCase() || "bin";
     resumeFilePath = `resumes/${Date.now()}-${randomBytes(4).toString("hex")}.${ext}`;

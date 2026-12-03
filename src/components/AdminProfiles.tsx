@@ -47,8 +47,8 @@ export default function AdminProfiles() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || tc.loadFailed);
         setProfiles(data.profiles);
-      } catch (e) {
-        message.error(e instanceof Error ? e.message : tc.loadFailed);
+      } catch {
+        message.error(tc.loadFailed);
       } finally {
         setLoading(false);
       }

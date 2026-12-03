@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CircleCheck,
   ImagePlus,
-  Languages,
   Mic,
   Send,
   TriangleAlert,
@@ -34,6 +33,14 @@ function isLoopCountItem(item: { category: string | null; display: string }) {
   const def = loopDefOf(item.category);
   return Boolean(def && item.display === def.countText);
 }
+
+function cantoneseText(text: string, translations?: Record<string, string> | null): string {
+  const translated = translations?.yue?.trim();
+  if (translated) return translated;
+  return /[\u3400-\u9fff]/.test(text) ? text : "呢條題目暫時未有粵語版本，請聯絡負責人。";
+}
+
+const CHOICE_LABELS: Record<string, string> = { A: "甲", B: "乙", C: "丙", D: "丁" };
 
 interface Question {
   id: string;
@@ -128,8 +135,8 @@ function uploadWithProgress(
     xhr.onload = () =>
       xhr.status >= 200 && xhr.status < 300
         ? resolve()
-        : reject(new Error("視頻上傳失敗，請檢查網絡後重試"));
-    xhr.onerror = () => reject(new Error("視頻上傳失敗，請檢查網絡後重試"));
+        : reject(new Error("影片上傳失敗，請檢查網絡後重試"));
+    xhr.onerror = () => reject(new Error("影片上傳失敗，請檢查網絡後重試"));
     const form = new FormData();
     form.append("cacheControl", "3600");
     form.append("", blob);
@@ -146,7 +153,7 @@ const BTN_OUTLINE =
 const VIDEO_BPS = 500_000;
 const AUDIO_BPS = 64_000;
 
-/** 頁面外殼（模塊級穩定組件：內聯創建會令子樹每次渲染重掛載，視頻預覽會黑屏） */
+/** 頁面外殼（模塊級穩定組件：內聯創建會令子樹每次渲染重掛載，影片預覽會黑屏） */
 function Shell({
   children,
   lang,
@@ -169,43 +176,8 @@ function Shell({
   );
 }
 
-/** 語言選擇器（模塊級穩定組件） */
-function LangSelector({
-  lang,
-  onChange,
-  label,
-}: {
-  lang: LocaleKey;
-  onChange: (l: LocaleKey) => void;
-  label: string;
-}) {
-  return (
-    <div className="mb-6 flex flex-wrap items-center gap-2">
-      <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#8b95ad]">
-        <Languages size={14} aria-hidden="true" />
-        {label}
-      </span>
-      {LOCALES.map((l) => (
-        <button
-          key={l.key}
-          type="button"
-          onClick={() => onChange(l.key)}
-          aria-pressed={lang === l.key}
-          className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
-            lang === l.key
-              ? "border-[#35a07a] bg-[#e9f5f0] text-[#2a8163]"
-              : "border-[#e6e9f2] bg-white text-[#5d6b85] hover:border-[#35a07a]/50"
-          }`}
-        >
-          {l.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /**
- * 工人端視頻面試（免登入，多語言）：
+ * 工人端影片面試（免登入，統一粵語）：
  * 設備檢查（強制鏡頭+咪高峰測試）→ 全程一次連續錄製，自由切換上下題 → 結束統一提交分析
  */
 export default function InterviewClient({ token }: { token: string }) {
@@ -214,7 +186,7 @@ export default function InterviewClient({ token }: { token: string }) {
   const [error, setError] = useState("");
   /** AI 相關的非阻斷警告（轉寫/報告失敗等）：友善提示 + 詳情，供截圖診斷 */
   const [warning, setWarning] = useState("");
-  const [lang, setLang] = useState<LocaleKey>(DEFAULT_LOCALE);
+  const lang: LocaleKey = DEFAULT_LOCALE;
   const [playing, setPlaying] = useState(false);
 
   // 設備檢查
@@ -370,7 +342,7 @@ export default function InterviewClient({ token }: { token: string }) {
   const playQuestion = useCallback(
     (q: Question | null) => {
       if (!q) return;
-      const text = q.translations?.[lang] || q.question;
+      const text = cantoneseText(q.question, q.translations);
       const url = q.audio?.[lang];
       window.speechSynthesis?.cancel();
       if (url) {
@@ -546,7 +518,7 @@ export default function InterviewClient({ token }: { token: string }) {
       setPhase({ name: "perq" });
       return;
     }
-    // VP8 優先：部分 Chrome 的 VP9 硬件編碼失敗會輸出 2×2 黑屏視頻
+    // VP8 優先：部分 Chrome 的 VP9 硬件編碼失敗會輸出 2×2 黑屏影片
     const mimeType = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((m) =>
       MediaRecorder.isTypeSupported(m)
     );
@@ -649,7 +621,7 @@ export default function InterviewClient({ token }: { token: string }) {
     perqAutoStopRef.current = window.setTimeout(() => void perqStopAndSubmit(), PERQ_MAX_SECONDS * 1000);
   };
 
-  /** 逐題模式：停止錄製 → 上傳視頻 + 音頻 → 提交該題作答 → 前進 */
+  /** 逐題模式：停止錄製 → 上傳影片 + 音頻 → 提交該題作答 → 前進 */
   const perqStopAndSubmit = async () => {
     if (perqBusyRef.current) return;
     const item = perqList[perqIndex];
@@ -663,7 +635,7 @@ export default function InterviewClient({ token }: { token: string }) {
       setRecording(false);
       setSavingPerq(true);
 
-      // 1) 該題視頻簽名上傳 + 直傳
+      // 1) 該題影片簽名上傳 + 直傳
       const urlRes = await fetch(`/api/interview/${token}/upload-url`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -700,7 +672,7 @@ export default function InterviewClient({ token }: { token: string }) {
           audioPath = audioUrlData.path;
         }
       } catch {
-        /* 冇音頻都照提交（服務端回落視頻轉寫鏈） */
+        /* 冇音頻都照提交（服務端回落影片轉寫鏈） */
       }
 
       // 3) 提交該題作答（服務端轉寫並落庫）
@@ -731,10 +703,10 @@ export default function InterviewClient({ token }: { token: string }) {
         return;
       }
       setPerqIndex(perqIndex + 1);
-    } catch (e) {
+    } catch {
       setSavingPerq(false);
       setRecording(false);
-      setError(e instanceof Error ? e.message : "提交失敗，請重試");
+      setError("提交失敗，請重試");
     } finally {
       perqBusyRef.current = false;
     }
@@ -758,9 +730,9 @@ export default function InterviewClient({ token }: { token: string }) {
         ...s,
         [slot]: { path: urlData.path, preview, label: s[slot]?.label || "", uploading: false },
       }));
-    } catch (e) {
+    } catch {
       setPhotoState((s) => ({ ...s, [slot]: { ...s[slot], uploading: false } }));
-      setError(e instanceof Error ? e.message : "照片上傳失敗，請重試");
+      setError("照片上傳失敗，請重試");
     }
   };
 
@@ -785,8 +757,8 @@ export default function InterviewClient({ token }: { token: string }) {
       if (!res.ok) throw new Error(data.error || "提交失敗");
       stopStream();
       setPhase({ name: "submitted" });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "提交失敗，請稍後再試");
+    } catch {
+      setError("提交失敗，請稍後再試");
       setPhase({ name: "photos" });
     } finally {
       setBusy(false);
@@ -830,15 +802,15 @@ export default function InterviewClient({ token }: { token: string }) {
         return;
       }
       setPerqIndex(perqIndex + 1);
-    } catch (e) {
+    } catch {
       setSavingPerq(false);
-      setError(e instanceof Error ? e.message : "提交失敗，請重試");
+      setError("提交失敗，請重試");
     } finally {
       perqBusyRef.current = false;
     }
   };
 
-  /** 停止錄製並攞到整段視頻 blob */
+  /** 停止錄製並攞到整段影片 blob */
   const stopSessionRecording = (): Promise<Blob | null> =>
     new Promise((resolve) => {
       const recorder = recorderRef.current;
@@ -852,7 +824,7 @@ export default function InterviewClient({ token }: { token: string }) {
       recorder.stop();
     });
 
-  /** 完成面試：停止錄製 → 整段視頻 + 音頻上傳 → 後端統一轉寫切分 → 生成報告 */
+  /** 完成面試：停止錄製 → 整段影片 + 音頻上傳 → 後端統一轉寫切分 → 生成報告 */
   const submitSession = async () => {
     if (busy) return;
     setBusy(true);
@@ -861,7 +833,7 @@ export default function InterviewClient({ token }: { token: string }) {
       const videoBlob = await stopSessionRecording();
       if (!videoBlob || videoBlob.size === 0) throw new Error("錄製失敗，請重新開始面試");
 
-      // 1) 攞整場視頻嘅簽名上傳 URL
+      // 1) 攞整場影片嘅簽名上傳 URL
       const urlRes = await fetch(`/api/interview/${token}/upload-url`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -880,7 +852,7 @@ export default function InterviewClient({ token }: { token: string }) {
         setPhase({ name: "processing", step: "upload", pct })
       );
 
-      // 2b) 提取純音頻（16kHz mono WAV）並上傳（盡力而為：STT 唔吃視頻容器；失敗唔阻流程，服務端回落視頻轉寫）
+      // 2b) 提取純音頻（16kHz mono WAV）並上傳（盡力而為：STT 唔吃影片容器；失敗唔阻流程，服務端回落影片轉寫）
       let audioPath: string | undefined;
       try {
         const wav = await blobToWav(videoBlob);
@@ -895,7 +867,7 @@ export default function InterviewClient({ token }: { token: string }) {
           audioPath = audioUrlData.path;
         }
       } catch {
-        /* 冇音頻都照提交（服務端用舊視頻轉寫鏈） */
+        /* 冇音頻都照提交（服務端用舊影片轉寫鏈） */
       }
 
       // 3) 提交後台任務（秒回）：AI 轉寫切分 + 報告改喺後台慢慢跑，唔使喺頁面等
@@ -911,8 +883,8 @@ export default function InterviewClient({ token }: { token: string }) {
       stopStream();
       // 已提交：AI 後台解析中，用戶可以即刻閂頁
       setPhase({ name: "submitted" });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "提交失敗，請稍後再試");
+    } catch {
+      setError("提交失敗，請稍後再試");
       setPhase({ name: "question" });
     } finally {
       setBusy(false);
@@ -958,7 +930,7 @@ export default function InterviewClient({ token }: { token: string }) {
   } else if (phase.name === "consent") {
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+
         <h1 className="text-[20px] font-bold text-[#161b2e]">{t("title")}</h1>
         <p className="mt-1 text-[15px] font-semibold text-[#35a07a]">
           {t("hello", { name: info?.workerName || "" })}
@@ -1015,7 +987,7 @@ export default function InterviewClient({ token }: { token: string }) {
   } else if (phase.name === "setup") {
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+
         <h1 className="text-[20px] font-bold text-[#161b2e]">{t("setupTitle")}</h1>
         <p className="mt-2 text-[13.5px] leading-[1.8] text-[#5d6b85]">{t("setupDesc")}</p>
 
@@ -1148,7 +1120,7 @@ export default function InterviewClient({ token }: { token: string }) {
     // 實時逐題：錄一題傳一題，唔可以返回上一題
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+
         {/* 大畫面預覽（錄製中顯示 REC 徽標） */}
         <div className="relative mb-4 overflow-hidden rounded-2xl border border-[#e6e9f2] bg-black">
           <video ref={liveVideoRef} playsInline muted className="aspect-[3/4] max-h-[40vh] w-full object-cover" />
@@ -1199,7 +1171,7 @@ export default function InterviewClient({ token }: { token: string }) {
           <div className="rounded-2xl border border-[#e6e9f2] bg-[#f8f9fc] p-5">
             <div className="flex items-start justify-between gap-3">
               <p className="text-[16px] font-semibold leading-[1.7] text-[#161b2e]">
-                {currentPerq.displayTrans?.[lang] || currentPerq.display}
+                {cantoneseText(currentPerq.display, currentPerq.displayTrans)}
               </p>
               <button
                 type="button"
@@ -1229,10 +1201,10 @@ export default function InterviewClient({ token }: { token: string }) {
                 className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e6e9f2] bg-white px-4 py-3.5 text-left transition-colors hover:border-[#35a07a]/50 hover:bg-[#e9f5f0] disabled:opacity-60"
               >
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e9f5f0] text-[12px] font-bold text-[#2a8163]">
-                  {opt.key}
+                  {CHOICE_LABELS[opt.key] || opt.key}
                 </span>
                 <span className="text-[14px] leading-[1.7] text-[#3d4763]">
-                  {opt.text?.[lang] || opt.text?.en || opt.text?.zh || ""}
+                  {opt.text?.[lang] || opt.text?.zh || ""}
                 </span>
               </button>
             ))}
@@ -1272,7 +1244,7 @@ export default function InterviewClient({ token }: { token: string }) {
     // 前僱主迴圈：確認前僱主總數（甲方劇本 Q28 規則：0 跳過 / 1–4 逐位追問）
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+
         <h1 className="text-[19px] font-bold text-[#161b2e]">{t("employerCountTitle")}</h1>
         <p className="mt-3 text-[13.5px] leading-[1.8] text-[#5d6b85]">{t("employerCountHint")}</p>
         <div className="mt-6 grid grid-cols-5 gap-2">
@@ -1297,7 +1269,7 @@ export default function InterviewClient({ token }: { token: string }) {
     ];
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+
         <h1 className="text-[19px] font-bold text-[#161b2e]">{t("photosTitle")}</h1>
         <p className="mt-3 text-[13.5px] leading-[1.8] text-[#5d6b85]">{t("photosDesc")}</p>
         {groups.map((g) => (
@@ -1380,7 +1352,7 @@ export default function InterviewClient({ token }: { token: string }) {
   } else {
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+
         {/* 大畫面預覽（豎屏手機錄製為主：3:4 全寬大圖，鏡頭全程開著） */}
         <div className="relative mb-4 overflow-hidden rounded-2xl border border-[#e6e9f2] bg-black">
           <video ref={liveVideoRef} playsInline muted className="aspect-[3/4] max-h-[46vh] w-full object-cover" />
@@ -1433,7 +1405,7 @@ export default function InterviewClient({ token }: { token: string }) {
           <div className="rounded-2xl border border-[#e6e9f2] bg-[#f8f9fc] p-5">
             <div className="flex items-start justify-between gap-3">
               <p className="text-[16px] font-semibold leading-[1.7] text-[#161b2e]">
-                {currentQ.translations?.[lang] || currentQ.question}
+                {cantoneseText(currentQ.question, currentQ.translations)}
               </p>
               <button
                 type="button"

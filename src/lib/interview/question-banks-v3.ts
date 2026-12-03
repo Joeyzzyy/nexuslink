@@ -173,10 +173,10 @@ export const BINARY_TIERS = [
 
 /** DISC 型描述（D/I/S/C），評分表註：S 與 C 型最適合一般家庭 */
 export const DISC_PROFILES: Record<string, { label: string; description: string }> = {
-  D: { label: "支配型（D）", description: "行動力強、主導欲高，適合需要快速決斷嘅家庭。" },
-  I: { label: "影響型（I）", description: "熱情健談、善於互動，適合有小朋友、鍾意熱鬧氣氛嘅家庭。" },
-  S: { label: "穩健型（S）", description: "沉穩耐心、服從性高，最適合一般家庭（甲方建議）。" },
-  C: { label: "謹慎型（C）", description: "細緻守規、重視標準，最適合一般家庭（甲方建議）。" },
+  D: { label: "支配型", description: "行動力強、主導欲高，適合需要快速決斷嘅家庭。" },
+  I: { label: "影響型", description: "熱情健談、善於互動，適合有小朋友、鍾意熱鬧氣氛嘅家庭。" },
+  S: { label: "穩健型", description: "沉穩耐心、服從性高，最適合一般家庭（甲方建議）。" },
+  C: { label: "謹慎型", description: "細緻守規、重視標準，最適合一般家庭（甲方建議）。" },
 };
 
 export const ASSESSMENT_QUESTIONS: AssessmentQuestion[] = [

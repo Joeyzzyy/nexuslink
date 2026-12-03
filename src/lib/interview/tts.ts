@@ -225,7 +225,7 @@ export async function generateQuestionAssets(
           .upload(path, speech.buffer, { contentType: speech.contentType, upsert: true });
         if (error) {
           console.error(`[tts] 音頻上傳失敗（${l.key}）:`, error);
-          warnings.push(`【${l.key}】音頻上傳存儲失敗：${error.message}（題目仍可用，可稍後重新生成）`);
+          warnings.push("部分語音上傳及儲存失敗（題目仍可使用，可以稍後重新生成）。");
           return;
         }
         // 舊格式檔（如 .wav → .mp3）清掉，避免存儲殘留
@@ -237,7 +237,7 @@ export async function generateQuestionAssets(
         audio[l.key] = path;
       } catch (e) {
         console.error(`[tts] 音頻生成失敗（${l.key}）:`, e);
-        warnings.push(`【${l.key}】${toUserMessage(e)}`);
+        warnings.push(toUserMessage(e));
       }
     })
   );

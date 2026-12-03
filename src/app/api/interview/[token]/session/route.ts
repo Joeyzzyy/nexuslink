@@ -153,7 +153,7 @@ export async function POST(
         const assessSummary = (assessments as { title?: string; total?: number; max?: number; tierLabel?: string; section?: string; label?: string }[])
           .map((a) =>
             a.section === "disc"
-              ? `DISC 性格：${a.label}`
+              ? `性格分析：${a.label}`
               : `${a.title}：${a.total}/${a.max} 分（${a.tierLabel}）`
           )
           .join("；");

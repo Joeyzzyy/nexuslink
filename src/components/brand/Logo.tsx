@@ -10,7 +10,7 @@ export default function Logo({
   wordmarkSize = 20,
   wordmarkClass = "text-[#161b2e]",
   light = false,
-  /** 文字商標：默認 NEXUSLINK；中文界面傳「傭易做」 */
+  /** 文字商標：全站統一顯示「傭易做」 */
   name = brand.name,
 }: {
   size?: number;

@@ -46,6 +46,7 @@ export async function createPassCheckoutSession(params: {
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
+    locale: "zh-HK",
     line_items: [
       {
         quantity: 1,

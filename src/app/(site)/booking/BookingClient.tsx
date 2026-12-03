@@ -564,7 +564,7 @@ export default function BookingClient() {
               {/* 裝飾光圈 */}
               <span className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-white/15 blur-2xl" aria-hidden="true" />
               <span className="pointer-events-none absolute -bottom-20 left-1/3 h-44 w-44 rounded-full bg-[#b7f0d8]/25 blur-2xl" aria-hidden="true" />
-              <p className="text-[12px] font-semibold tracking-[0.18em] text-white/75">NEXUSLINK · 傭易做</p>
+              <p className="text-[12px] font-semibold tracking-[0.18em] text-white/75">傭易做</p>
               <h1 className="mt-1 text-[22px] font-extrabold tracking-[-0.01em] sm:text-[26px]">
                 {t.workspace.hero.title}
               </h1>
@@ -673,7 +673,7 @@ export default function BookingClient() {
                       </ul>
                       <div className="mt-4 flex flex-wrap gap-2">
                         <span className="rounded-lg bg-[#e9f5f0] px-2.5 py-1 text-[12.5px] font-extrabold text-[#2a8163]">
-                          HK${s.priceHkd}
+                          港幣 {s.priceHkd} 元
                           {s.priceUnit ? ` ${t.services.units[s.priceUnit]}` : ` ${t.services.perTime}`}
                         </span>
                       </div>
@@ -852,7 +852,7 @@ export default function BookingClient() {
                         {svcText(s.key)?.description ?? s.description}
                       </span>
                       <span className={`mt-auto pt-1 text-[15px] font-extrabold ${selected ? "text-white" : "text-[#2a8163]"}`}>
-                        HK${s.priceHkd}
+                        港幣 {s.priceHkd} 元
                         <span className={`ml-1 text-[11px] font-semibold ${selected ? "text-white/75" : "text-[#8b95ad]"}`}>
                           {s.priceUnit ? t.services.units[s.priceUnit] : t.services.perTime}
                         </span>
@@ -953,7 +953,7 @@ export default function BookingClient() {
                           <Input
                             name="passport"
                             required
-                            placeholder="Passport No."
+                            placeholder="請輸入護照號碼"
                             value={passport}
                             onChange={(e) => setPassport(e.target.value)}
                           />
@@ -964,7 +964,7 @@ export default function BookingClient() {
                             required
                             hint={t.workspace.book.fields.contactEmailHint}
                           >
-                            <Input name="contactEmail" type="email" required placeholder="you@example.com" />
+                            <Input name="contactEmail" type="email" required placeholder="請輸入電郵地址" />
                           </Field>
                         )}
                         {service.fields.map((f) => {

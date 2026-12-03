@@ -157,7 +157,7 @@ export default function SubscriptionPanel({ onChanged }: { onChanged?: () => voi
                 </span>
               </div>
               <p className="mt-2 text-[22px] font-extrabold text-[#2a8163]">
-                HK${INTERVIEW_PLANS[key].priceHkd}
+                港幣 {INTERVIEW_PLANS[key].priceHkd} 元
                 <span className="ml-1 text-[13px] font-semibold text-[#8b95ad]">{ts.perMonth}</span>
               </p>
               <ul className="mt-4 flex flex-col gap-2">

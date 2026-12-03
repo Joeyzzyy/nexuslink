@@ -42,16 +42,12 @@ interface Question {
   audio?: Record<string, string> | null;
   /** 各語言音頻簽名 URL（供試聽） */
   audioUrls?: Record<string, string> | null;
+  /** 題目譯文；界面統一顯示粵語 */
+  translations?: Record<string, string> | null;
 }
 
-/** 試聽用語言 */
-const AUDIO_LANGS = [
-  { key: "en", label: "EN" },
-  { key: "id", label: "ID" },
-  { key: "tl", label: "FIL" },
-  { key: "zh", label: "普" },
-  { key: "yue", label: "粵" },
-] as const;
+/** 粵語語音試聽 */
+const AUDIO_LANGS = [{ key: "yue", label: "粵語" }] as const;
 
 /** 視頻面試 tab：題庫管理 + 發起新面試（記錄在獨立「面試記錄」tab） */
 export default function AdminInterviews({
@@ -125,8 +121,8 @@ export default function AdminInterviews({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || tm.loadFailed);
       setQuestions(data.questions || []);
-    } catch (e) {
-      message.error(e instanceof Error ? e.message : tm.loadFailed);
+    } catch {
+      message.error(tm.loadFailed);
     } finally {
       setLoading(false);
     }
@@ -219,9 +215,9 @@ export default function AdminInterviews({
         message.success(tq.audioDone);
       }
       void load();
-    } catch (e) {
+    } catch {
       message.error(tq.genFailed);
-      showDetailModal("error", tq.audioFailedTitle, e instanceof Error ? e.message : String(e));
+      showDetailModal("error", tq.audioFailedTitle, "語音生成失敗，請稍後再試；如果持續出現，請聯絡管理員。");
     } finally {
       setAudioBusy(null);
     }
@@ -330,7 +326,7 @@ export default function AdminInterviews({
                   title={
                     <Space size={8}>
                       {readOnly && <Tag color="blue">{tq.sharedTag}</Tag>}
-                      <span>{q.question}</span>
+                      <span>{q.translations?.yue || (/[\u3400-\u9fff]/.test(q.question) ? q.question : "呢條題目暫時未有粵語版本")}</span>
                     </Space>
                   }
                   description={

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     template: "%s | 傭易做",
   },
   description:
-    "傭易做——陪同驗身、工人接機、一站式打包安排，網上預約專人跟進；AI 視頻面試為合作機構而設。",
+    "傭易做——陪同驗身、工人接機、一站式打包安排，網上預約專人跟進；人工智能影片面試為合作機構而設。",
 };
 
 export default function RootLayout({

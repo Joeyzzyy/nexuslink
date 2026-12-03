@@ -95,8 +95,8 @@ export default function AdminBookings() {
         if (!res.ok) throw new Error(data.error || tc.loadFailed);
         setBookings(data.bookings);
         setExpandedKeys((data.bookings as AdminBooking[]).map((b) => b.id));
-      } catch (e) {
-        message.error(e instanceof Error ? e.message : tc.loadFailed);
+      } catch {
+        message.error(tc.loadFailed);
       } finally {
         setLoading(false);
       }
@@ -272,9 +272,9 @@ export default function AdminBookings() {
             <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
               <Descriptions.Item label={tb.detailWorkerName}>{b.worker_name}</Descriptions.Item>
               <Descriptions.Item label={tb.detailEmail}>{b.email}</Descriptions.Item>
-              {b.whatsapp && <Descriptions.Item label="WhatsApp">{b.whatsapp}</Descriptions.Item>}
+              {b.whatsapp && <Descriptions.Item label="即時通訊">{b.whatsapp}</Descriptions.Item>}
               <Descriptions.Item label={tb.detailPrice}>
-                {b.price_hkd != null ? `HK$${b.price_hkd}` : tb.priceTbd}
+                {b.price_hkd != null ? `港幣 ${b.price_hkd} 元` : tb.priceTbd}
               </Descriptions.Item>
               {Object.entries(b.details || {}).map(([k, v]) => (
                 <Descriptions.Item key={k} label={k}>

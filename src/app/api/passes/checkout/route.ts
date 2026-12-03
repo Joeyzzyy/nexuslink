@@ -64,7 +64,7 @@ export async function POST(request: Request) {
   }
   if (!session?.url) {
     return Response.json(
-      { error: "線上付款未開通，請 WhatsApp 9522 3881 聯絡我哋購買", code: "PAYMENT_UNAVAILABLE" },
+      { error: "線上付款未開通，請用即時通訊聯絡我哋購買（9522 3881）", code: "PAYMENT_UNAVAILABLE" },
       { status: 503 }
     );
   }

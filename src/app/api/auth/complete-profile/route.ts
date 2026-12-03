@@ -50,10 +50,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "請上傳公司名片照片", code: "IDCARD_REQUIRED" }, { status: 400 });
   }
   if (!ACCEPT.includes(idCard.type)) {
-    return Response.json({ error: "名片格式不支持（僅限 JPG/PNG/PDF）", code: "IDCARD_BAD_FORMAT" }, { status: 400 });
+    return Response.json({ error: "名片格式唔支援（只限圖片或可攜式檔案）", code: "IDCARD_BAD_FORMAT" }, { status: 400 });
   }
   if (idCard.size > 4 * 1024 * 1024) {
-    return Response.json({ error: "名片檔案超過 4MB 上限，請壓縮後再上傳", code: "IDCARD_TOO_LARGE" }, { status: 400 });
+    return Response.json({ error: "名片檔案超過 4 兆字節上限，請壓縮後再上傳", code: "IDCARD_TOO_LARGE" }, { status: 400 });
   }
 
   // 上傳名片到私有桶

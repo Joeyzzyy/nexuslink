@@ -51,7 +51,7 @@ export default function ServicesSection() {
                   </ul>
                   <div className="mt-auto pt-6">
                     <p className="text-[15px] font-bold text-[#35a07a]">
-                      HK${s.priceHkd}
+                      港幣 {s.priceHkd} 元
                       <span className="ml-1 text-[12px] font-semibold text-[#8b95ad]">
                         {s.priceUnit ? t.services.units[s.priceUnit] : t.services.perTime}
                       </span>

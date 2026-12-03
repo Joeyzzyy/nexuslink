@@ -48,8 +48,8 @@ export default function AdminUsers() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || tc.loadFailed);
       setUsers(data.users);
-    } catch (e) {
-      message.error(e instanceof Error ? e.message : tc.loadFailed);
+    } catch {
+      message.error(tc.loadFailed);
     } finally {
       setLoading(false);
     }

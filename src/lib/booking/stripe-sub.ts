@@ -2,7 +2,7 @@ import type { Customer } from "./auth";
 import { INTERVIEW_PLANS, type InterviewPlanKey } from "@/lib/interview/plans";
 
 /**
- * Stripe 月費訂閱（AI 面試 Basic / Advanced 計劃）。
+ * 月費訂閱（人工智能面試基本／進階計劃）。
  * 價格用 inline price_data（recurring month）動態創建，無需在 Dashboard 預建 Price。
  * 訂閱狀態由 /api/stripe/webhook 的 customer.subscription.* 事件同步落庫。
  *
@@ -25,7 +25,7 @@ export async function createSubscriptionCheckoutSession(params: {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const { customer, plan } = params;
   const planDef = INTERVIEW_PLANS[plan];
-  const name = plan === "advanced" ? "AI 面試 Advanced Plan（自製 CV）" : "AI 面試 Basic Plan（核實 CV）";
+  const name = plan === "advanced" ? "人工智能面試進階計劃（自製履歷）" : "人工智能面試基本計劃（核實履歷）";
 
   // 測試價覆蓋：環境變量為正數時生效（兩個計劃同價）
   const testPrice = Number(process.env.STRIPE_SUB_TEST_PRICE_HKD);
@@ -36,6 +36,7 @@ export async function createSubscriptionCheckoutSession(params: {
 
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
+    locale: "zh-HK",
     line_items: [
       {
         quantity: 1,

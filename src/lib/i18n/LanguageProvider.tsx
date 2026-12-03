@@ -20,8 +20,8 @@ const LanguageContext = createContext<LanguageContextValue>({
 });
 
 /**
- * 站點語言上下文（客戶端 i18n）：
- * 默認粵語；首次渲染與 SSR 一致，hydration 後從 localStorage 恢復並同步 <html lang>。
+ * 站點語言上下文（客戶端）：全站固定粵語，並同步 <html lang>。
+ * 僅接受粵語偏好，避免舊瀏覽器儲存嘅其他語言影響界面。
  */
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<LocaleKey>(DEFAULT_LOCALE);

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import InterviewClient from "./InterviewClient";
 
 export const metadata: Metadata = {
-  title: "視頻面試",
+  title: "影片面試",
   robots: { index: false, follow: false },
 };
 

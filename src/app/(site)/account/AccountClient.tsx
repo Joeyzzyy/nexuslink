@@ -133,7 +133,7 @@ function BindModal({
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             disabled={step === "code"}
-            placeholder={channel === "email" ? "you@example.com" : "9123 4567"}
+            placeholder={channel === "email" ? "請輸入電郵地址" : "9123 4567"}
           />
         </Field>
         {step === "code" && (
@@ -314,7 +314,7 @@ export default function AccountClient() {
                   </div>
                   <Badge variant={bound ? "green" : "gray"}>{bound ? ta.bound : ta.notBound}</Badge>
                   {channel === "phone" && !bound && (
-                    <Badge variant="gray">Coming Soon</Badge>
+                    <Badge variant="gray">即將推出</Badge>
                   )}
                   <div className="flex items-center gap-2">
                     <Button

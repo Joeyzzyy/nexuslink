@@ -115,7 +115,7 @@ export default function LoginForm({
           { key: "email", label: "電郵驗證碼", icon: <Mail size={14} aria-hidden="true" /> },
           {
             key: "phone",
-            label: "手機短訊（Coming Soon）",
+            label: "手機短訊（即將推出）",
             icon: <Smartphone size={14} aria-hidden="true" />,
             disabled: true,
             disabledHint: "短訊登入即將開放，請先使用電郵登入",
@@ -135,7 +135,7 @@ export default function LoginForm({
           onChange={(e) => setIdentifier(e.target.value)}
           disabled={step === "code"}
           required
-          placeholder={channel === "email" ? "you@example.com" : "9123 4567"}
+          placeholder={channel === "email" ? "請輸入電郵地址" : "9123 4567"}
           icon={channel === "email" ? <Mail size={15} /> : <Smartphone size={15} />}
         />
       </Field>

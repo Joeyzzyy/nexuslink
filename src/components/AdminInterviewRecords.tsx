@@ -87,7 +87,7 @@ interface WorkerCvV2 {
 
 type WorkerCvAny = WorkerCv | WorkerCvV2;
 
-/** AI 評分結果（interviews.assessments） */
+/** 人工智能評分結果（interviews.assessments） */
 interface AssessmentEntry {
   section: string;
   title?: string;
@@ -109,17 +109,17 @@ const isCvV2 = (cv: WorkerCvAny): cv is WorkerCvV2 =>
   Array.isArray((cv as WorkerCvV2).personalData);
 
 const MODULE_LABELS: Record<string, string> = {
-  M1: "M1 記憶力",
-  M2: "M2 實用 IQ",
-  M3: "M3 情商 EQ",
-  M4: "M4 逆境 AQ",
+  M1: "模組一・記憶力",
+  M2: "模組二・實用智能",
+  M3: "模組三・情緒智能",
+  M4: "模組四・逆境應對",
 };
 
 const DISC_LABELS: Record<string, string> = {
-  D: "支配型（D）",
-  I: "影響型（I）",
-  S: "穩健型（S）",
-  C: "謹慎型（C）",
+  D: "支配型",
+  I: "影響型",
+  S: "穩健型",
+  C: "謹慎型",
 };
 
 const TIER_COLOR: Record<string, string> = {
@@ -272,8 +272,8 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || tm.loadFailed);
       setInterviews(data.interviews || []);
-    } catch (e) {
-      message.error(e instanceof Error ? e.message : tm.loadFailed);
+    } catch {
+      message.error(tm.loadFailed);
     } finally {
       setLoading(false);
     }
@@ -322,10 +322,10 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `${tm.loadFailed}（${res.status}）`);
       setDetails((prev) => ({ ...prev, [id]: data }));
-    } catch (e) {
+    } catch {
       // 記錄失敗狀態，避免展開行永遠停留喺「載入中…」
       setDetails((prev) => ({ ...prev, [id]: null }));
-      message.error(e instanceof Error ? e.message : tr.detailLoadFailed);
+      message.error(tr.detailLoadFailed);
     }
   };
 
@@ -447,7 +447,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                     {r.recommendation && <p><strong>{tr.recommendation}</strong>{r.recommendation}</p>}
                   </Card>
                 )}
-                {/* Advanced（自製 CV）：AI 按作答生成的結構化 CV（v1 舊結構 / v2 十一 章審查表） */}
+                {/* Advanced（自製 CV）：人工智能按作答生成的結構化 CV（v1 舊結構 / v2 十一 章審查表） */}
                 {d.interview.plan === "advanced" && (
                   d.interview.cv ? (
                     <Card
@@ -465,7 +465,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                             const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
                             const a = document.createElement("a");
                             a.href = URL.createObjectURL(blob);
-                            a.download = `${cv.fullName || iv.worker_name}-CV.txt`;
+                            a.download = `${cv.fullName || iv.worker_name}-履歷.txt`;
                             a.click();
                             URL.revokeObjectURL(a.href);
                           }}
@@ -599,14 +599,14 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                     <Typography.Text type="secondary">{tr.cvMissing}</Typography.Text>
                   ) : null
                 )}
-                {/* AI 評分（評分表測試章節 + DISC） */}
+                {/* 人工智能評分（評分表測試章節 + 性格分析） */}
                 {d.interview.assessments && d.interview.assessments.length > 0 && (
                   <Card size="small" title={tr.assessTitle} style={{ background: "#fffbe6" }}>
                     {d.interview.assessments.map((a, ai) =>
                       a.section === "disc" ? (
                         <div key={`disc-${ai}`} style={{ marginBottom: 12 }}>
                           <Space wrap>
-                            <Tag color="purple">DISC</Tag>
+                            <Tag color="purple">性格分析</Tag>
                             <strong>{a.label}</strong>
                             {a.secondary && (
                               <Typography.Text type="secondary">
@@ -615,7 +615,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                             )}
                           </Space>
                           <div style={{ marginTop: 6 }}>
-                            D {a.counts?.D ?? 0}・I {a.counts?.I ?? 0}・S {a.counts?.S ?? 0}・C {a.counts?.C ?? 0}
+                            支配型 {a.counts?.D ?? 0}・影響型 {a.counts?.I ?? 0}・穩健型 {a.counts?.S ?? 0}・謹慎型 {a.counts?.C ?? 0}
                           </div>
                           <Typography.Paragraph style={{ marginTop: 6, marginBottom: 0 }}>
                             {a.description}

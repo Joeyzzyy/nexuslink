@@ -26,7 +26,7 @@ function detailRows(booking: Booking): string {
   const rows: [string, string | null | undefined][] = [
     ["訂單編號", booking.order_no],
     ["服務項目", booking.service_label],
-    ["收費", booking.price_hkd != null ? `HK$${booking.price_hkd}` : "面議"],
+    ["收費", booking.price_hkd != null ? `港幣 ${booking.price_hkd} 元` : "面議"],
     ["工人姓名", booking.worker_name],
   ];
   for (const [k, v] of Object.entries(booking.details || {})) {
@@ -129,7 +129,7 @@ export async function sendNewOrderNotice(booking: Booking): Promise<boolean> {
     `新服務預約（${STATUS_TEXT[booking.status]}）`,
     `<p>收到新訂單，請盡快到後台確認：<a href="${process.env.NEXT_PUBLIC_SITE_URL || ""}/admin?tab=bookings">管理後台</a></p>
      <table style="border-collapse:collapse;margin:16px 0">${detailRows(booking)}</table>
-     <p>僱主：${booking.employer_name}（${booking.phone}${booking.whatsapp ? ` / WhatsApp ${booking.whatsapp}` : ""}）</p>`
+     <p>僱主：${booking.employer_name}（${booking.phone}${booking.whatsapp ? ` / 即時通訊 ${booking.whatsapp}` : ""}）</p>`
   );
   return send(adminEmail, `【新訂單】${booking.service_label}（${booking.order_no}）`, html);
 }

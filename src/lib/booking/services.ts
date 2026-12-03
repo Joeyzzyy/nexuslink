@@ -3,8 +3,8 @@
  *
  * 價格按業務價目表（HKD）：
  *   接機 $300（只設 11:00 / 15:00 兩個接機時段）、驗身+接機 $550、
- *   上門 Settlement $1000（車費另計）、印尼護士上門培訓 $500/小時起、
- *   On Job Training $100/小時（4 小時起計）、Boarding House $100/晚。
+ *   上門辦理離職安排 $1000（車費另計）、印尼護士上門培訓 $500/小時起、
+ *   在職培訓 $100/小時（4 小時起計）、工人宿舍 $100/晚。
  */
 
 export interface ServiceField {
@@ -40,7 +40,7 @@ const PICKUP_FIELDS: ServiceField[] = [
     label: "航班編號",
     type: "text",
     required: true,
-    placeholder: "例如：CX906",
+    placeholder: "請輸入航班編號",
   },
   {
     key: "arrivalDate",
@@ -60,7 +60,7 @@ const PICKUP_FIELDS: ServiceField[] = [
     key: "helperName",
     label: "外傭全名",
     type: "text",
-    placeholder: "例如：SANTOS MARIA",
+    placeholder: "請輸入外傭全名",
   },
   {
     key: "helperPhone",
@@ -120,16 +120,16 @@ export const SERVICES: ServiceItem[] = [
   {
     key: "combo",
     label: "驗身 + 接機",
-    description: "接機與陪同驗身一併安排，工人到埗後流程無縫銜接；驗身報告經 WhatsApp 發送。",
-    includes: ["航班動態實時跟蹤", "接機並陪同驗身", "送達指定地址", "驗身報告經 WhatsApp 發送"],
+    description: "接機同陪同驗身一併安排，工人到埗後流程無縫銜接；驗身報告會經即時通訊發送。",
+    includes: ["實時跟進航班動態", "接機並陪同驗身", "送達指定地址", "驗身報告經即時通訊發送"],
     priceHkd: 550,
     fields: [...PICKUP_FIELDS, ...MEDICAL_FIELDS],
   },
   {
     key: "settlement",
-    label: "上門 Settlement（接走姐姐）",
-    description: "專人上門辦理工人 settlement 手續並接走姐姐，車費另計。",
-    includes: ["專人上門辦理手續", "協助 settlement 文件處理", "接走姐姐並安全送達", "車費另計"],
+    label: "上門辦理離職安排（接走姐姐）",
+    description: "專人上門辦理工人離職手續並接走姐姐，車費另計。",
+    includes: ["專人上門辦理手續", "協助處理離職檔案", "接走姐姐並安全送達", "車費另計"],
     priceHkd: 1000,
     fields: [
       {
@@ -143,15 +143,15 @@ export const SERVICES: ServiceItem[] = [
         label: "上門地址",
         type: "text",
         required: true,
-        placeholder: "例如：九龍塘 XX 道 X 號",
+        placeholder: "請輸入詳細地址",
       },
     ],
   },
   {
     key: "nurse-training",
     label: "印尼護士上門培訓",
-    description: "印尼籍護士上門為工人提供專業培訓，每小時 $500 或以上，視乎培訓內容而定。",
-    includes: ["印尼籍護士上門", "按需求定制培訓內容", "每小時 $500 或以上"],
+    description: "印尼籍護士上門為工人提供專業培訓，每小時港幣 500 元或以上，視乎培訓內容而定。",
+    includes: ["印尼籍護士上門", "按需求定制培訓內容", "每小時港幣 500 元或以上"],
     priceHkd: 500,
     priceUnit: "perHourFrom",
     fields: [
@@ -166,7 +166,7 @@ export const SERVICES: ServiceItem[] = [
   },
   {
     key: "onjob-training",
-    label: "On Job Training（煮飯 / 清潔）",
+    label: "在職培訓（煮飯 / 清潔）",
     description: "到戶實操培訓，涵蓋煮飯、清潔等日常家務；以 4 小時為起計單位。",
     includes: ["到戶實操指導", "煮飯 / 清潔等家務技能", "4 小時起計"],
     priceHkd: 100,
@@ -183,7 +183,7 @@ export const SERVICES: ServiceItem[] = [
   },
   {
     key: "boarding",
-    label: "Boarding House（工人宿舍）",
+    label: "工人宿舍",
     description: "工人到埗前後的短期宿舍安排，按晚收費，靈活彈性。",
     includes: ["安全衛生住宿環境", "按晚收費，靈活安排"],
     priceHkd: 100,

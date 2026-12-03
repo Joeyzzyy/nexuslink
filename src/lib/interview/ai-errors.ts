@@ -52,33 +52,32 @@ export function isKeyError(e: unknown): boolean {
 
 const KIND_MESSAGE: Record<AiErrorKind, { title: string; advice: string }> = {
   KEY_MISSING: {
-    title: "AI 服務未配置：缺少 API Key",
-    advice: "請聯絡管理員檢查伺服器環境變量（GEMINI_API_KEY 等）是否已設定。",
+    title: "人工智能服務未配置",
+    advice: "請聯絡管理員檢查伺服器嘅服務密鑰係咪已經設定。",
   },
   KEY_INVALID: {
-    title: "AI 服務驗證失敗：API Key 無效或已失效",
-    advice: "請聯絡管理員檢查 Gemini API Key 是否填錯、過期或被撤銷，更新後重試。",
+    title: "人工智能服務驗證失敗",
+    advice: "服務密鑰無效或已失效，請聯絡管理員更新後重試。",
   },
   QUOTA: {
-    title: "AI 服務額度已用盡或觸發限流",
-    advice: "請聯絡管理員檢查賬單 / 配額，或稍後重試。",
+    title: "人工智能服務額度已用盡或觸發限流",
+    advice: "請聯絡管理員檢查賬單及配額，或者稍後再試。",
   },
   MODEL_UNAVAILABLE: {
-    title: "AI 模型暫時不可用",
-    advice:
-      "可能是模型名稱配置有誤，或 Google 已調整模型版本。請聯絡管理員檢查 GEMINI_MODEL 設定，稍後重試。",
+    title: "人工智能模型暫時不可用",
+    advice: "可能係模型名稱配置有誤，或者服務商已調整模型版本。請聯絡管理員檢查設定，稍後再試。",
   },
   NETWORK: {
-    title: "連接 AI 服務失敗",
-    advice: "網絡問題，請稍後重試；如持續出現請聯絡管理員。",
+    title: "連接人工智能服務失敗",
+    advice: "網絡出現問題，請稍後再試；如果持續出現，請聯絡管理員。",
   },
   PARSE: {
-    title: "AI 服務返回內容異常",
-    advice: "可能是上游模型繁忙或返回格式異常，請稍後重試；如持續出現請聯絡管理員。",
+    title: "人工智能服務返回內容異常",
+    advice: "可能係上游模型繁忙或返回格式異常，請稍後再試；如果持續出現，請聯絡管理員。",
   },
   UPSTREAM: {
-    title: "AI 服務暫時不可用",
-    advice: "上游服務出錯，請稍後重試；如持續出現請聯絡管理員。",
+    title: "人工智能服務暫時不可用",
+    advice: "上游服務出錯，請稍後再試；如果持續出現，請聯絡管理員。",
   },
 };
 
@@ -145,22 +144,11 @@ export function parseError(provider: string, raw: string, model?: string): AiSer
   });
 }
 
-/**
- * 生成給用戶看的完整錯誤訊息：
- * 前面是友善的一句話 + 建議，後面是「詳情」區塊（環節/模型/狀態碼/上游原文），方便截圖診斷。
- */
+/** 對用戶只顯示粤语提示；上游英文原文不會直接顯示喺界面。 */
 export function toUserMessage(e: unknown): string {
   if (e instanceof AiServiceError) {
     const { title, advice } = KIND_MESSAGE[e.kind];
-    const lines = [
-      `${title}。${advice}`,
-      "",
-      "──────── 詳情（請截圖俾管理員） ────────",
-      `環節：${e.provider}${e.model ? `｜模型：${e.model}` : ""}${e.status ? `｜HTTP 狀態碼：${e.status}` : ""}`,
-    ];
-    if (e.detail) lines.push(`上游返回：${e.detail}`);
-    else lines.push(`錯誤：${e.message}`);
-    return lines.join("\n");
+    return `${title}。${advice}`;
   }
-  return `操作失敗：${e instanceof Error ? e.message : String(e)}`;
+  return "操作失敗，請稍後再試；如果持續出現，請聯絡管理員。";
 }

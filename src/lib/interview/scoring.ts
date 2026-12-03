@@ -66,7 +66,7 @@ async function llmScoreSection(
         (it.promptYue ? `Q${i + 1}（粵語原題）：${it.promptYue}\n` : "") +
         `Q${i + 1}（工人回答）：${it.answer || "（無回答）"}\n` +
         (it.rubric.kind === "binary"
-          ? `評分標準：PASS 關鍵（答中其一即 Pass）：${(it.rubric.passKeys || []).join("、")}；FAIL 關鍵（答中即 Fail）：${(it.rubric.failKeys || []).join("、")}；兩者都唔中時按整體常識判斷。`
+          ? `評分標準：合格關鍵（答中其一即合格）：${(it.rubric.passKeys || []).join("、")}；不合格關鍵（答中即不合格）：${(it.rubric.failKeys || []).join("、")}；兩者都唔中時按整體常識判斷。`
           : `評分標準：5分＝${it.rubric.bands?.["5"] || ""}；3分＝${it.rubric.bands?.["3"] || ""}；1分＝${it.rubric.bands?.["1"] || ""}。只可以俾 5 / 3 / 1。`)
     )
     .join("\n\n");
