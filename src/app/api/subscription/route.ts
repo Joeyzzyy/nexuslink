@@ -1,6 +1,6 @@
 import { getSessionCustomer } from "@/lib/booking/auth";
 import { cancelStripeSubscription } from "@/lib/booking/stripe-sub";
-import { getSubscription, getActiveSubscription } from "@/lib/interview/plans";
+import { getSubscription, getActiveSubscription, getSubscriptionHistory } from "@/lib/interview/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +11,12 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const customer = await getSessionCustomer(request);
   if (!customer) return Response.json({ error: "請先登入" }, { status: 401 });
-  const sub = await getSubscription(customer.id);
-  const active = await getActiveSubscription(customer.id);
-  return Response.json({ subscription: sub, active: Boolean(active) });
+  const [sub, active, subscriptions] = await Promise.all([
+    getSubscription(customer.id),
+    getActiveSubscription(customer.id),
+    getSubscriptionHistory(customer.id),
+  ]);
+  return Response.json({ subscription: sub, active: Boolean(active), subscriptions });
 }
 
 export async function DELETE(request: Request) {

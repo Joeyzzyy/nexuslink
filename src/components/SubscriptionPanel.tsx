@@ -2,23 +2,40 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { useLanguage } from "@/lib/i18n";
 import { INTERVIEW_PLANS } from "@/lib/interview/plans";
 
 interface SubscriptionInfo {
+  id: string;
   plan: "basic" | "advanced";
   status: "active" | "canceling" | "canceled";
   currentPeriodEnd: string;
+  createdAt: string;
 }
 
 const PLAN_KEYS = ["basic", "advanced"] as const;
+const DATE_TIME_FORMATTER = new Intl.DateTimeFormat("zh-HK", {
+  timeZone: "Asia/Hong_Kong",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function formatDateTime(value: string) {
+  return DATE_TIME_FORMATTER.format(new Date(value));
+}
 
 /** AI 面試訂閱面板：無訂閱顯示方案卡片，有訂閱顯示狀態 + 升級/取消 */
 export default function SubscriptionPanel({ onChanged }: { onChanged?: () => void }) {
   const { t } = useLanguage();
   const ts = t.workspace.subscription;
   const [sub, setSub] = useState<SubscriptionInfo | null>(null);
+  const [history, setHistory] = useState<SubscriptionInfo[]>([]);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [active, setActive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -31,6 +48,8 @@ export default function SubscriptionPanel({ onChanged }: { onChanged?: () => voi
       if (res.ok) {
         const data = await res.json();
         setSub(data.subscription || null);
+        setHistory(Array.isArray(data.subscriptions) ? data.subscriptions : []);
+        setLoadedAt(Date.now());
         setActive(Boolean(data.active));
       }
     } catch {
@@ -192,6 +211,51 @@ export default function SubscriptionPanel({ onChanged }: { onChanged?: () => voi
       {sub && active && sub.plan === "basic" && (
         <p className="mt-4 text-[12.5px] text-[#8b95ad]">{ts.basicOnlyHint}</p>
       )}
+
+      <section className="mt-8 border-t border-black/[0.06] pt-6" aria-labelledby="subscription-history-title">
+        <h3 id="subscription-history-title" className="text-[16px] font-bold text-[#161b2e]">
+          {ts.historyTitle}
+        </h3>
+        {history.length === 0 ? (
+          <p className="mt-4 rounded-xl bg-black/[0.025] px-4 py-5 text-center text-[13px] text-[#8b95ad]">
+            {ts.historyEmpty}
+          </p>
+        ) : (
+          <div className="mt-4 divide-y divide-black/[0.06] overflow-hidden rounded-2xl border border-black/[0.06] bg-white">
+            {history.map((record) => {
+              const expired = new Date(record.currentPeriodEnd).getTime() <= loadedAt;
+              const isActive = record.status === "active" && !expired;
+              const isCanceling = record.status === "canceling" && !expired;
+              const statusLabel = record.status === "canceled"
+                ? ts.statusCanceled
+                : expired
+                  ? ts.statusExpired
+                  : isCanceling
+                    ? ts.statusCanceling
+                    : ts.statusActive;
+              return (
+                <div key={record.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <strong className="text-[14px] text-[#161b2e]">
+                        {record.plan === "advanced" ? ts.advancedName : ts.basicName}
+                      </strong>
+                      <Badge variant={isActive ? "green" : isCanceling ? "amber" : "gray"}>{statusLabel}</Badge>
+                    </div>
+                    <p className="mt-1.5 text-[12px] text-[#8b95ad]">
+                      {ts.subscribedAt}：{formatDateTime(record.createdAt)}
+                    </p>
+                  </div>
+                  <div className="sm:text-right">
+                    <p className="text-[11px] font-semibold text-[#8b95ad]">{ts.periodEnd}</p>
+                    <p className="mt-1 text-[13px] font-medium text-[#3d4763]">{formatDateTime(record.currentPeriodEnd)}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

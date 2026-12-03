@@ -25,10 +25,12 @@ export function isInterviewPlan(v: unknown): v is InterviewPlanKey {
 }
 
 export interface Subscription {
+  id: string;
   plan: InterviewPlanKey;
   status: "active" | "canceling" | "canceled";
   stripeSubscriptionId: string | null;
   currentPeriodEnd: string;
+  createdAt: string;
 }
 
 /** 用戶最新一條訂閱（不論狀態） */
@@ -37,18 +39,43 @@ export async function getSubscription(customerId: string): Promise<Subscription 
   if (!supabase) return null;
   const { data } = await supabase
     .from("subscriptions")
-    .select("plan, status, stripe_subscription_id, current_period_end")
+    .select("id, plan, status, stripe_subscription_id, current_period_end, created_at")
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (!data) return null;
   return {
+    id: data.id as string,
     plan: data.plan as InterviewPlanKey,
     status: data.status as Subscription["status"],
     stripeSubscriptionId: (data.stripe_subscription_id as string) || null,
     currentPeriodEnd: data.current_period_end as string,
+    createdAt: data.created_at as string,
   };
+}
+
+/** 用戶全部訂閱記錄，最新優先 */
+export async function getSubscriptionHistory(customerId: string): Promise<Subscription[]> {
+  const supabase = getSupabase();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .select("id, plan, status, stripe_subscription_id, current_period_end, created_at")
+    .eq("customer_id", customerId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error("[subscription] 讀取訂閱記錄失敗:", error);
+    return [];
+  }
+  return (data || []).map((item) => ({
+    id: item.id as string,
+    plan: item.plan as InterviewPlanKey,
+    status: item.status as Subscription["status"],
+    stripeSubscriptionId: (item.stripe_subscription_id as string) || null,
+    currentPeriodEnd: item.current_period_end as string,
+    createdAt: item.created_at as string,
+  }));
 }
 
 /** 有效訂閱：status=active 且未過期；無則返回 null */
