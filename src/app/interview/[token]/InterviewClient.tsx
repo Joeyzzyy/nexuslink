@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CircleCheck,
   ImagePlus,
+  Languages,
   Mic,
   Send,
   TriangleAlert,
@@ -34,9 +35,14 @@ function isLoopCountItem(item: { category: string | null; display: string }) {
   return Boolean(def && item.display === def.countText);
 }
 
-function cantoneseText(text: string, translations?: Record<string, string> | null): string {
-  const translated = translations?.yue?.trim();
+function localizedText(
+  text: string,
+  translations: Record<string, string> | null | undefined,
+  lang: LocaleKey
+): string {
+  const translated = translations?.[lang]?.trim();
   if (translated) return translated;
+  if (lang !== "yue") return text;
   return /[\u3400-\u9fff]/.test(text) ? text : "呢條題目暫時未有粵語版本，請聯絡負責人。";
 }
 
@@ -176,8 +182,43 @@ function Shell({
   );
 }
 
+/** 語言選擇器（模塊級穩定組件） */
+function LangSelector({
+  lang,
+  onChange,
+  label,
+}: {
+  lang: LocaleKey;
+  onChange: (l: LocaleKey) => void;
+  label: string;
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-2">
+      <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#8b95ad]">
+        <Languages size={14} aria-hidden="true" />
+        {label}
+      </span>
+      {LOCALES.map((l) => (
+        <button
+          key={l.key}
+          type="button"
+          onClick={() => onChange(l.key)}
+          aria-pressed={lang === l.key}
+          className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
+            lang === l.key
+              ? "border-[#35a07a] bg-[#e9f5f0] text-[#2a8163]"
+              : "border-[#e6e9f2] bg-white text-[#5d6b85] hover:border-[#35a07a]/50"
+          }`}
+        >
+          {l.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
- * 工人端影片面試（免登入，統一粵語）：
+ * 工人端影片面試（免登入，多語言）：
  * 設備檢查（強制鏡頭+咪高峰測試）→ 全程一次連續錄製，自由切換上下題 → 結束統一提交分析
  */
 export default function InterviewClient({ token }: { token: string }) {
@@ -186,7 +227,7 @@ export default function InterviewClient({ token }: { token: string }) {
   const [error, setError] = useState("");
   /** AI 相關的非阻斷警告（轉寫/報告失敗等）：友善提示 + 詳情，供截圖診斷 */
   const [warning, setWarning] = useState("");
-  const lang: LocaleKey = DEFAULT_LOCALE;
+  const [lang, setLang] = useState<LocaleKey>(DEFAULT_LOCALE);
   const [playing, setPlaying] = useState(false);
 
   // 設備檢查
@@ -342,7 +383,7 @@ export default function InterviewClient({ token }: { token: string }) {
   const playQuestion = useCallback(
     (q: Question | null) => {
       if (!q) return;
-      const text = cantoneseText(q.question, q.translations);
+      const text = localizedText(q.question, q.translations, lang);
       const url = q.audio?.[lang];
       window.speechSynthesis?.cancel();
       if (url) {
@@ -930,7 +971,7 @@ export default function InterviewClient({ token }: { token: string }) {
   } else if (phase.name === "consent") {
     body = (
       <>
-
+        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
         <h1 className="text-[20px] font-bold text-[#161b2e]">{t("title")}</h1>
         <p className="mt-1 text-[15px] font-semibold text-[#35a07a]">
           {t("hello", { name: info?.workerName || "" })}
@@ -987,7 +1028,7 @@ export default function InterviewClient({ token }: { token: string }) {
   } else if (phase.name === "setup") {
     body = (
       <>
-
+        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
         <h1 className="text-[20px] font-bold text-[#161b2e]">{t("setupTitle")}</h1>
         <p className="mt-2 text-[13.5px] leading-[1.8] text-[#5d6b85]">{t("setupDesc")}</p>
 
@@ -1120,7 +1161,7 @@ export default function InterviewClient({ token }: { token: string }) {
     // 實時逐題：錄一題傳一題，唔可以返回上一題
     body = (
       <>
-
+        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
         {/* 大畫面預覽（錄製中顯示 REC 徽標） */}
         <div className="relative mb-4 overflow-hidden rounded-2xl border border-[#e6e9f2] bg-black">
           <video ref={liveVideoRef} playsInline muted className="aspect-[3/4] max-h-[40vh] w-full object-cover" />
@@ -1171,7 +1212,7 @@ export default function InterviewClient({ token }: { token: string }) {
           <div className="rounded-2xl border border-[#e6e9f2] bg-[#f8f9fc] p-5">
             <div className="flex items-start justify-between gap-3">
               <p className="text-[16px] font-semibold leading-[1.7] text-[#161b2e]">
-                {cantoneseText(currentPerq.display, currentPerq.displayTrans)}
+                {localizedText(currentPerq.display, currentPerq.displayTrans, lang)}
               </p>
               <button
                 type="button"
@@ -1201,10 +1242,10 @@ export default function InterviewClient({ token }: { token: string }) {
                 className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e6e9f2] bg-white px-4 py-3.5 text-left transition-colors hover:border-[#35a07a]/50 hover:bg-[#e9f5f0] disabled:opacity-60"
               >
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e9f5f0] text-[12px] font-bold text-[#2a8163]">
-                  {CHOICE_LABELS[opt.key] || opt.key}
+                  {(lang === "yue" && CHOICE_LABELS[opt.key]) || opt.key}
                 </span>
                 <span className="text-[14px] leading-[1.7] text-[#3d4763]">
-                  {opt.text?.[lang] || opt.text?.zh || ""}
+                  {opt.text?.[lang] || opt.text?.en || opt.text?.zh || ""}
                 </span>
               </button>
             ))}
@@ -1244,7 +1285,7 @@ export default function InterviewClient({ token }: { token: string }) {
     // 前僱主迴圈：確認前僱主總數（甲方劇本 Q28 規則：0 跳過 / 1–4 逐位追問）
     body = (
       <>
-
+        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
         <h1 className="text-[19px] font-bold text-[#161b2e]">{t("employerCountTitle")}</h1>
         <p className="mt-3 text-[13.5px] leading-[1.8] text-[#5d6b85]">{t("employerCountHint")}</p>
         <div className="mt-6 grid grid-cols-5 gap-2">
@@ -1269,7 +1310,7 @@ export default function InterviewClient({ token }: { token: string }) {
     ];
     body = (
       <>
-
+        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
         <h1 className="text-[19px] font-bold text-[#161b2e]">{t("photosTitle")}</h1>
         <p className="mt-3 text-[13.5px] leading-[1.8] text-[#5d6b85]">{t("photosDesc")}</p>
         {groups.map((g) => (
@@ -1352,7 +1393,7 @@ export default function InterviewClient({ token }: { token: string }) {
   } else {
     body = (
       <>
-
+        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
         {/* 大畫面預覽（豎屏手機錄製為主：3:4 全寬大圖，鏡頭全程開著） */}
         <div className="relative mb-4 overflow-hidden rounded-2xl border border-[#e6e9f2] bg-black">
           <video ref={liveVideoRef} playsInline muted className="aspect-[3/4] max-h-[46vh] w-full object-cover" />
@@ -1405,7 +1446,7 @@ export default function InterviewClient({ token }: { token: string }) {
           <div className="rounded-2xl border border-[#e6e9f2] bg-[#f8f9fc] p-5">
             <div className="flex items-start justify-between gap-3">
               <p className="text-[16px] font-semibold leading-[1.7] text-[#161b2e]">
-                {cantoneseText(currentQ.question, currentQ.translations)}
+                {localizedText(currentQ.question, currentQ.translations, lang)}
               </p>
               <button
                 type="button"
