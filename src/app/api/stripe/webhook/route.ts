@@ -89,12 +89,19 @@ export async function POST(request: Request) {
         : sub.cancel_at_period_end
           ? "canceling"
           : "active";
+    const currentPeriodEnd =
+      sub.items.data[0]?.current_period_end ??
+      (sub as { current_period_end?: number }).current_period_end;
+    if (!currentPeriodEnd) {
+      console.error("[stripe] subscription webhook 缺少到期時間:", sub.id);
+      return Response.json({ error: "訂閱缺少到期時間" }, { status: 500 });
+    }
     const ok = await syncSubscription({
       customerId,
       plan: plan as InterviewPlanKey,
       status,
       stripeSubscriptionId: sub.id,
-      currentPeriodEnd: new Date((sub as { current_period_end?: number }).current_period_end || Date.now()).toISOString(),
+      currentPeriodEnd: new Date(currentPeriodEnd * 1000).toISOString(),
     });
     if (!ok) {
       // 同步失敗要讓 Stripe 重試

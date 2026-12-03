@@ -16,12 +16,9 @@ export const brand = {
 
 export const contact = {
   email: "hello@nexuslink.services",
-  phone: "+852 0000 0000",
-  /**
-   * 公司 WhatsApp 號碼（wa.me 格式：純數字，帶區號，冇 + / 空格 / 連字號）。
-   * TODO: 用戶尚未提供實際號碼——收到後直接替換下面呢個值即可全站生效。
-   */
-  whatsappNumber: "85200000000",
+  phone: "+852 9755 0575",
+  /** 公司 WhatsApp 號碼（wa.me 格式：純數字，帶區號，冇 + / 空格 / 連字號）。 */
+  whatsappNumber: "85297550575",
 } as const;
 
 /** 全站 WhatsApp 對話鏈接 */

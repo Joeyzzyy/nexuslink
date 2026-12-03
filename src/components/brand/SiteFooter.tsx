@@ -40,7 +40,12 @@ export default function SiteFooter() {
             >
               {contact.email}
             </a>
-            <span className="font-semibold text-black/50">{contact.phone}</span>
+            <a
+              href={`tel:${contact.phone.replace(/\s/g, "")}`}
+              className="font-semibold text-black/50 transition-colors hover:text-[#2a8163]"
+            >
+              {contact.phone}
+            </a>
           </div>
         </div>
 
