@@ -78,8 +78,8 @@ const yue = {
   },
   process: {
     eyebrow: "服務流程",
-    title: "四步・完成預約",
-    subtitle: "流程簡單直接，一環扣一環，每一步都有跡可循。",
+    title: "每一步，都有專人跟進",
+    subtitle: "由網上提交到確認安排，進度清晰，預約更放心。",
     stepLabel: (n: number) => `第 ${n} 步`,
     steps: [
       {
