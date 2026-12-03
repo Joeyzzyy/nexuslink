@@ -119,6 +119,17 @@ export default function SubscriptionPanel({ onChanged }: { onChanged?: () => voi
     return <p className="rounded-2xl border border-black/[0.06] bg-white px-5 py-8 text-center text-[13px] text-[#8b95ad]">{ts.loading}</p>;
   }
 
+  const currentExpired = sub ? new Date(sub.currentPeriodEnd).getTime() <= loadedAt : false;
+  const currentActive = Boolean(sub && active && !currentExpired);
+  const currentCanceling = Boolean(sub?.status === "canceling" && !currentExpired);
+  const currentStatusLabel = sub?.status === "canceled"
+    ? ts.statusCanceled
+    : currentExpired
+      ? ts.statusExpired
+      : currentCanceling
+        ? ts.statusCanceling
+        : ts.statusActive;
+
   return (
     <div>
       {flash && (
@@ -135,20 +146,26 @@ export default function SubscriptionPanel({ onChanged }: { onChanged?: () => voi
       )}
 
       {/* 當前訂閱狀態 */}
-      {sub && active && (
-        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-[#35a07a]/30 bg-gradient-to-r from-[#e9f5f0] to-white px-5 py-4">
-          <span className="rounded-full bg-gradient-to-br from-[#4cb896] to-[#2a9470] px-3 py-1 text-[12px] font-extrabold text-white">
-            {sub.plan === "advanced" ? ts.advancedName : ts.basicName}
-          </span>
-          <span className="text-[13px] text-[#3d4763]">
-            {ts.renewAt(new Date(sub.currentPeriodEnd).toLocaleDateString())}
-            {sub.status === "canceling" ? `（${ts.canceling}）` : ""}
-          </span>
-          {sub.status === "active" && (
-            <Button variant="outline" size="sm" className="ml-auto" loading={busy === "cancel"} onClick={() => void cancel()}>
-              {ts.cancel}
-            </Button>
-          )}
+      {sub && (
+        <div className={`mb-6 rounded-2xl border px-5 py-4 ${currentActive ? "border-[#35a07a]/30 bg-gradient-to-r from-[#e9f5f0] to-white" : "border-black/[0.08] bg-black/[0.025]"}`}>
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <p className="text-[11px] font-semibold text-[#8b95ad]">{ts.currentPlan}</p>
+              <strong className="mt-1 block text-[15px] text-[#161b2e]">
+                {sub.plan === "advanced" ? ts.advancedName : ts.basicName}
+              </strong>
+            </div>
+            <Badge variant={currentActive ? "green" : currentCanceling ? "amber" : "gray"}>{currentStatusLabel}</Badge>
+            {currentActive && sub.status === "active" && (
+              <Button variant="outline" size="sm" className="ml-auto" loading={busy === "cancel"} onClick={() => void cancel()}>
+                {ts.cancel}
+              </Button>
+            )}
+          </div>
+          <p className="mt-3 text-[13px] leading-[1.7] text-[#3d4763]">
+            {currentActive ? ts.renewAt(formatDateTime(sub.currentPeriodEnd)) : `${ts.periodEnd}：${formatDateTime(sub.currentPeriodEnd)}`}
+            {currentCanceling ? `（${ts.canceling}）` : ""}
+          </p>
         </div>
       )}
 
