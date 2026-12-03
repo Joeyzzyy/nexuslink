@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Compass, Target, Rocket, ShieldCheck, HeartHandshake } from "lucide-react";
 import SectionHeader from "@/components/brand/SectionHeader";
 import Reveal from "@/components/brand/Reveal";
@@ -20,6 +21,18 @@ export default function AboutSection() {
           title={t.about.title}
           subtitle={t.about.subtitle(brandName(locale))}
         />
+
+        <Reveal delay={0.03}>
+          <div className="relative mb-12 aspect-[16/7] overflow-hidden rounded-3xl border border-[#eee5cf] bg-[#fff6e8]">
+            <Image
+              src="/assets/工人宿舍.jpg"
+              alt=""
+              fill
+              sizes="(min-width: 1152px) 1100px, calc(100vw - 48px)"
+              className="object-cover object-bottom"
+            />
+          </div>
+        </Reveal>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <Reveal delay={0.05}>

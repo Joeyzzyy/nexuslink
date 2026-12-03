@@ -887,7 +887,7 @@ export default function BookingClient() {
                           alt=""
                           fill
                           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                          className="object-cover object-bottom"
+                          className="object-cover object-[center_85%]"
                         />
                       </span>
                       <span className="flex flex-1 flex-col gap-1.5 p-4">
