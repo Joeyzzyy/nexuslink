@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { CalendarPlus, Check, CircleCheck, MessageSquareText, Trash2, UploadCloud, Sparkles } from "lucide-react";
 import { Badge, Button, Field, Input, Modal, Tabs, Textarea } from "@/components/ui";
 import { SERVICES, UPLOAD_LIMITS, type ServiceItem } from "@/lib/booking/services";
@@ -87,6 +88,25 @@ function StepHeading({ n, title, desc }: { n: string; title: string; desc?: stri
       </span>
       <h2 className="text-[17px] font-extrabold tracking-[-0.01em] text-[#161b2e]">{title}</h2>
       {desc && <span className="text-[12.5px] text-[#8b95ad]">{desc}</span>}
+    </div>
+  );
+}
+
+function WorkspaceBanner({ image, title, description }: { image: string; title: string; description: string }) {
+  return (
+    <div className="mb-6 grid overflow-hidden rounded-3xl border border-[#eee5cf] bg-[#fffaf0] sm:grid-cols-[minmax(0,1fr)_230px]">
+      <div className="p-6 sm:p-8">
+        <p className="text-[12px] font-semibold tracking-[0.18em] text-[#2a8163]">傭易做</p>
+        <h1 className="mt-2 text-[24px] font-extrabold tracking-[-0.01em] text-[#173f32]">{title}</h1>
+        <p className="mt-3 max-w-[650px] text-[13px] leading-[1.85] text-[#5d6b85]">{description}</p>
+      </div>
+      <Image
+        src={image}
+        alt={title}
+        width={1600}
+        height={1600}
+        className="h-56 w-full object-cover object-[center_28%] sm:h-full sm:max-h-[280px]"
+      />
     </div>
   );
 }
@@ -561,36 +581,63 @@ export default function BookingClient() {
           {/* 品牌橫幅（服務預約分組）：賬戶 + 套票餘額一覽 */}
           {GROUP_OF[tab] === "booking" && (
             <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#2a9470] via-[#35a07a] to-[#4cb896] px-6 py-6 text-white shadow-[0_16px_40px_rgba(42,148,112,0.3)] sm:px-8">
-              {/* 裝飾光圈 */}
               <span className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-white/15 blur-2xl" aria-hidden="true" />
               <span className="pointer-events-none absolute -bottom-20 left-1/3 h-44 w-44 rounded-full bg-[#b7f0d8]/25 blur-2xl" aria-hidden="true" />
-              <p className="text-[12px] font-semibold tracking-[0.18em] text-white/75">傭易做</p>
-              <h1 className="mt-1 text-[22px] font-extrabold tracking-[-0.01em] sm:text-[26px]">
-                {t.workspace.hero.title}
-              </h1>
-              <p className="mt-1 text-[13px] text-white/85">
-                {account.email || account.phone} · {t.workspace.hero.subtitle}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {SERVICES.map((s) => {
-                  const n = balances[s.key] || 0;
-                  return (
-                    <button
-                      key={s.key}
-                      type="button"
-                      onClick={() => switchTab("passes")}
-                      className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12px] font-bold backdrop-blur-sm transition-all ${
-                        n > 0
-                          ? "bg-white text-[#2a8163] shadow-[0_3px_10px_rgba(0,0,0,0.12)] hover:-translate-y-0.5"
-                          : "bg-white/15 text-white/85 hover:bg-white/25"
-                      }`}
-                    >
-                      {svcText(s.key)?.label ?? s.label} · {n > 0 ? t.workspace.hero.remaining(n) : t.workspace.hero.noPasses}
-                    </button>
-                  );
-                })}
+              <div className="relative grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_220px]">
+                <div>
+                  <p className="text-[12px] font-semibold tracking-[0.18em] text-white/75">傭易做</p>
+                  <h1 className="mt-1 text-[22px] font-extrabold tracking-[-0.01em] sm:text-[26px]">
+                    {t.workspace.hero.title}
+                  </h1>
+                  <p className="mt-1 text-[13px] text-white/85">
+                    {account.email || account.phone} · {t.workspace.hero.subtitle}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {SERVICES.map((s) => {
+                      const n = balances[s.key] || 0;
+                      return (
+                        <button
+                          key={s.key}
+                          type="button"
+                          onClick={() => switchTab("passes")}
+                          className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12px] font-bold backdrop-blur-sm transition-all ${
+                            n > 0
+                              ? "bg-white text-[#2a8163] shadow-[0_3px_10px_rgba(0,0,0,0.12)] hover:-translate-y-0.5"
+                              : "bg-white/15 text-white/85 hover:bg-white/25"
+                          }`}
+                        >
+                          {svcText(s.key)?.label ?? s.label} · {n > 0 ? t.workspace.hero.remaining(n) : t.workspace.hero.noPasses}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <Image
+                  src="/assets/服务预约.jpg"
+                  alt={t.workspace.hero.title}
+                  width={1600}
+                  height={1600}
+                  priority
+                  className="mx-auto w-full max-w-[240px] rounded-2xl border-4 border-white/35 object-cover shadow-[0_12px_28px_rgba(22,77,58,0.22)]"
+                />
               </div>
             </div>
+          )}
+
+          {GROUP_OF[tab] === "interview" && (
+            <WorkspaceBanner
+              image="/assets/AI面试.jpg"
+              title={t.workspace.tabs.interview}
+              description={t.interview.subtitle}
+            />
+          )}
+
+          {GROUP_OF[tab] === "board" && (
+            <WorkspaceBanner
+              image="/assets/咨询交流.jpg"
+              title={t.workspace.tabs.board}
+              description={t.workspace.board.intro}
+            />
           )}
 
           {/* 子分欄（資訊交流區只有一頁，唔需要子分欄） */}
@@ -828,33 +875,44 @@ export default function BookingClient() {
                         setServiceKey(s.key);
                         setDetails({});
                       }}
-                      className={`flex cursor-pointer flex-col gap-1.5 rounded-2xl border-2 p-4 text-left transition-all duration-200 ${
+                      className={`flex cursor-pointer flex-col overflow-hidden rounded-2xl border-2 text-left transition-all duration-200 ${
                         selected
                           ? "border-transparent bg-gradient-to-br from-[#4cb896] to-[#2a9470] text-white shadow-[0_12px_28px_rgba(42,148,112,0.35)]"
                           : "border-black/[0.07] bg-white hover:-translate-y-0.5 hover:border-[#35a07a]/50 hover:shadow-[0_8px_20px_rgba(42,148,112,0.12)]"
                       }`}
                     >
-                      <span className={`text-[14.5px] leading-snug font-extrabold ${selected ? "text-white" : "text-[#161b2e]"}`}>
-                        {svcText(s.key)?.label ?? s.label}
+                      <span className="relative block aspect-[16/9] w-full overflow-hidden bg-[#fff6e8]">
+                        <Image
+                          src={s.image}
+                          alt=""
+                          fill
+                          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                          className="object-cover object-bottom"
+                        />
                       </span>
-                      <span
-                        className={`w-fit rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                          selected
-                            ? "bg-white/20 text-white"
-                            : remaining > 0
-                              ? "bg-[#e9f5f0] text-[#2a8163]"
-                              : "bg-black/[0.04] text-[#8b95ad]"
-                        }`}
-                      >
-                        {remaining > 0 ? t.workspace.passes.remaining(remaining) : t.workspace.passes.noPasses}
-                      </span>
-                      <span className={`text-[12px] leading-[1.6] ${selected ? "text-white/85" : "text-[#5d6b85]"}`}>
-                        {svcText(s.key)?.description ?? s.description}
-                      </span>
-                      <span className={`mt-auto pt-1 text-[15px] font-extrabold ${selected ? "text-white" : "text-[#2a8163]"}`}>
-                        港幣 {s.priceHkd} 元
-                        <span className={`ml-1 text-[11px] font-semibold ${selected ? "text-white/75" : "text-[#8b95ad]"}`}>
-                          {s.priceUnit ? t.services.units[s.priceUnit] : t.services.perTime}
+                      <span className="flex flex-1 flex-col gap-1.5 p-4">
+                        <span className={`text-[14.5px] leading-snug font-extrabold ${selected ? "text-white" : "text-[#161b2e]"}`}>
+                          {svcText(s.key)?.label ?? s.label}
+                        </span>
+                        <span
+                          className={`w-fit rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            selected
+                              ? "bg-white/20 text-white"
+                              : remaining > 0
+                                ? "bg-[#e9f5f0] text-[#2a8163]"
+                                : "bg-black/[0.04] text-[#8b95ad]"
+                          }`}
+                        >
+                          {remaining > 0 ? t.workspace.passes.remaining(remaining) : t.workspace.passes.noPasses}
+                        </span>
+                        <span className={`text-[12px] leading-[1.6] ${selected ? "text-white/85" : "text-[#5d6b85]"}`}>
+                          {svcText(s.key)?.description ?? s.description}
+                        </span>
+                        <span className={`mt-auto pt-1 text-[15px] font-extrabold ${selected ? "text-white" : "text-[#2a8163]"}`}>
+                          港幣 {s.priceHkd} 元
+                          <span className={`ml-1 text-[11px] font-semibold ${selected ? "text-white/75" : "text-[#8b95ad]"}`}>
+                            {s.priceUnit ? t.services.units[s.priceUnit] : t.services.perTime}
+                          </span>
                         </span>
                       </span>
                     </button>

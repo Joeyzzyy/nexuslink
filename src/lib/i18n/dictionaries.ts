@@ -65,21 +65,15 @@ const yue = {
         includes: ["印尼籍護士上門", "按需求定制培訓內容", "每小時港幣 500 元或以上"],
       },
       "onjob-training": {
-        label: "在職培訓（煮飯 / 清潔）",
+        label: "在職培訓",
         description: "到戶實操培訓，涵蓋煮飯、清潔等日常家務；以 4 小時為起計單位。",
         includes: ["到戶實操指導", "煮飯 / 清潔等家務技能", "4 小時起計"],
-      },
-      boarding: {
-        label: "工人宿舍",
-        description: "工人到埗前後的短期宿舍安排，按晚收費，靈活彈性。",
-        includes: ["安全衛生住宿環境", "按晚收費，靈活安排"],
       },
     },
     units: {
       perHourFrom: "/ 小時起",
       perHourMin4: "/ 小時（4 小時起計）",
       hr: "/ 小時",
-      perNight: "/ 晚",
     },
   },
   process: {
@@ -131,7 +125,7 @@ const yue = {
     eyebrow: "關於我們",
     title: "以品質成就信賴，與僱傭中心並肩同行",
     subtitle: (brand: string) =>
-      `${brand} 專注外傭後勤支援，把接機、驗身、住宿、培訓等繁瑣環節逐一辦妥，讓僱傭中心專注前線業務，無後顧之憂。`,
+      `${brand} 專注外傭後勤支援，把接機、驗身、培訓等繁瑣環節逐一辦妥，讓僱傭中心專注前線業務，無後顧之憂。`,
     vision: {
       eyebrow: "願景",
       title: "外傭後勤支援樞紐",
@@ -140,7 +134,7 @@ const yue = {
     mission: {
       eyebrow: "使命",
       title: "高效・全方位的後勤支援",
-      desc: "致力為僱傭中介與僱主提供高效、全方位的後勤支援——從實證為本的篩選外傭方法、貼心的接機與健康驗身、住宿安排，到扎實的技能與培訓，協助僱傭中心省卻後勤煩惱，專注前線業務，輕鬆起航。",
+      desc: "致力為僱傭中介與僱主提供高效、全方位的後勤支援——從實證為本的篩選外傭方法、貼心的接機與健康驗身，到扎實的技能與培訓，協助僱傭中心省卻後勤煩惱，專注前線業務，輕鬆起航。",
     },
     valuesEyebrow: "核心價值",
     valuesTitle: "三大核心價值，支撐每一份托付",
@@ -346,15 +340,7 @@ const yue = {
         settleAddress: { label: "上門地址", placeholder: "請輸入詳細地址" },
         trainDate: { label: "期望培訓日期" },
         trainTopic: { label: "培訓內容", placeholder: "例如：照顧嬰兒、煮中餐" },
-        checkinDate: { label: "入住日期" },
-        checkoutDate: { label: "退房日期" },
         hours: { label: "小時數" },
-        nights: { label: "晚數" },
-        location: {
-          label: "宿舍地點",
-          placeholder: "請選擇宿舍地點",
-          options: ["銅鑼灣", "大角咀", "葵涌"],
-        },
         helperName: { label: "外傭全名", placeholder: "請輸入外傭全名" },
         helperPhone: { label: "外傭電話", placeholder: "例如：9123 4567" },
         arrivalTime: { label: "到港時間", placeholder: "例如：下午 3 時 30 分" },
@@ -399,6 +385,7 @@ const yue = {
       submit: "提交並開始使用",
     },
     board: {
+      intro: "分享最新話題、入境處及領事館資訊，同其他僱傭中心交流經驗。",
       composerTitle: "分享資訊",
       collapse: "收起",
       titlePlaceholder: "標題（例如：某診所驗身排期經驗分享）",
@@ -811,21 +798,15 @@ const cmn: Messages = {
         includes: ["印尼籍护士上门", "按需求定制培训内容", "每小时 $500 或以上"],
       },
       "onjob-training": {
-        label: "On Job Training（煮饭 / 清洁）",
+        label: "在職培訓",
         description: "到户实操培训，涵盖煮饭、清洁等日常家务；以 4 小时为起计单位。",
         includes: ["到户实操指导", "煮饭 / 清洁等家务技能", "4 小时起计"],
-      },
-      boarding: {
-        label: "Boarding House（工人宿舍）",
-        description: "工人到埠前后的短期宿舍安排，按晚收费，灵活弹性。",
-        includes: ["安全卫生住宿环境", "按晚收费，灵活安排"],
       },
     },
     units: {
       perHourFrom: "/ 小时起",
       perHourMin4: "/ 小时（4 小时起计）",
       hr: "/ 小时",
-      perNight: "/ 晚",
     },
   },
   process: {
@@ -877,7 +858,7 @@ const cmn: Messages = {
     eyebrow: "关于我们",
     title: "以品质成就信赖，与雇佣中心并肩同行",
     subtitle: (brand: string) =>
-      `${brand} 专注外佣后勤支援，把接机、验身、住宿、培训等繁琐环节逐一办妥，让雇佣中心专注前线业务，无后顾之忧。`,
+      `${brand} 专注外佣后勤支援，把接机、验身、培训等繁琐环节逐一办妥，让雇佣中心专注前线业务，无后顾之忧。`,
     vision: {
       eyebrow: "愿景",
       title: "外佣后勤支援枢纽",
@@ -886,7 +867,7 @@ const cmn: Messages = {
     mission: {
       eyebrow: "使命",
       title: "高效・全方位的后勤支援",
-      desc: "致力于为雇佣中介与雇主提供高效、全方位的后勤支援——从实证为本的筛选外佣方法、贴心的接机与健康验身、住宿安排，到扎实的技能与培训，协助雇佣中心省却后勤烦恼，专注前线业务，轻松起航。",
+      desc: "致力于为雇佣中介与雇主提供高效、全方位的后勤支援——从实证为本的筛选外佣方法、贴心的接机与健康验身，到扎实的技能与培训，协助雇佣中心省却后勤烦恼，专注前线业务，轻松起航。",
     },
     valuesEyebrow: "核心价值",
     valuesTitle: "三大核心价值，支撑每一份托付",
@@ -1093,15 +1074,7 @@ const cmn: Messages = {
         settleAddress: { label: "上门地址", placeholder: "例如：九龙塘 XX 道 X 号" },
         trainDate: { label: "期望培训日期" },
         trainTopic: { label: "培训内容", placeholder: "例如：照顾婴儿、煮中餐" },
-        checkinDate: { label: "入住日期" },
-        checkoutDate: { label: "退房日期" },
         hours: { label: "小时数" },
-        nights: { label: "晚数" },
-        location: {
-          label: "宿舍地点",
-          placeholder: "请选择宿舍地点",
-          options: ["铜锣湾", "大角咀", "葵涌"],
-        },
         helperName: { label: "外佣全名", placeholder: "例如：SANTOS MARIA" },
         helperPhone: { label: "外佣电话", placeholder: "例如：9123 4567" },
         arrivalTime: { label: "到港时间", placeholder: "例如：15:30" },
@@ -1146,6 +1119,7 @@ const cmn: Messages = {
       submit: "提交并开始使用",
     },
     board: {
+      intro: "分享最新话题、入境处及领事馆资讯，与其他雇佣中心交流经验。",
       composerTitle: "分享资讯",
       collapse: "收起",
       titlePlaceholder: "标题（例如：某诊所验身排期经验分享）",
@@ -1578,21 +1552,15 @@ const en: Messages = {
         includes: ["Indonesian nurse visits your home", "Customised training content", "From HK$500 per hour"],
       },
       "onjob-training": {
-        label: "On-job training (cooking / cleaning)",
+        label: "在職培訓",
         description: "Hands-on training at your home covering cooking, cleaning and other household skills; billed in 4-hour blocks.",
         includes: ["Hands-on guidance at your home", "Cooking / cleaning and other household skills", "Billed in 4-hour blocks"],
-      },
-      boarding: {
-        label: "Boarding house (helper hostel)",
-        description: "Short-term accommodation for helpers around their arrival, charged per night with flexible arrangements.",
-        includes: ["Safe and clean accommodation", "Charged per night, flexible arrangements"],
       },
     },
     units: {
       perHourFrom: "/ hr from",
       perHourMin4: "/ hr (4-hr minimum)",
       hr: "/ hr",
-      perNight: "/ night",
     },
   },
   process: {
@@ -1645,7 +1613,7 @@ const en: Messages = {
     eyebrow: "About us",
     title: "Building trust through quality, standing with employment agencies",
     subtitle: (brand: string) =>
-      `${brand} focuses on domestic-helper back-office support—taking care of the tedious steps from airport pickup, medical check-ups and accommodation to training—so employment agencies can focus on their front-line business with complete peace of mind.`,
+      `${brand} focuses on domestic-helper back-office support—taking care of the tedious steps from airport pickup and medical check-ups to training—so employment agencies can focus on their front-line business with complete peace of mind.`,
     vision: {
       eyebrow: "VISION",
       title: "The hub for domestic-helper support",
@@ -1654,7 +1622,7 @@ const en: Messages = {
     mission: {
       eyebrow: "MISSION",
       title: "Efficient, end-to-end back-office support",
-      desc: "We are dedicated to providing employment agencies and employers with efficient, end-to-end back-office support—from evidence-based helper screening and attentive airport pickup and medical check-ups to accommodation and solid skills training—so agencies can skip the logistics worries, focus on their front-line business and set sail with ease.",
+      desc: "We are dedicated to providing employment agencies and employers with efficient, end-to-end back-office support—from evidence-based helper screening and attentive airport pickup and medical check-ups to solid skills training—so agencies can skip the logistics worries, focus on their front-line business and set sail with ease.",
     },
     valuesEyebrow: "VALUES",
     valuesTitle: "Three core values behind every trust placed in us",
@@ -1866,15 +1834,7 @@ const en: Messages = {
         settleAddress: { label: "Visit address", placeholder: "e.g. 12 XX Road, Kowloon Tong" },
         trainDate: { label: "Preferred training date" },
         trainTopic: { label: "Training topics", placeholder: "e.g. infant care, Chinese cooking" },
-        checkinDate: { label: "Check-in date" },
-        checkoutDate: { label: "Check-out date" },
         hours: { label: "Hours" },
-        nights: { label: "Nights" },
-        location: {
-          label: "Hostel location",
-          placeholder: "Select a hostel location",
-          options: ["Causeway Bay", "Tai Kok Tsui", "Kwai Chung"],
-        },
         helperName: { label: "Helper full name", placeholder: "e.g. SANTOS MARIA" },
         helperPhone: { label: "Helper phone", placeholder: "e.g. 9123 4567" },
         arrivalTime: { label: "Arrival time", placeholder: "e.g. 15:30" },
@@ -1919,6 +1879,7 @@ const en: Messages = {
       submit: "Submit and get started",
     },
     board: {
+      intro: "Share current topics, immigration and consulate information, and exchange experiences with other employment agencies.",
       composerTitle: "Share information",
       collapse: "Collapse",
       titlePlaceholder: "Title (e.g. my experience booking a medical exam at a clinic)",

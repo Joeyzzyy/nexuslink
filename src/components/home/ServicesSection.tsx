@@ -1,6 +1,6 @@
 "use client";
 
-import { Plane, CalendarCheck2, Home, Stethoscope, ChefHat, BedDouble, PackageCheck, ArrowRight, Check } from "lucide-react";
+import { Plane, CalendarCheck2, Home, Stethoscope, ChefHat, PackageCheck, ArrowRight, Check } from "lucide-react";
 import AuthGatedLink from "@/components/auth/AuthGatedLink";
 import SectionHeader from "@/components/brand/SectionHeader";
 import Reveal from "@/components/brand/Reveal";
@@ -13,7 +13,6 @@ const SERVICE_ICONS: Record<string, typeof Plane> = {
   settlement: Home,
   "nurse-training": Stethoscope,
   "onjob-training": ChefHat,
-  boarding: BedDouble,
 };
 
 /** 服務項目（簡約版）：白卡 + 細邊框，僅保留必要信息 */
