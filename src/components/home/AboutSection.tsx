@@ -25,7 +25,7 @@ export default function AboutSection() {
         <Reveal delay={0.03}>
           <div className="relative mb-12 aspect-[16/7] overflow-hidden rounded-3xl border border-[#eee5cf] bg-[#fff6e8]">
             <Image
-              src="/assets/工人宿舍.jpg"
+              src="/assets/工人宿舍.webp"
               alt=""
               fill
               sizes="(min-width: 1152px) 1100px, calc(100vw - 48px)"

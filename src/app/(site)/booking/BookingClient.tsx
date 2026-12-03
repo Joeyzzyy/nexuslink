@@ -613,7 +613,7 @@ export default function BookingClient() {
                   </div>
                 </div>
                 <Image
-                  src="/assets/服务预约.jpg"
+                  src="/assets/服务预约.webp"
                   alt={t.workspace.hero.title}
                   width={1600}
                   height={1600}
@@ -626,7 +626,7 @@ export default function BookingClient() {
 
           {GROUP_OF[tab] === "interview" && (
             <WorkspaceBanner
-              image="/assets/AI面试.jpg"
+              image="/assets/AI面试.webp"
               title={t.workspace.tabs.interview}
               description={t.interview.subtitle}
             />
@@ -634,7 +634,7 @@ export default function BookingClient() {
 
           {GROUP_OF[tab] === "board" && (
             <WorkspaceBanner
-              image="/assets/咨询交流.jpg"
+              image="/assets/咨询交流.webp"
               title={t.workspace.tabs.board}
               description={t.workspace.board.intro}
             />

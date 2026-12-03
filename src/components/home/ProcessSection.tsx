@@ -21,7 +21,7 @@ export default function ProcessSection() {
         <Reveal delay={0.05}>
           <div className="overflow-hidden rounded-3xl border border-[#eee5cf] bg-[#fffaf0] p-2 shadow-[0_12px_36px_rgba(70,58,25,0.08)] sm:p-4">
             <Image
-              src="/assets/四部完成预约.jpg"
+              src="/assets/四部完成预约.webp"
               alt="四步完成預約：註冊或登入、購買套票、提交預約、專人確認跟進"
               width={1600}
               height={893}
