@@ -7,6 +7,7 @@ import {
   Mail,
   Smartphone,
   CalendarCheck,
+  CreditCard,
   LogOut,
   CircleCheck,
   TriangleAlert,
@@ -356,6 +357,19 @@ export default function AccountClient() {
                   {ta.bookingsEntryTitle}
                 </h3>
                 <p className="mt-1 text-[12.5px] text-[#8b95ad]">{ta.bookingsEntryDesc}</p>
+              </div>
+            </div>
+          </Link>
+          <Link href="/booking?tab=subscription" className="group">
+            <div className="glass-card flex h-full items-center gap-4 p-6">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#4cb896]/12 to-[#2a9470]/12 text-[#35a07a]">
+                <CreditCard size={19} aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="text-[15px] font-bold text-[#161b2e] group-hover:text-[#2a8163]">
+                  {ta.subscriptionEntryTitle}
+                </h3>
+                <p className="mt-1 text-[12.5px] text-[#8b95ad]">{ta.subscriptionEntryDesc}</p>
               </div>
             </div>
           </Link>

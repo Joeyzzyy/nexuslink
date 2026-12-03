@@ -17,12 +17,13 @@ import { apiErrorText } from "@/lib/i18n/api-errors";
 
 /** 預約工作台：頂層分組（服務預約 / AI 面試）+ 子分欄 */
 type BookingGroup = "booking" | "interview" | "board";
-type BookingTab = "book" | "passes" | "orders" | "questions" | "create" | "records" | "board";
+type BookingTab = "book" | "passes" | "orders" | "subscription" | "questions" | "create" | "records" | "board";
 
 const GROUP_OF: Record<BookingTab, BookingGroup> = {
   book: "booking",
   passes: "booking",
   orders: "booking",
+  subscription: "interview",
   questions: "interview",
   create: "interview",
   records: "interview",
@@ -655,6 +656,7 @@ export default function BookingClient() {
                       { key: "orders", label: t.workspace.tabs.orders },
                     ]
                   : [
+                      { key: "subscription", label: t.workspace.tabs.subscription },
                       { key: "questions", label: t.workspace.tabs.questions },
                       { key: "create", label: t.workspace.tabs.create },
                       { key: "records", label: t.workspace.tabs.records },
@@ -802,6 +804,11 @@ export default function BookingClient() {
             <div className="mt-6">
               <BoardPanel />
             </div>
+          )}
+
+          {/* ============ AI 面試 · 訂閱套餐及記錄 ============ */}
+          {tab === "subscription" && (
+            <SubscriptionPanel onChanged={() => void loadSubscription()} />
           )}
 
           {/* ============ AI 面試 · 題庫管理（按用戶隔離；需有效訂閱） ============ */}
