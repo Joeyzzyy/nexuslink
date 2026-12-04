@@ -1,19 +1,21 @@
 /**
- * 公共題庫種子腳本：Basic（CV 核實表）72 題 + Advanced（自製 CV 測試）64 題
+ * 公共題庫種子腳本：舊 Basic 72 題封存 + Basic50 / Core70 + Advanced 現行附加題庫
  *
  * 用法：
  *   npm run seed:questions                    # 插入缺失題目 + 為缺譯文/音頻嘅題目生成資產
  *   npm run seed:questions -- --force         # 全部重新生成 5 語譯文 + TTS 音頻
  *   npm run seed:questions -- --limit 3       # 只處理前 3 題（試跑用）
- *   npm run seed:questions -- --set advanced  # 只種 Advanced 附加測試題庫（8 章節 64 題）
+ *   npm run seed:questions -- --set advanced  # 只種 Advanced 必做 8 題 + 7 個可選模組（共 83 題）
  *   npm run seed:questions -- --set core70    # 只種 Advanced v2 主體審查表題庫（11 章節 70 題）
  *   npm run seed:questions -- --force --lang yue        # 只重新生成粵語音頻
  *   npm run seed:questions -- --force --lang zh,yue     # 只重新生成普通話 + 粵語
  *
  * 需要 .env.local 配置：SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY
- * 以及 AI key（MINIMAX_API_KEY 或 GEMINI_API_KEY）用於翻譯 + TTS。
+ * 以及 MiniMax/Gemini key，或本地 INTERVIEW_AI_PROVIDER=openhubs + OPENHUBS_API_KEY，用於翻譯 + TTS。
  *
- * 冪等：以「題目原文」匹配已有公共題（customer_id IS NULL），可反覆運行；
+ * 冪等：以「章節 + 題目原文」匹配已有公共題（customer_id IS NULL），可反覆運行；
+ * existing row 會校正 rubric / category / active / sort_order，不會改寫 question_text；
+ * 舊 comprehensive 題按原文遷移到 aptitude / personality，舊版 8 題模組保持下線；
  * 已齊 5 語譯文 + 音頻嘅題目會自動跳過（斷點續跑）。
  */
 import { readFileSync } from "fs";
@@ -61,8 +63,8 @@ async function main() {
     console.error("✗ 缺少 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY，請先配置 .env.local");
     process.exit(1);
   }
-  if (!process.env.MINIMAX_API_KEY && !process.env.GEMINI_API_KEY) {
-    console.warn("⚠ 未配置 MINIMAX_API_KEY / GEMINI_API_KEY：題目會入庫，但無法生成譯文同 TTS 音頻");
+  if (!process.env.MINIMAX_API_KEY && !process.env.GEMINI_API_KEY && !process.env.OPENHUBS_API_KEY) {
+    console.warn("⚠ 未配置面試 AI key：題目會入庫，但無法生成譯文同 TTS 音頻");
   }
 
   const { getSupabase } = await import("../src/lib/booking/db");
@@ -71,7 +73,8 @@ async function main() {
   const {
     BASIC50_QUESTIONS,
     ASSESSMENT_QUESTIONS,
-    COMPREHENSIVE_ALL,
+    APTITUDE_QUESTIONS,
+    PERSONALITY_QUESTIONS,
   } = await import("../src/lib/interview/question-banks-v3");
 
   /** --set basic/advanced/core70/basic-v3/assessments：只種對應題庫；缺省 = 全部 */
@@ -80,10 +83,13 @@ async function main() {
   const ADVANCED_SET = ["basic", "core70", "basic-v3", "assessments"].includes(SET_FILTER) ? [] : ADVANCED_QUESTIONS;
   const CORE_SET = SET_FILTER === "core70" || SET_FILTER === "" ? CORE70_QUESTIONS : [];
   const BASIC_V3_SET = SET_FILTER === "basic-v3" || SET_FILTER === "" ? BASIC50_QUESTIONS : [];
-  const ASSESS_SET = SET_FILTER === "assessments" || SET_FILTER === "" ? [...ASSESSMENT_QUESTIONS, ...COMPREHENSIVE_ALL] : [];
-  type SeedItem = { section: string; question: string; rubric?: Record<string, unknown> };
+  const ASSESS_SET = ["assessments", "advanced", ""].includes(SET_FILTER)
+    ? [...ASSESSMENT_QUESTIONS, ...APTITUDE_QUESTIONS, ...PERSONALITY_QUESTIONS]
+    : [];
+  type SeedItem = { section: string; question: string; rubric?: Record<string, unknown>; active?: boolean };
   const ALL_SEED: SeedItem[] = [
-    ...SHARED_SET,
+    // v3 起舊 Basic 9 章僅封存，不能因種子更新 active 而重新上線。
+    ...SHARED_SET.map((q) => ({ ...q, active: false })),
     ...CORE_SET,
     ...BASIC_V3_SET,
     ...ASSESS_SET,
@@ -99,25 +105,54 @@ async function main() {
   const queue = LIMIT > 0 ? ALL_SEED.slice(0, LIMIT) : ALL_SEED;
   const langNote = LANG_FILTER?.length ? `，限 ${TARGET_LANGS.join("/")} 語音頻` : "";
   console.log(
-    `公共題庫種子：共 ${queue.length} 題（Basic舊 ${SHARED_SET.length} + Core70 ${CORE_SET.length} + BasicV3 ${BASIC_V3_SET.length} + 評分表 ${ASSESS_SET.length} + Advanced舊 ${ADVANCED_SET.length}）${FORCE ? "（強制重新生成）" : ""}${langNote}\n`
+    `公共題庫種子：共 ${queue.length} 題（Basic舊封存 ${SHARED_SET.length} + Core70 ${CORE_SET.length} + Basic50 ${BASIC_V3_SET.length} + 評分/能力/DISC ${ASSESS_SET.length} + Advanced基本資料及長者 ${ADVANCED_SET.length}）${FORCE ? "（強制重新生成）" : ""}${langNote}\n`
   );
 
-  // 已有公共題（customer_id IS NULL），按「章節|題目原文」索引：
-  // Basic / Core70 / Advanced 三套題庫可能出現相同題目原文（如國籍/年齡/宗教），
-  // 必須按章節精確匹配，唔可以跨章節复用（否則會把 Basic 題改類別）
+  // 已有公共題按「章節|題目原文」索引；只有 comprehensive 允許跨章節遷移，
+  // 避免 Basic / Core70 / Advanced 的同文題目互相覆蓋或改寫 question_text。
   const { data: existingRows, error: loadErr } = await supabase
     .from("interview_questions")
-    .select("id, question, category, sort_order, translations, audio")
+    .select("id, question, category, sort_order, translations, audio, active")
     .is("customer_id", null);
   if (loadErr) {
     console.error("✗ 讀取已有題目失敗:", loadErr.message);
     process.exit(1);
   }
+  const existingRowsData = existingRows || [];
   const existing = new Map(
-    (existingRows || []).map((r) => [`${r.category as string}|${r.question as string}`, r])
+    existingRowsData.map((r) => [`${r.category as string}|${r.question as string}`, r])
   );
 
+  // 僅在處理新評分題庫時清理其舊版：現行同文題會在下方遷移並重新啟用，
+  // 其餘 comprehensive 及舊 8 題模組全部保持下線。
+  let deactivated = 0;
+  if (ASSESS_SET.length > 0) {
+    const currentTexts = new Map<string, Set<string>>();
+    for (const item of ASSESS_SET) {
+      if (!currentTexts.has(item.section)) currentTexts.set(item.section, new Set());
+      currentTexts.get(item.section)!.add(item.question);
+    }
+    const replacedCategories = new Set([
+      "comprehensive", "personality", "aptitude", "infant-care", "child-care", "pet-care", "housework-cooking",
+    ]);
+    const staleIds = existingRowsData
+      .filter((r) => r.active !== false && replacedCategories.has(String(r.category)))
+      .filter((r) => String(r.category) === "comprehensive" || !currentTexts.get(String(r.category))?.has(String(r.question)))
+      .map((r) => r.id as string);
+    if (staleIds.length > 0) {
+      const { error } = await supabase.from("interview_questions").update({ active: false }).in("id", staleIds);
+      if (error) {
+        console.error("✗ 舊題下線失敗:", error.message);
+        process.exit(1);
+      }
+      deactivated = staleIds.length;
+    }
+  }
+
+  const claimedExistingIds = new Set<string>();
   let inserted = 0;
+  let updated = 0;
+  let migrated = 0;
   let skipped = 0;
   let assetsOk = 0;
   let assetsFailed = 0;
@@ -126,8 +161,16 @@ async function main() {
     const no = String(i + 1).padStart(2, " ");
     const short = item.question.length > 60 ? `${item.question.slice(0, 57)}…` : item.question;
 
-    // 1) 確保題目入庫（含分類 + 排序 + rubric；只匹配同章節，跨章節同文題目另插新行）
-    let id = existing.get(`${item.section}|${item.question}`)?.id as string | undefined;
+    // 1) 先找同章節同文題；找不到時僅遷移舊 comprehensive 的同文題。
+    let row = existing.get(`${item.section}|${item.question}`);
+    if (!row && (item.section === "aptitude" || item.section === "personality")) {
+      row = existingRowsData.find(
+        (r) => r.category === "comprehensive" && r.question === item.question && !claimedExistingIds.has(r.id as string)
+      );
+    }
+    let id = row?.id as string | undefined;
+    if (row) claimedExistingIds.add(id!);
+
     if (!id) {
       const { data, error } = await supabase
         .from("interview_questions")
@@ -135,8 +178,9 @@ async function main() {
           question: item.question,
           category: item.section,
           sort_order: i,
+          active: item.active ?? true,
           customer_id: null,
-          ...(item.rubric ? { rubric: item.rubric } : {}),
+          rubric: item.rubric ?? null,
         })
         .select("id")
         .single();
@@ -148,23 +192,38 @@ async function main() {
       id = data.id as string;
       inserted += 1;
     } else {
-      // 已存在（同章節）：僅校正排序 / 啟用狀態（唔郁譯文音頻）
-      const row = existing.get(`${item.section}|${item.question}`)!;
-      if (row.sort_order !== i) {
-        await supabase
-          .from("interview_questions")
-          .update({ sort_order: i, active: true })
-          .eq("id", id);
+      // existing row 一律校正四個欄位；不更新 question，亦唔郁譯文音頻。
+      const wasLegacyComprehensive = row!.category === "comprehensive" && row!.category !== item.section;
+      const { error } = await supabase
+        .from("interview_questions")
+        .update({
+          category: item.section,
+          sort_order: i,
+          active: item.active ?? true,
+          rubric: item.rubric ?? null,
+        })
+        .eq("id", id);
+      if (error) {
+        console.error(`✗ [${no}] 更新失敗：${short}\n  ${error.message}`);
+        assetsFailed += 1;
+        continue;
       }
+      updated += 1;
+      if (wasLegacyComprehensive) migrated += 1;
     }
 
     // 2) 檢查資產完整性（目標語言的譯文 + 音頻），齊就跳過
-    const row = existing.get(`${item.section}|${item.question}`);
+    // 遷移後沿用原 row 的資產，避免 category 改變導致誤判為缺失。
     const translations = (row?.translations || {}) as Record<string, string>;
     const audio = (row?.audio || {}) as Record<string, string>;
+    const options = (item.rubric?.options as { key: string; disc: string; text: Record<string, string> }[] | undefined) || [];
+    const optionsComplete = item.rubric?.kind !== "choice" || options.every((opt) =>
+      ["id", "tl", "yue"].every((lang) => Boolean(opt.text?.[lang]))
+    );
     const complete =
       id &&
       row &&
+      optionsComplete &&
       TARGET_LANGS.every((l) => translations[l]) &&
       TARGET_LANGS.every((l) => audio[l]);
     if (complete && !FORCE) {
@@ -195,7 +254,6 @@ async function main() {
     // 4) DISC 選擇題：翻譯選項文本（zh 原文 → id/tl/yue）並回寫 rubric
     if (item.rubric?.kind === "choice" && id) {
       const { translateQuestion } = await import("../src/lib/interview/tts");
-      const options = (item.rubric.options as { key: string; disc: string; text: Record<string, string> }[]) || [];
       let changed = false;
       for (const opt of options) {
         if (!opt.text?.zh) continue;
@@ -218,7 +276,7 @@ async function main() {
     }
   }
 
-  console.log(`\n完成：新增 ${inserted} 題｜資產已齊跳過 ${skipped} 題｜音頻生成成功 ${assetsOk}｜失敗 ${assetsFailed}`);
+  console.log(`\n完成：新增 ${inserted}｜更新 ${updated}（comprehensive 遷移 ${migrated}）｜舊題下線 ${deactivated}｜資產已齊跳過 ${skipped}｜音頻生成成功 ${assetsOk}｜失敗 ${assetsFailed}`);
   if (assetsFailed > 0) {
     console.log("有失敗項，可稍後再跑一次（已齊全嘅會自動跳過）");
     process.exit(2);

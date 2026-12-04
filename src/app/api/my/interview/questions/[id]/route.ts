@@ -25,6 +25,29 @@ export async function PUT(
     return Response.json({ error: "請求格式錯誤" }, { status: 400 });
   }
 
+  // 公共題庫不可被單一 agency 全局修改；active 覆寫只保存為該 agency 的模板偏好。
+  const { data: target } = await supabase
+    .from("interview_questions")
+    .select("id, customer_id, category")
+    .eq("id", id)
+    .maybeSingle();
+  if (target && !target.customer_id) {
+    if (target.category === "basic-info" || String(target.category || "").startsWith("adv-")) {
+      return Response.json({ error: "Advanced 主體及基本資料為必做，不能停用" }, { status: 400 });
+    }
+    if (typeof body.active !== "boolean" || Object.keys(body).some((key) => key !== "active")) {
+      return Response.json({ error: "公共題目只能為自己的模板啟用或停用" }, { status: 400 });
+    }
+    const { error } = await supabase
+      .from("interview_question_preferences")
+      .upsert(
+        { customer_id: customer.id, question_id: id, active: body.active, updated_at: new Date().toISOString() },
+        { onConflict: "customer_id,question_id" }
+      );
+    if (error) return Response.json({ error: "模板偏好保存失敗" }, { status: 500 });
+    return Response.json({ ok: true });
+  }
+
   const update: Record<string, unknown> = {};
   if (body.question !== undefined) {
     if (!body.question.trim()) return Response.json({ error: "問題不能為空" }, { status: 400 });

@@ -1,4 +1,5 @@
 "use client";
+ 
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { DEFAULT_LOCALE, isLocaleKey, LOCALES, type LocaleKey } from "./locales";

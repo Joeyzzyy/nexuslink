@@ -27,6 +27,13 @@ export async function GET(request: Request) {
 
   // 附上各語言音頻簽名 URL 供試聽（1 小時）
   const rows = data || [];
+  const { data: preferences } = await supabase
+    .from("interview_question_preferences")
+    .select("question_id, active")
+    .eq("customer_id", customer.id);
+  const disabledByMe = new Set(
+    (preferences || []).filter((p) => p.active === false).map((p) => p.question_id as string)
+  );
   const paths = rows.flatMap((r) => Object.values((r.audio as Record<string, string>) || {})).filter(Boolean);
   const urlMap = new Map<string, string>();
   if (paths.length > 0) {
@@ -40,7 +47,7 @@ export async function GET(request: Request) {
         const u = urlMap.get(p);
         if (u) audioUrls[lang] = u;
       }
-      return { ...r, audioUrls, shared: !r.customer_id };
+      return { ...r, audioUrls, shared: !r.customer_id, disabledByMe: disabledByMe.has(r.id as string) };
     }),
   });
 }

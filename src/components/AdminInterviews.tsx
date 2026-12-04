@@ -27,6 +27,11 @@ import {
 import type { UploadFile } from "antd";
 import { useLanguage } from "@/lib/i18n";
 import { ADVANCED_SECTIONS, ALL_QUESTION_SECTIONS, sectionLabel } from "@/lib/interview/shared-questions";
+import { BASIC_SECTIONS } from "@/lib/interview/question-banks-v3";
+
+const OPTIONAL_ADVANCED_SECTIONS = ADVANCED_SECTIONS.filter((s) => !s.required);
+const REQUIRED_ADVANCED_SECTIONS = ADVANCED_SECTIONS.filter((s) => s.required);
+const QUESTION_GROUP_SECTIONS = [...BASIC_SECTIONS, ...ALL_QUESTION_SECTIONS];
 
 interface Question {
   id: string;
@@ -38,6 +43,8 @@ interface Question {
   category?: string | null;
   /** 歸屬用戶 id（null = 公共題庫） */
   customer_id?: string | null;
+  /** 當前 agency 是否停用了此公共題（不影響其他 agency） */
+  disabledByMe?: boolean;
   /** 各語言 TTS 音頻路徑（空 = 未生成） */
   audio?: Record<string, string> | null;
   /** 各語言音頻簽名 URL（供試聽） */
@@ -103,7 +110,7 @@ export default function AdminInterviews({
   };
   const [newQ, setNewQ] = useState({ question: "", focus: "" });
   const [fileList, setFileList] = useState<UploadFile[]>([]);
-  const [form] = Form.useForm<{ workerName: string; resumeText?: string; plan?: string; sections?: string[] }>();
+  const [form] = Form.useForm<{ maidNo?: string; workerName: string; resumeText?: string; plan?: string; sections?: string[] }>();
   // 簡歷必填（文件或文字至少一種）：basic（核實 CV）冇簡歷 AI 無法做匹配分析；advanced（自製 CV）可選
   const workerNameValue = Form.useWatch("workerName", form);
   const resumeTextValue = Form.useWatch("resumeText", form);
@@ -144,7 +151,7 @@ export default function AdminInterviews({
       byCat.get(key)!.push(q);
     }
     const ordered: { key: string; label: string; items: Question[] }[] = [];
-    for (const s of ALL_QUESTION_SECTIONS) {
+    for (const s of QUESTION_GROUP_SECTIONS) {
       const items = byCat.get(s.key);
       if (items?.length) ordered.push({ key: s.key, label: sectionLabel(s.key, locale), items });
       byCat.delete(s.key);
@@ -189,10 +196,11 @@ export default function AdminInterviews({
   };
 
   const toggleQuestion = async (q: Question) => {
+    const effectiveActive = q.active && !q.disabledByMe;
     await fetch(`${apiBase}/interview/questions/${q.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ active: !q.active }),
+      body: JSON.stringify({ active: !effectiveActive }),
     });
     void load();
   };
@@ -240,19 +248,18 @@ export default function AdminInterviews({
     }
   };
 
-  const createInterview = async (values: { workerName: string; resumeText?: string; plan?: string; sections?: string[] }) => {
+  const createInterview = async (values: { maidNo?: string; workerName: string; resumeText?: string; plan?: string; sections?: string[] }) => {
     setCreating(true);
     try {
       const fd = new FormData();
+      fd.set("maidNo", values.maidNo || "");
       fd.set("workerName", values.workerName);
       fd.set("resumeText", values.resumeText || "");
       fd.set("plan", effectivePlan);
       if (effectivePlan === "advanced") {
-        // 防御：Form 值異常（非數組）時回落到全部章節，避免 .join 崩潰
-        const pickedSections = Array.isArray(values.sections) && values.sections.length > 0
-          ? values.sections
-          : ADVANCED_SECTIONS.map((s) => s.key);
-        fd.set("sections", pickedSections.join(","));
+        // 可選模組允許全部不選；basic-info 等必做章節由服務端強制帶入。
+        // 防御：Form 值異常（非數組）時視為空選擇，避免 .join 崩潰
+        fd.set("sections", (Array.isArray(values.sections) ? values.sections : []).join(","));
       }
       const file = fileList[0]?.originFileObj;
       if (file) fd.set("resume", file);
@@ -296,18 +303,24 @@ export default function AdminInterviews({
           const renderQuestion = (q: Question) => {
             // 公共題庫：用戶工作台只讀（後台仍可管理）
             const readOnly = isUserView && !q.customer_id;
+            const effectiveActive = q.active && !q.disabledByMe;
             return (
               <List.Item
-                style={{ opacity: q.active ? 1 : 0.45 }}
+                style={{ opacity: effectiveActive ? 1 : 0.45 }}
                 actions={
                   readOnly
-                    ? [<Tag key="s" color="blue" style={{ marginInlineEnd: 0 }}>{tq.sharedTag}</Tag>]
+                    ? [
+                        <Tag key="s" color="blue">{tq.sharedTag}</Tag>,
+                        <Button key="t" size="small" disabled={!q.active || q.category === "basic-info" || q.category?.startsWith("adv-")} onClick={() => toggleQuestion(q)}>
+                          {effectiveActive ? tq.disable : tq.enable}
+                        </Button>,
+                      ]
                     : [
                         <Button key="a" size="small" onClick={() => generateAudio(q)} loading={audioBusy === `audio-${q.id}`}>
                           {q.audio && Object.keys(q.audio).length > 0 ? tq.regenAudio : tq.genAudio}
                         </Button>,
                         <Button key="t" size="small" onClick={() => toggleQuestion(q)}>
-                          {q.active ? tq.disable : tq.enable}
+                          {effectiveActive ? tq.disable : tq.enable}
                         </Button>,
                         <Popconfirm
                           key="d"
@@ -401,6 +414,9 @@ export default function AdminInterviews({
       {section !== "questions" && (
       <Card title={tcr.cardTitle}>
         <Form form={form} layout="vertical" onFinish={createInterview}>
+          <Form.Item name="maidNo" label={tcr.maidNoLabel}>
+            <Input placeholder={tcr.maidNoPlaceholder} maxLength={80} />
+          </Form.Item>
           <Form.Item
             name="workerName"
             label={tcr.workerNameLabel}
@@ -426,12 +442,21 @@ export default function AdminInterviews({
             <Form.Item
               name="sections"
               label={tcr.sectionsLabel}
-              initialValue={ADVANCED_SECTIONS.map((s) => s.key)}
-              extra={<span className="block text-[12.5px] leading-[1.7] text-[#8b95ad]">{tcr.sectionsHint}</span>}
+              initialValue={OPTIONAL_ADVANCED_SECTIONS.map((s) => s.key)}
+              extra={
+                <span className="block">
+                  <span className="mb-2 mt-1 flex flex-wrap gap-2">
+                    {REQUIRED_ADVANCED_SECTIONS.map((s) => (
+                      <Tag key={s.key} color="green">{sectionLabel(s.key, locale)}（{tcr.requiredTag}）</Tag>
+                    ))}
+                  </span>
+                  <span className="block text-[12.5px] leading-[1.7] text-[#8b95ad]">{tcr.sectionsHint}</span>
+                </span>
+              }
             >
               <Checkbox.Group
                 className="grid grid-cols-2 gap-y-2"
-                options={ADVANCED_SECTIONS.map((s) => ({
+                options={OPTIONAL_ADVANCED_SECTIONS.map((s) => ({
                   label: sectionLabel(s.key, locale),
                   value: s.key,
                 }))}

@@ -4,6 +4,42 @@ import { INTERVIEW_BUCKET } from "../route";
 
 export const dynamic = "force-dynamic";
 
+type StoredPhoto = {
+  kind: "personal" | "dish" | "work";
+  label: string;
+  path: string;
+  legacyUrl: string | null;
+};
+
+function stringField(row: Record<string, unknown>, keys: string[]): string {
+  for (const key of keys) {
+    if (typeof row[key] === "string" && row[key].trim()) return (row[key] as string).trim();
+  }
+  return "";
+}
+
+/** 兼容個人近照 applicant/portrait、3 張菜式及 2 張工作照的歷史命名。 */
+function storedPhotos(value: unknown): StoredPhoto[] {
+  if (!Array.isArray(value)) return [];
+  const out: StoredPhoto[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = item as Record<string, unknown>;
+    let path = stringField(row, ["path", "storagePath", "storage_path", "filePath", "file_path"]);
+    let legacyUrl = stringField(row, ["url"]) || null;
+    if (/^https?:\/\//i.test(path)) {
+      legacyUrl ||= path;
+      path = "";
+    }
+    const token = `${stringField(row, ["kind", "type", "photoKey", "photo_key"])} ${path} ${legacyUrl || ""}`.toLowerCase();
+    const kind = /personal|portrait|applicant|profile|headshot/.test(token)
+      ? "personal"
+      : /dish|food|cook/.test(token) ? "dish" : "work";
+    out.push({ kind, label: stringField(row, ["label", "description", "title"]), path, legacyUrl });
+  }
+  return out;
+}
+
 /** GET 面試詳情（僅限本人）：作答記錄（含視頻 signed URL）+ 報告 + 簡歷下載鏈接 */
 export async function GET(
   request: Request,
@@ -29,17 +65,20 @@ export async function GET(
     .eq("interview_id", id)
     .order("created_at", { ascending: true });
 
-  // 批量生成視頻/音頻段/簡歷 signed URL（1 小時）
-  const paths = [
+  // 批量生成視頻/音頻段/簡歷/照片 signed URL（1 小時）
+  const photos = storedPhotos(interview.photos);
+  const paths = [...new Set([
     ...(answers || []).map((a) => a.video_path).filter(Boolean),
     ...(answers || []).map((a) => a.audio_path).filter(Boolean),
     interview.resume_file_path,
-  ].filter(Boolean) as string[];
+    ...photos.map((photo) => photo.path),
+  ].filter(Boolean) as string[])];
   const urlMap = new Map<string, string>();
   if (paths.length > 0) {
-    const { data: signed } = await supabase.storage
+    const { data: signed, error: signError } = await supabase.storage
       .from(INTERVIEW_BUCKET)
       .createSignedUrls(paths, 3600);
+    if (signError) console.error("[interview] 本人詳情媒體 signed URL 失敗:", signError);
     for (const s of signed || []) {
       if (s.path && s.signedUrl) urlMap.set(s.path, s.signedUrl);
     }
@@ -49,6 +88,12 @@ export async function GET(
     interview: {
       ...interview,
       resume_url: interview.resume_file_path ? urlMap.get(interview.resume_file_path) || null : null,
+      photos: photos.map((photo) => ({
+        kind: photo.kind,
+        label: photo.label,
+        path: photo.path,
+        url: photo.path ? urlMap.get(photo.path) || null : photo.legacyUrl,
+      })),
     },
     answers: (answers || []).map((a) => ({
       ...a,

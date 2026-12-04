@@ -180,7 +180,7 @@ export async function minimaxStt(audioBuffer: Buffer, filename: string): Promise
 }
 
 /** TTS（t2a_v2，hex 輸出）→ mp3 Buffer；base_resp.status_code !== 0 時拋錯（含 status_msg） */
-export async function minimaxTts(text: string, languageBoost: string): Promise<Buffer> {
+export async function minimaxTts(text: string, languageBoost: string, voiceOverride?: string): Promise<Buffer> {
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}/v1/t2a_v2`, {
@@ -195,7 +195,7 @@ export async function minimaxTts(text: string, languageBoost: string): Promise<B
         stream: false,
         language_boost: languageBoost,
         output_format: "hex",
-        voice_setting: { voice_id: TTS_VOICE, speed: 1, vol: 1, pitch: 0 },
+        voice_setting: { voice_id: voiceOverride || TTS_VOICE, speed: 1, vol: 1, pitch: 0 },
         audio_setting: { sample_rate: 32000, bitrate: 128000, format: "mp3", channel: 1 },
       }),
     });

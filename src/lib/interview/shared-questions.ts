@@ -11,6 +11,8 @@
 export interface QuestionSection {
   key: string;
   label: { yue: string; zh: string; en: string; id: string; tl: string };
+  /** Advanced 附加題庫：必做章節為 true；省略或 false 均為可選模組。 */
+  required?: boolean;
 }
 
 export const QUESTION_SECTIONS: QuestionSection[] = [
@@ -26,19 +28,20 @@ export const QUESTION_SECTIONS: QuestionSection[] = [
 ];
 
 /**
- * Advanced Plan（自製 CV）附加測試章節 —— 7 個分類（2026-10 v3）：
- * 評分表 5 章（嬰幼兒/小童青少年/寵物/家務烹飪/綜合能力性格，題目見 question-banks-v3.ts ASSESSMENT_QUESTIONS）
- * + 保留 2 章（基本資料/長者照顧，題目仍在本文件 ADVANCED_QUESTIONS 對應分類）。
- * 與 QUESTION_SECTIONS 同構；僅 Advanced 訂閱用戶發起面試時可勾選出題。
+ * Advanced Plan 附加題庫：basic-info 必做，另有 7 個獨立可選模組。
+ * - personality：10 題 DISC；aptitude：M1–M4（題目見 question-banks-v3.ts）
+ * - 其餘 5 個照顧/家務模組各自獨立，不再使用 comprehensive 作為新章節。
+ * 與 QUESTION_SECTIONS 同構；required 供建立面試流程強制帶入必做章節。
  */
 export const ADVANCED_SECTIONS: QuestionSection[] = [
-  { key: "basic-info", label: { yue: "基本資料", zh: "基本资料", en: "Basic Information", id: "Informasi Dasar", tl: "Pangunahing Impormasyon" } },
+  { key: "basic-info", required: true, label: { yue: "基本資料", zh: "基本资料", en: "Basic Information", id: "Informasi Dasar", tl: "Pangunahing Impormasyon" } },
+  { key: "personality", label: { yue: "DISC 性格測試", zh: "DISC 性格测试", en: "DISC Personality Test", id: "Tes Kepribadian DISC", tl: "Pagsusuri ng Personalidad na DISC" } },
+  { key: "aptitude", label: { yue: "綜合能力測試", zh: "综合能力测试", en: "Comprehensive Aptitude Test", id: "Tes Aptitud Komprehensif", tl: "Komprehensibong Pagsusuri ng Aptitude" } },
   { key: "elderly-care", label: { yue: "長者照顧", zh: "长者照顾", en: "Elderly Care", id: "Perawatan Lansia", tl: "Pag-aalaga sa Matatanda" } },
-  { key: "infant-care", label: { yue: "嬰幼兒 (0-2歲) 照顧", zh: "婴幼儿 (0-2岁) 照顾", en: "Infant & Toddler Care", id: "Perawatan Bayi & Balita", tl: "Pag-aalaga sa Sanggol at Bata" } },
-  { key: "child-care", label: { yue: "小童至青少年照顧", zh: "小童及青少年照顾", en: "Child & Teen Care", id: "Perawatan Anak & Remaja", tl: "Pag-aalaga ng Bata at Tin-edyser" } },
   { key: "pet-care", label: { yue: "寵物照顧測試", zh: "宠物照顾测试", en: "Pet Care Test", id: "Tes Perawatan Hewan Peliharaan", tl: "Pagsusuri sa Pag-aalaga ng Alagang Hayop" } },
   { key: "housework-cooking", label: { yue: "家務與烹飪測試", zh: "家务与烹饪测试", en: "Housework & Cooking Test", id: "Tes Pekerjaan Rumah & Memasak", tl: "Pagsusuri sa Gawaing Bahay at Pagluluto" } },
-  { key: "comprehensive", label: { yue: "綜合能力及性格測試", zh: "综合能力及性格测试", en: "Comprehensive Ability & Personality Test", id: "Tes Kemampuan Komprehensif & Kepribadian", tl: "Pagsusuri ng Kakayahan at Pagkatao" } },
+  { key: "child-care", label: { yue: "小童至青少年照顧", zh: "小童及青少年照顾", en: "Child & Teen Care", id: "Perawatan Anak & Remaja", tl: "Pag-aalaga ng Bata at Tin-edyser" } },
+  { key: "infant-care", label: { yue: "嬰幼兒 (0-2歲) 照顧", zh: "婴幼儿 (0-2岁) 照顾", en: "Infant & Toddler Care", id: "Perawatan Bayi & Balita", tl: "Pag-aalaga sa Sanggol at Bata" } },
 ];
 
 // ════════════════════════════════════════════════════════════════
@@ -71,7 +74,7 @@ export const ALL_QUESTION_SECTIONS: QuestionSection[] = [
   ...ADVANCED_SECTIONS,
 ];
 
-/** Basic 9 章 + Advanced 8 章附加測試的 key 集合（advanced plan 出題過濾用） */
+/** Advanced basic-info 必做章節 + 7 個可選模組的 key 集合（advanced plan 出題過濾用）。 */
 export const ADVANCED_SECTION_KEYS: string[] = ADVANCED_SECTIONS.map((s) => s.key);
 export function sectionLabel(
   key: string,
@@ -183,11 +186,11 @@ export const SHARED_QUESTIONS: SharedQuestion[] = [
 ];
 
 /**
- * Advanced Plan（自製 CV）公共題庫：8 個測試章節 × 8 題 = 64 題。
- * 題目原文為英文；5 語譯文 + TTS 由 seed 腳本生成。
- * 與 SHARED_QUESTIONS 一併由 scripts/seed-shared-questions.ts 入庫。
+ * Advanced v2 舊附加題庫封存（原 8 章 × 8 題 = 64 題，題目原文保持不變）。
+ * 現行只沿用 basic-info / elderly-care 兩章，其餘 48 題由評分表及 DISC/aptitude 取代，
+ * 不可再當作現行題庫種入或重新啟用。
  */
-export const ADVANCED_QUESTIONS: SharedQuestion[] = [
+const ADVANCED_QUESTION_ARCHIVE: SharedQuestion[] = [
   // ─── 2.1 Basic Information ───
   { section: "basic-info", question: "Please introduce yourself: your full name, age, nationality, and hometown." },
   { section: "basic-info", question: "What is your highest level of education, and which school did you attend?" },
@@ -268,6 +271,16 @@ export const ADVANCED_QUESTIONS: SharedQuestion[] = [
   { section: "infant-care", question: "A baby is crying non-stop. Walk me through what you would check." },
   { section: "infant-care", question: "How would you keep bottles and feeding equipment clean and sterilized?" },
 ];
+
+/** 現行 Advanced 非評分附加題：basic-info 8 題（必做）+ elderly-care 8 題（可選）。 */
+export const ADVANCED_QUESTIONS: SharedQuestion[] = ADVANCED_QUESTION_ARCHIVE.filter(
+  (q) => q.section === "basic-info" || q.section === "elderly-care"
+);
+
+/** 舊版 48 題僅供歷史對照；種子會將資料庫中對應的舊公共題保持下線。 */
+export const LEGACY_ADVANCED_QUESTIONS: SharedQuestion[] = ADVANCED_QUESTION_ARCHIVE.filter(
+  (q) => q.section !== "basic-info" && q.section !== "elderly-care"
+);
 
 export const CORE70_QUESTIONS: SharedQuestion[] = [
   // ─── 一、個人紀錄 Personal Data（Q1–9）───

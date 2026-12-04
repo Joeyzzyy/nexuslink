@@ -8,7 +8,9 @@ import {
   parseError,
   toUserMessage,
 } from "./ai-errors";
-import { isMinimaxEnabled, minimaxChatJson, minimaxTts } from "./minimax";
+import { llmJson } from "./llm";
+import { isMinimaxEnabled, minimaxTts } from "./minimax";
+import { isOpenhubsSelected, openhubsTts } from "./openhub";
 
 /**
  * 題目多語言化：一次生成 5 種語言嘅譯文 + TTS 音頻，存入 Supabase storage。
@@ -17,7 +19,6 @@ import { isMinimaxEnabled, minimaxChatJson, minimaxTts } from "./minimax";
  * 全部調用「盡力而為」：某語言失敗唔影響其他語言，題目本身照樣可用。
  */
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
 const GEMINI_TTS_MODEL = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-tts";
 // 可選：指向自建代理 / 網關（Gemini 在部分地區不可用；Vercel 部署走 sin1 節點）
 const GEMINI_BASE =
@@ -76,45 +77,26 @@ function parseTranslations(text: string, providerLabel: string): Partial<Record<
 
 /** 將題目翻譯為 5 種語言（源語言：中文）。返回 { en, id, tl, zh, yue }。失敗拋 AiServiceError（由調用方決定如何提示） */
 export async function translateQuestion(question: string): Promise<Partial<Record<LocaleKey, string>>> {
-  // 路線 A：MiniMax 文本模型
-  if (isMinimaxEnabled()) {
-    const raw = await minimaxChatJson("你係專業翻譯。", translatePrompt(question));
-    return parseTranslations(raw, "MiniMax（題目翻譯）");
-  }
-
-  // 路線 B：Gemini
-  const key = getKey();
-  let res: Response;
-  try {
-    res = await fetch(`${GEMINI_BASE}/${GEMINI_MODEL}:generateContent?key=${key}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: translatePrompt(question) }],
-          },
-        ],
-        generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
-      }),
-    });
-  } catch (e) {
-    throw networkError("Gemini（題目翻譯）", e, GEMINI_MODEL);
-  }
-  if (!res.ok) throw classifyHttpError("Gemini（題目翻譯）", res.status, await res.text(), GEMINI_MODEL);
-  const data = await res.json();
-  const text: string = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-  return parseTranslations(text, "Gemini（題目翻譯）");
+  const raw = await llmJson("你係專業翻譯。", translatePrompt(question));
+  return parseTranslations(raw, "面試（題目翻譯）");
 }
 
-/** MiniMax TTS language_boost 對應（5 種語言全部支持，粵語行 Chinese,Yue） */
-const MINIMAX_BOOST: Record<LocaleKey, string> = {
+/** MiniMax 系 TTS language / language_boost 對應（5 種語言全部支持，粵語行 Chinese,Yue） */
+const TTS_LANGUAGE: Record<LocaleKey, string> = {
   en: "English",
   id: "Indonesian",
   tl: "Filipino",
   zh: "Chinese",
   yue: "Chinese,Yue",
+};
+
+/** 面試提問使用自然、冷靜的青年／成年女性音色，不再五語共用戲劇化旁白。 */
+export const INTERVIEW_TTS_VOICES: Record<LocaleKey, string> = {
+  en: "English_CalmWoman",
+  zh: "Chinese (Mandarin)_Warm_Bestie",
+  yue: "Cantonese_GentleLady",
+  id: "Indonesian_GentleGirl",
+  tl: "English_CalmWoman",
 };
 
 export interface SpeechResult {
@@ -128,9 +110,15 @@ export interface SpeechResult {
  * MiniMax 優先（mp3）；Gemini 兜底（PCM → WAV）。
  */
 export async function synthesizeSpeech(text: string, lang: LocaleKey): Promise<SpeechResult | null> {
-  // 路線 A：MiniMax TTS（mp3）
+  const voice = process.env.INTERVIEW_TTS_VOICE || INTERVIEW_TTS_VOICES[lang];
+  if (isOpenhubsSelected()) {
+    const buffer = await openhubsTts(text, TTS_LANGUAGE[lang], voice);
+    return { buffer, ext: "mp3", contentType: "audio/mpeg" };
+  }
+
+  // 路線 A：MiniMax TTS（mp3）；MINIMAX_TTS_VOICE 可作單音色覆寫。
   if (isMinimaxEnabled()) {
-    const buffer = await minimaxTts(text, MINIMAX_BOOST[lang]);
+    const buffer = await minimaxTts(text, TTS_LANGUAGE[lang], process.env.MINIMAX_TTS_VOICE || voice);
     return { buffer, ext: "mp3", contentType: "audio/mpeg" };
   }
 

@@ -17,5 +17,5 @@ create index if not exists subscriptions_customer_idx on subscriptions(customer_
 -- 面試綁定計劃類型；Advanced 記錄勾選章節 + AI 生成的 CV
 alter table interviews
   add column if not exists plan text check (plan in ('basic', 'advanced')),
-  add column if not exists sections jsonb, -- advanced：選中的章節 key 數組（null/空 = 全部章節）
+  add column if not exists sections jsonb, -- advanced：可選章節 key 數組（null/空 = 僅必做內容）
   add column if not exists cv jsonb;       -- advanced：AI 從作答生成的結構化 CV

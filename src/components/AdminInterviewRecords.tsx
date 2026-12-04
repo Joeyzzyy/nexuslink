@@ -6,14 +6,17 @@ import { CopyOutlined, DeleteOutlined, ReloadOutlined } from "@ant-design/icons"
 import type { ColumnsType } from "antd/es/table";
 import VideoWithCover from "@/components/common/VideoWithCover";
 import { useLanguage } from "@/lib/i18n";
+import type { WorkerCvV2, YesNoUnknown } from "@/lib/interview/cv-v2";
 
 interface InterviewItem {
   id: string;
   token: string;
   worker_name: string;
   status: "pending" | "in_progress" | "processing" | "completed";
-  report: { score?: number; summary?: string } | null;
+  report: { score?: number | null; summary?: string } | null;
   created_at: string;
+  /** 已落庫作答題數（pending/in_progress 由列表 API 提供） */
+  answeredCount?: number;
 }
 
 interface Answer {
@@ -31,7 +34,7 @@ interface Answer {
 }
 
 interface Report {
-  score: number;
+  score?: number | null;
   summary: string;
   strengths: string[];
   concerns: string[];
@@ -54,8 +57,8 @@ interface WorkerCv {
   additionalNotes: string;
 }
 
-/** Advanced v2（實時逐題）生成的 11 章審查表 CV；同舊結構以 personalData 區分 */
-interface WorkerCvV2 {
+/** 舊版 Advanced v2；新 schema 由 cv-v2.ts 提供。 */
+interface LegacyWorkerCvV2 {
   generatedBy: "ai" | "none";
   fullName: string;
   personalData: { label: string; value: string }[];
@@ -73,7 +76,9 @@ interface WorkerCvV2 {
     period: string;
     houseSize: string;
     served: string;
+    dayOff?: string;
     helpers: string;
+    salary?: string;
     duties: string;
     reasonLeft: string;
   }[];
@@ -85,7 +90,7 @@ interface WorkerCvV2 {
   photoNote: string;
 }
 
-type WorkerCvAny = WorkerCv | WorkerCvV2;
+type WorkerCvAny = WorkerCv | LegacyWorkerCvV2 | WorkerCvV2;
 
 /** 人工智能評分結果（interviews.assessments） */
 interface AssessmentEntry {
@@ -95,18 +100,39 @@ interface AssessmentEntry {
   max?: number;
   tier?: string;
   tierLabel?: string;
-  modules?: { key: string; total: number; max: number }[];
-  items?: { question: string; answer: string; score: number; max: number; note: string }[];
+  modules?: { key: string; total: number; max: number; note?: string }[];
+  items?: {
+    question: string;
+    answer: string;
+    score: number;
+    max: number;
+    note: string;
+    meta?: Record<string, unknown>;
+    metadata?: Record<string, unknown>;
+  }[];
   counts?: { D: number; I: number; S: number; C: number };
   dominant?: string;
   secondary?: string;
   label?: string;
   description?: string;
   note?: string;
+  /** 兼容不同評分器保存的備註及生成元數據。 */
+  meta?: Record<string, unknown>;
+  metadata?: Record<string, unknown>;
+  generatedBy?: string;
+  provider?: string;
+  model?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-const isCvV2 = (cv: WorkerCvAny): cv is WorkerCvV2 =>
-  Array.isArray((cv as WorkerCvV2).personalData);
+const isLegacyCvV2 = (cv: WorkerCvAny): cv is LegacyWorkerCvV2 =>
+  Array.isArray((cv as LegacyWorkerCvV2).personalData);
+
+const isNewCvV2 = (cv: WorkerCvAny): cv is WorkerCvV2 =>
+  !isLegacyCvV2(cv) &&
+  ((cv as WorkerCvV2).schemaVersion === 2 ||
+    Boolean((cv as WorkerCvV2).personalData && typeof (cv as WorkerCvV2).personalData === "object"));
 
 const MODULE_LABELS: Record<string, string> = {
   M1: "模組一・記憶力",
@@ -128,6 +154,43 @@ const TIER_COLOR: Record<string, string> = {
   reject: "red",
   failed: "default",
 };
+
+type AssessmentMetadataSource = {
+  meta?: Record<string, unknown>;
+  metadata?: Record<string, unknown>;
+  generatedBy?: string;
+  provider?: string;
+  model?: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+function metadataText(value: unknown): string {
+  if (value == null) return String(value);
+  if (["string", "number", "boolean"].includes(typeof value)) return String(value);
+  try { return JSON.stringify(value); } catch { return String(value); }
+}
+
+function AssessmentMetadataView({ source }: { source: AssessmentMetadataSource }) {
+  const values = new Map<string, unknown>();
+  for (const nested of [source.meta, source.metadata]) {
+    if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+      Object.entries(nested).forEach(([key, value]) => values.set(key, value));
+    }
+  }
+  for (const key of ["generatedBy", "provider", "model", "createdAt", "updatedAt"] as const) {
+    if (source[key] != null && source[key] !== "") values.set(key, source[key]);
+  }
+  if (values.size === 0) return null;
+  return (
+    <div className="interview-assessment-metadata">
+      <strong>評分元數據</strong>
+      {[...values.entries()].map(([key, value]) => (
+        <div key={key}><span>{key}</span>：{metadataText(value)}</div>
+      ))}
+    </div>
+  );
+}
 
 /** CV → 純文本（下載用） */
 function cvToText(cv: WorkerCv, sectionTitles: Record<string, string>): string {
@@ -156,8 +219,8 @@ function cvToText(cv: WorkerCv, sectionTitles: Record<string, string>): string {
   return lines.join("\n");
 }
 
-/** CV v2（11 章審查表）→ 純文本（下載用） */
-function cvV2ToText(cv: WorkerCvV2, s: Record<string, string>): string {
+/** 舊版 CV v2 → 純文本（下載用） */
+function legacyCvV2ToText(cv: LegacyWorkerCvV2, s: Record<string, string>): string {
   const lines: string[] = [cv.fullName, "=".repeat(cv.fullName.length), ""];
   if (cv.personalData.length > 0) {
     lines.push(s.personalData, "-".repeat(20));
@@ -166,11 +229,11 @@ function cvV2ToText(cv: WorkerCvV2, s: Record<string, string>): string {
   }
   if (cv.familyRisk.length > 0) {
     lines.push(s.familyRisk, "-".repeat(20));
-    for (const p of cv.familyRisk) lines.push(`・${p.item}：${p.detail}`);
+    for (const p of cv.familyRisk) lines.push(`・${p.item}：${p.detail}${p.risk ? `；風險：${p.risk}` : ""}`);
     lines.push("");
   }
   const f = cv.financial;
-  if (f.yearsInHK || f.remitPercent || f.purpose || f.burden) {
+  if (f.yearsInHK || f.remitPercent || f.keepPercent || f.purpose || f.burden) {
     lines.push(s.financial, "-".repeat(20));
     if (f.yearsInHK) lines.push(`計劃在港工作年期：${f.yearsInHK}`);
     if (f.remitPercent) lines.push(`寄回家鄉：${f.remitPercent}`);
@@ -193,7 +256,9 @@ function cvV2ToText(cv: WorkerCvV2, s: Record<string, string>): string {
       if (e.period) lines.push(`工作日期：${e.period}`);
       if (e.houseSize) lines.push(`單位面積：${e.houseSize}`);
       if (e.served) lines.push(`照顧人數：${e.served}`);
+      if (e.dayOff) lines.push(`放假安排：${e.dayOff}`);
       if (e.helpers) lines.push(`傭工數目：${e.helpers}`);
+      if (e.salary) lines.push(`上份工資：${e.salary}`);
       if (e.duties) lines.push(`具體職責：${e.duties}`);
       if (e.reasonLeft) lines.push(`離職原因：${e.reasonLeft}`);
       lines.push("");
@@ -226,6 +291,352 @@ function cvV2ToText(cv: WorkerCvV2, s: Record<string, string>): string {
   return lines.join("\n");
 }
 
+const textOrMissing = (value: string | null | undefined) => value?.trim() || "未提供";
+const yesNoText = (value: YesNoUnknown) => value === "yes" ? "是" : value === "no" ? "否" : "未知";
+const riskText = (value: "low" | "high" | "unknown") =>
+  value === "high" ? "高風險" : value === "low" ? "低風險" : "未知";
+const burdenText = (value: "Reasonable" | "High Debt" | "unknown") =>
+  value === "Reasonable" ? "負擔合理 Reasonable" : value === "High Debt" ? "負擔重／需還債 High Debt" : "未知";
+const parentHealthText = (value: "healthy" | "deceased" | "unknown") =>
+  value === "healthy" ? "健全" : value === "deceased" ? "已故" : "未知";
+const childGenderText = (value: "male" | "female" | "other" | "unknown") =>
+  value === "male" ? "男" : value === "female" ? "女" : value === "other" ? "其他" : "未知";
+
+const EMPLOYER_DUTY_LABELS: [keyof WorkerCvV2["employers"][number]["duties"], string][] = [
+  ["baby", "照顧嬰兒"], ["child", "照顧小孩"], ["elderly", "照顧老人"],
+  ["disabled", "照顧傷殘"], ["housework", "一般家務"], ["handWash", "手洗衣服"],
+  ["shareRoom", "共用房間"], ["pets", "照顧寵物"], ["marketing", "街市買餸"],
+  ["carWash", "洗車"], ["cooking", "烹飪"], ["driving", "駕駛"],
+  ["other", "其他"], ["detail", "職責補充／原文"],
+];
+
+/** 新版 CV v2 → 完整純文本；所有空白與 unknown 均明確保留。 */
+function newCvV2ToText(cv: WorkerCvV2, s: Record<string, string>): string {
+  const name = cv.fullName || "未提供";
+  const lines: string[] = [name, "=".repeat(Math.max(name.length, 8)), ""];
+  lines.push(`傭工編號 Maid No.：${textOrMissing(cv.maidNo)}`);
+  lines.push(`面試日期 Interview Date：${textOrMissing(cv.interviewDate)}`, "");
+  const field = (label: string, value: string) => lines.push(`${label}：${textOrMissing(value)}`);
+
+  lines.push(s.personalData, "-".repeat(20));
+  field("姓名 Name", cv.fullName);
+  field("國籍 Nationality", cv.personalData.nationality);
+  field("生日 Date of Birth", cv.DOB);
+  field("年齡 Age", cv.personalData.age);
+  field("傭工類型 Type", cv.personalData.helperType);
+  field("宗教 Religion", cv.personalData.religion);
+  field("婚姻狀況 Marital", cv.personalData.maritalStatus);
+  field("身高 Height", cv.personalData.height);
+  field("體重 Weight", cv.personalData.weight);
+  field("學歷 Education", cv.personalData.education);
+  field("廣東話 Cantonese", cv.personalData.languages.cantonese);
+  field("英語 English", cv.personalData.languages.english);
+  field("普通話 Mandarin", cv.personalData.languages.mandarin);
+  field("其他語言 Other languages", cv.personalData.languages.other);
+  lines.push("");
+
+  const f = cv.family;
+  lines.push(s.familyRisk, "-".repeat(20));
+  field("父親年齡", f.father.age);
+  lines.push(`父親健康：${parentHealthText(f.father.health)}；補充：${textOrMissing(f.father.detail)}`);
+  field("母親年齡", f.mother.age);
+  lines.push(`母親健康：${parentHealthText(f.mother.health)}；補充：${textOrMissing(f.mother.detail)}`);
+  field("丈夫職業", f.husbandOccupation);
+  field("丈夫月薪", f.husbandMonthlySalary);
+  field("排行", f.siblingPosition);
+  field("兄弟姐妹人數", f.siblingCount);
+  field("子女總數", f.children.count);
+  field("子女人數（男）", f.children.maleCount);
+  field("子女人數（女）", f.children.femaleCount);
+  field("子女年齡", f.children.ages);
+  if (f.children.members.length === 0) lines.push("子女個別性別／年齡：未提供");
+  f.children.members.forEach((child, index) =>
+    lines.push(`子女 #${index + 1}：性別 ${childGenderText(child.gender)}；年齡 ${textOrMissing(child.age)}`)
+  );
+  field("在港期間子女照顧人", f.children.caregiver);
+  cv.familyRisk.forEach((row) =>
+    lines.push(`${row.item}：${textOrMissing(row.detail)}；風險：${riskText(row.risk)}`)
+  );
+  lines.push("");
+
+  const money = cv.financial;
+  lines.push(s.financial, "-".repeat(20));
+  field("計劃在港工作年期", money.yearsInHK);
+  field("工作目標", money.goal);
+  field("寄回家鄉百分比", money.remitPercent);
+  field("寄回家鄉金額", money.remitAmount);
+  field("自己留用百分比", money.keepPercent);
+  field("自己留用金額", money.keepAmount);
+  field("用途", money.purpose);
+  lines.push(`養家負擔評估：${burdenText(money.burden)}`);
+  field("債務詳情", money.debtDetail);
+  lines.push("");
+
+  lines.push(s.workDuties, "-".repeat(20));
+  cv.workDuties.forEach((row) => {
+    lines.push(`・${row.label}`);
+    lines.push(`  有經驗：${yesNoText(row.experienced)}；經驗補充：${textOrMissing(row.experienceDetail)}`);
+    lines.push(`  願意：${yesNoText(row.willing)}；意向補充：${textOrMissing(row.willingnessDetail)}`);
+  });
+  lines.push("");
+
+  lines.push(s.employers, "-".repeat(20));
+  if (cv.employers.length === 0) lines.push("未提供");
+  cv.employers.forEach((employer, index) => {
+    lines.push(`【僱主 #${index + 1}】`);
+    field("工作地點", employer.location);
+    field("工作日期", employer.period);
+    field("單位面積", employer.houseSize);
+    field("照顧人數", employer.served);
+    field("放假安排", employer.dayOff);
+    field("傭工數目", employer.helpers);
+    field("上份工資", employer.salary);
+    EMPLOYER_DUTY_LABELS.forEach(([key, label]) => field(label, employer.duties[key]));
+    field("離職原因", employer.reasonLeft);
+    lines.push("");
+  });
+
+  lines.push(s.general12, "-".repeat(20));
+  cv.general12.forEach((row, index) =>
+    lines.push(`${index + 1}. ${row.question}：${yesNoText(row.status)}；補充答案：${textOrMissing(row.answer)}`)
+  );
+  lines.push("", s.health, "-".repeat(20));
+  cv.health.forEach((row) =>
+    lines.push(`・${row.dimension}：${yesNoText(row.status)}；詳細說明：${textOrMissing(row.detail)}`)
+  );
+  lines.push("", s.social, "-".repeat(20));
+  cv.social.forEach((row) =>
+    lines.push(`・${row.item}：${yesNoText(row.status)}；答案：${textOrMissing(row.answer)}`)
+  );
+  lines.push("", s.security, "-".repeat(20));
+  cv.security.forEach((row) =>
+    lines.push(`・${row.dimension}：${yesNoText(row.status)}；核實／詳情：${textOrMissing(row.detail)}`)
+  );
+  lines.push("", s.hobbies, "-".repeat(20));
+  field("個人興趣", cv.hobbies.interests);
+  field("放假活動", cv.hobbies.dayOffActivities);
+  lines.push("", s.photoNote, "-".repeat(20), textOrMissing(cv.photoNote));
+  return lines.join("\n");
+}
+
+function CvSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="interview-cv-section">
+      <Typography.Title level={5}>{title}</Typography.Title>
+      {children}
+    </section>
+  );
+}
+
+function CvField({ label, value }: { label: string; value: string }) {
+  const missing = !value?.trim();
+  return (
+    <div className="interview-cv-field">
+      <strong>{label}：</strong>
+      <span className={missing ? "interview-cv-unknown" : undefined}>{textOrMissing(value)}</span>
+    </div>
+  );
+}
+
+function CvStatus({ value }: { value: YesNoUnknown }) {
+  return <Tag color={value === "yes" ? "blue" : "default"}>{yesNoText(value)}</Tag>;
+}
+
+function CvV2Content({ cv, s }: { cv: WorkerCvV2; s: Record<string, string> }) {
+  const family = cv.family;
+  const money = cv.financial;
+  return (
+    <div className="interview-cv-v2">
+      <div className="interview-cv-grid interview-cv-meta">
+        <CvField label="傭工編號 Maid No." value={cv.maidNo} />
+        <CvField label="面試日期 Interview Date" value={cv.interviewDate} />
+      </div>
+
+      <CvSection title={s.personalData}>
+        <div className="interview-cv-grid">
+          <CvField label="姓名 Name" value={cv.fullName} />
+          <CvField label="國籍 Nationality" value={cv.personalData.nationality} />
+          <CvField label="生日 Date of Birth" value={cv.DOB} />
+          <CvField label="年齡 Age" value={cv.personalData.age} />
+          <CvField label="傭工類型 Type" value={cv.personalData.helperType} />
+          <CvField label="宗教 Religion" value={cv.personalData.religion} />
+          <CvField label="婚姻狀況 Marital" value={cv.personalData.maritalStatus} />
+          <CvField label="身高 Height" value={cv.personalData.height} />
+          <CvField label="體重 Weight" value={cv.personalData.weight} />
+          <CvField label="學歷 Education" value={cv.personalData.education} />
+          <CvField label="廣東話 Cantonese" value={cv.personalData.languages.cantonese} />
+          <CvField label="英語 English" value={cv.personalData.languages.english} />
+          <CvField label="普通話 Mandarin" value={cv.personalData.languages.mandarin} />
+          <CvField label="其他語言" value={cv.personalData.languages.other} />
+        </div>
+      </CvSection>
+
+      <CvSection title={s.familyRisk}>
+        <div className="interview-cv-grid">
+          <CvField label="父親年齡" value={family.father.age} />
+          <CvField label="父親健康" value={`${parentHealthText(family.father.health)}；${textOrMissing(family.father.detail)}`} />
+          <CvField label="母親年齡" value={family.mother.age} />
+          <CvField label="母親健康" value={`${parentHealthText(family.mother.health)}；${textOrMissing(family.mother.detail)}`} />
+          <CvField label="丈夫職業" value={family.husbandOccupation} />
+          <CvField label="丈夫月薪" value={family.husbandMonthlySalary} />
+          <CvField label="排行" value={family.siblingPosition} />
+          <CvField label="兄弟姐妹人數" value={family.siblingCount} />
+          <CvField label="子女總數" value={family.children.count} />
+          <CvField label="子女人數（男／女）" value={`${textOrMissing(family.children.maleCount)}／${textOrMissing(family.children.femaleCount)}`} />
+          <CvField label="子女年齡" value={family.children.ages} />
+          <CvField label="在港期間子女照顧人" value={family.children.caregiver} />
+        </div>
+        <div className="interview-cv-subblock">
+          <strong>子女個別性別／年齡</strong>
+          {family.children.members.length === 0 ? (
+            <div className="interview-cv-unknown">未提供</div>
+          ) : family.children.members.map((child, index) => (
+            <div key={index}>子女 #{index + 1}：{childGenderText(child.gender)}・{textOrMissing(child.age)}</div>
+          ))}
+        </div>
+        {cv.familyRisk.map((row) => (
+          <div className="interview-cv-risk" key={row.key}>
+            <strong>{row.item}：</strong>{textOrMissing(row.detail)}{" "}
+            <Tag color={row.risk === "high" ? "red" : row.risk === "low" ? "green" : "default"}>
+              {riskText(row.risk)}
+            </Tag>
+          </div>
+        ))}
+      </CvSection>
+
+      <CvSection title={s.financial}>
+        <div className="interview-cv-grid">
+          <CvField label="計劃在港工作年期" value={money.yearsInHK} />
+          <CvField label="工作目標" value={money.goal} />
+          <CvField label="寄回家鄉百分比" value={money.remitPercent} />
+          <CvField label="寄回家鄉金額" value={money.remitAmount} />
+          <CvField label="自己留用百分比" value={money.keepPercent} />
+          <CvField label="自己留用金額" value={money.keepAmount} />
+          <CvField label="用途" value={money.purpose} />
+          <CvField label="債務詳情" value={money.debtDetail} />
+        </div>
+        <div><strong>養家負擔評估：</strong><Tag color={money.burden === "High Debt" ? "red" : money.burden === "Reasonable" ? "green" : "default"}>{burdenText(money.burden)}</Tag></div>
+      </CvSection>
+
+      <CvSection title={s.workDuties}>
+        <div className="interview-cv-table-wrap">
+          <table className="interview-cv-table">
+            <thead><tr><th>工作項目</th><th>有經驗</th><th>經驗補充</th><th>工作意向</th><th>意向補充</th></tr></thead>
+            <tbody>{cv.workDuties.map((row) => (
+              <tr key={row.key}>
+                <td>{row.label}</td><td><CvStatus value={row.experienced} /></td>
+                <td>{textOrMissing(row.experienceDetail)}</td><td><CvStatus value={row.willing} /></td>
+                <td>{textOrMissing(row.willingnessDetail)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </CvSection>
+
+      <CvSection title={s.employers}>
+        {cv.employers.length === 0 && <div className="interview-cv-unknown">未提供</div>}
+        {cv.employers.map((employer, index) => (
+          <div className="interview-cv-employer" key={index}>
+            <strong>【僱主 #{index + 1}】</strong>
+            <div className="interview-cv-grid">
+              <CvField label="工作地點" value={employer.location} />
+              <CvField label="工作日期" value={employer.period} />
+              <CvField label="單位面積" value={employer.houseSize} />
+              <CvField label="照顧人數" value={employer.served} />
+              <CvField label="放假安排" value={employer.dayOff} />
+              <CvField label="傭工數目" value={employer.helpers} />
+              <CvField label="上份工資" value={employer.salary} />
+              <CvField label="離職原因" value={employer.reasonLeft} />
+            </div>
+            <div className="interview-cv-subblock">
+              <strong>具體職責 Duties Done</strong>
+              <div className="interview-cv-grid">
+                {EMPLOYER_DUTY_LABELS.map(([key, label]) => <CvField key={key} label={label} value={employer.duties[key]} />)}
+              </div>
+            </div>
+          </div>
+        ))}
+      </CvSection>
+
+      <CvSection title={s.general12}>
+        <div className="interview-cv-table-wrap">
+          <table className="interview-cv-table">
+            <thead><tr><th>#</th><th>諮詢項目</th><th>Yes／No</th><th>補充答案</th></tr></thead>
+            <tbody>{cv.general12.map((row, index) => (
+              <tr key={row.key}><td>{index + 1}</td><td>{row.question}</td><td><CvStatus value={row.status} /></td><td>{textOrMissing(row.answer)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </CvSection>
+
+      <CvSection title={s.health}>
+        <div className="interview-cv-table-wrap">
+          <table className="interview-cv-table">
+            <thead><tr><th>健康查核維度</th><th>Yes／No</th><th>提問、詳細說明與紀錄</th></tr></thead>
+            <tbody>{cv.health.map((row) => (
+              <tr key={row.key}><td>{row.dimension}</td><td><CvStatus value={row.status} /></td><td>{textOrMissing(row.detail)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </CvSection>
+
+      <CvSection title={s.social}>
+        {cv.social.map((row) => (
+          <div className="interview-cv-status-row" key={row.key}>
+            <strong>{row.item}</strong><CvStatus value={row.status} /><span>{textOrMissing(row.answer)}</span>
+          </div>
+        ))}
+      </CvSection>
+
+      <CvSection title={s.security}>
+        <div className="interview-cv-table-wrap">
+          <table className="interview-cv-table">
+            <thead><tr><th>審查維度</th><th>Yes／No</th><th>核實／詳情</th></tr></thead>
+            <tbody>{cv.security.map((row) => (
+              <tr key={row.key}><td>{row.dimension}</td><td><CvStatus value={row.status} /></td><td>{textOrMissing(row.detail)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </CvSection>
+
+      <CvSection title={s.hobbies}>
+        <div className="interview-cv-grid">
+          <CvField label="個人興趣" value={cv.hobbies.interests} />
+          <CvField label="放假活動" value={cv.hobbies.dayOffActivities} />
+        </div>
+      </CvSection>
+
+      <CvSection title={s.photoNote}>
+        <div className={!cv.photoNote ? "interview-cv-unknown" : "interview-cv-preline"}>{textOrMissing(cv.photoNote)}</div>
+      </CvSection>
+    </div>
+  );
+}
+
+function printInterviewCv(id: string) {
+  const target = document.getElementById(`cv-result-${id}`);
+  if (!target) return;
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    target.classList.remove("cv-print-active");
+    window.removeEventListener("afterprint", cleanup);
+  };
+  target.classList.add("cv-print-active");
+  window.addEventListener("afterprint", cleanup, { once: true });
+  window.print();
+  // 某些瀏覽器不派發 afterprint；打印快照此時已建立。
+  window.setTimeout(cleanup, 60_000);
+}
+
+function interviewPhotoLabel(kind: string, path = ""): string {
+  const token = `${kind} ${path}`.toLowerCase();
+  if (/personal|portrait|applicant|profile|headshot/.test(token)) return "個人近照";
+  if (/dish|food|cook/.test(token)) return "菜式照片";
+  return "工作照片";
+}
+
 const STATUS_COLOR: Record<string, string> = {
   pending: "default",
   in_progress: "gold",
@@ -242,6 +653,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
   const [interviews, setInterviews] = useState<InterviewItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
   const [details, setDetails] = useState<
     Record<
       string,
@@ -255,6 +667,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
           cv?: WorkerCvAny | null;
           photos?: { kind: string; label: string; path: string; url: string | null }[];
           assessments?: AssessmentEntry[];
+          generation_errors?: { stage?: string; message?: string }[];
         };
         answers: Answer[];
       } | null
@@ -315,8 +728,8 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
     });
   };
 
-  const loadDetail = async (id: string, expanded: boolean) => {
-    if (!expanded || details[id]) return;
+  const loadDetail = async (id: string, expanded: boolean, force = false) => {
+    if (!expanded || (!force && details[id])) return;
     try {
       const res = await fetch(`${apiBase}/interviews/${id}`);
       const data = await res.json().catch(() => ({}));
@@ -326,6 +739,25 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
       // 記錄失敗狀態，避免展開行永遠停留喺「載入中…」
       setDetails((prev) => ({ ...prev, [id]: null }));
       message.error(tr.detailLoadFailed);
+    }
+  };
+
+  const regenerate = async (id: string) => {
+    setRegeneratingId(id);
+    try {
+      const res = await fetch(`${apiBase}/interviews/${id}/regenerate`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || tr.regenerateFailed);
+      await loadDetail(id, true, true);
+      if (data.generationErrors?.length) {
+        message.warning(`${tr.regenerated}: ${data.generationErrors.length}`);
+      } else {
+        message.success(tr.regenerated);
+      }
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : tr.regenerateFailed);
+    } finally {
+      setRegeneratingId(null);
     }
   };
 
@@ -342,11 +774,23 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
     {
       title: tr.colStatus,
       dataIndex: "status",
-      width: 100,
-      render: (s) => (
-        <Tag color={STATUS_COLOR[s]}>
-          {(tr.status as Record<string, string>)[s] || s}
-        </Tag>
+      width: 130,
+      render: (s, iv) => (
+        <Space direction="vertical" size={2}>
+          <Tag color={STATUS_COLOR[s]}>
+            {(tr.status as Record<string, string>)[s] || s}
+          </Tag>
+          {(s === "pending" || s === "in_progress") && (iv.answeredCount || 0) > 0 && (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {tr.answeredProgress(iv.answeredCount || 0)}
+            </Typography.Text>
+          )}
+          {s === "in_progress" && (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {tr.resumeAvailable}
+            </Typography.Text>
+          )}
+        </Space>
       ),
     },
     {
@@ -411,10 +855,24 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
             const sessionVideoUrl = isSessionRecording ? d.answers.find((a) => a.video_url)?.video_url ?? null : null;
             return (
               <Space direction="vertical" style={{ width: "100%" }} size={12}>
-                {d.interview.resume_url && (
-                  <Button size="small" href={d.interview.resume_url} target="_blank">
-                    {tr.downloadResume}
+                <Space wrap>
+                  {d.interview.resume_url && (
+                    <Button size="small" href={d.interview.resume_url} target="_blank">
+                      {tr.downloadResume}
+                    </Button>
+                  )}
+                  <Button size="small" loading={regeneratingId === iv.id} onClick={() => void regenerate(iv.id)}>
+                    {tr.regenerate}
                   </Button>
+                </Space>
+                {d.interview.generation_errors && d.interview.generation_errors.length > 0 && (
+                  <Card size="small" title={tr.generationWarning} style={{ background: "#fff1f0" }}>
+                    <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+                      {d.interview.generation_errors.map((error, index) => (
+                        <li key={index}>{error.stage}: {error.message}</li>
+                      ))}
+                    </ul>
+                  </Card>
                 )}
                 {isSessionRecording && sessionVideoUrl && (
                   <div>
@@ -429,7 +887,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                   </div>
                 )}
                 {r && (
-                  <Card size="small" title={tr.reportTitle(r.score)} style={{ background: "#fffbe6" }}>
+                  <Card size="small" title={r.score == null ? tr.reportTitlePlain : tr.reportTitle(r.score)} style={{ background: "#fffbe6" }}>
                     <Typography.Paragraph>{r.summary}</Typography.Paragraph>
                     {r.strengths?.length > 0 && (
                       <>
@@ -447,6 +905,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                     {r.recommendation && <p><strong>{tr.recommendation}</strong>{r.recommendation}</p>}
                   </Card>
                 )}
+                <div id={`cv-result-${iv.id}`} className="interview-cv-result">
                 {/* Advanced（自製 CV）：人工智能按作答生成的結構化 CV（v1 舊結構 / v2 十一 章審查表） */}
                 {d.interview.plan === "advanced" && (
                   d.interview.cv ? (
@@ -454,14 +913,18 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                       size="small"
                       title={tr.cvTitle}
                       style={{ background: "#f0f5ff" }}
+                      className="interview-cv-card"
                       extra={
+                        <Space size={8} wrap className="interview-cv-actions">
                         <Button
                           size="small"
                           onClick={() => {
                             const cv = d.interview.cv!;
-                            const text = isCvV2(cv)
-                              ? cvV2ToText(cv, tr.cvSectionsV2)
-                              : cvToText(cv, tr.cvSections);
+                            const text = isNewCvV2(cv)
+                              ? newCvV2ToText(cv, tr.cvSectionsV2)
+                              : isLegacyCvV2(cv)
+                                ? legacyCvV2ToText(cv, tr.cvSectionsV2)
+                                : cvToText(cv, tr.cvSections);
                             const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
                             const a = document.createElement("a");
                             a.href = URL.createObjectURL(blob);
@@ -472,6 +935,10 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                         >
                           {tr.cvDownload}
                         </Button>
+                        <Button size="small" onClick={() => printInterviewCv(iv.id)}>
+                          列印 / 保存 PDF
+                        </Button>
+                        </Space>
                       }
                     >
                       {(() => {
@@ -482,8 +949,12 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                             {children}
                           </div>
                         );
-                        // ── v2：十一 章審查表 ──
-                        if (isCvV2(cv)) {
+                        // ── 新版 v2：完整 11 章及所有模板欄位 ──
+                        if (isNewCvV2(cv)) {
+                          return <CvV2Content cv={cv} s={tr.cvSectionsV2} />;
+                        }
+                        // ── 舊版 v2：保留歷史資料顯示 ──
+                        if (isLegacyCvV2(cv)) {
                           const v2s = tr.cvSectionsV2;
                           const f = cv.financial;
                           return (
@@ -495,10 +966,10 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                               )}
                               {cv.familyRisk.length > 0 && (
                                 <Sec title={v2s.familyRisk}>
-                                  {cv.familyRisk.map((p, i) => <div key={i}>・{p.item}：{p.detail}</div>)}
+                                  {cv.familyRisk.map((p, i) => <div key={i}>・{p.item}：{p.detail}{p.risk && `；風險：${p.risk}`}</div>)}
                                 </Sec>
                               )}
-                              {(f.yearsInHK || f.remitPercent || f.purpose || f.burden) && (
+                              {(f.yearsInHK || f.remitPercent || f.keepPercent || f.purpose || f.burden) && (
                                 <Sec title={v2s.financial}>
                                   {f.yearsInHK && <div>計劃在港工作年期：{f.yearsInHK}</div>}
                                   {f.remitPercent && <div>寄回家鄉：{f.remitPercent}</div>}
@@ -523,7 +994,9 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                                       {e.period && <div>工作日期：{e.period}</div>}
                                       {e.houseSize && <div>單位面積：{e.houseSize}</div>}
                                       {e.served && <div>照顧人數：{e.served}</div>}
+                                      {e.dayOff && <div>放假安排：{e.dayOff}</div>}
                                       {e.helpers && <div>傭工數目：{e.helpers}</div>}
+                                      {e.salary && <div>上份工資：{e.salary}</div>}
                                       {e.duties && <div>具體職責：{e.duties}</div>}
                                       {e.reasonLeft && <div>離職原因：{e.reasonLeft}</div>}
                                     </div>
@@ -621,18 +1094,19 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                             {a.description}
                             {a.note ? `（${a.note}）` : ""}
                           </Typography.Paragraph>
+                          <AssessmentMetadataView source={a} />
                         </div>
                       ) : (
                         <div key={`sec-${ai}`} style={{ marginBottom: 14 }}>
                           <Space wrap>
                             <strong>{a.title}</strong>
-                            <Tag>{tr.assessScore(a.total ?? 0, a.max ?? 0)}</Tag>
+                            {(a.max ?? 0) > 0 && <Tag>{tr.assessScore(a.total ?? 0, a.max ?? 0)}</Tag>}
                             {a.tierLabel && <Tag color={TIER_COLOR[a.tier || ""] || "default"}>{a.tierLabel}</Tag>}
                           </Space>
                           {a.modules && a.modules.length > 0 && (
                             <div style={{ marginTop: 4, fontSize: 12, color: "#5d6b85" }}>
                               {tr.assessModule}：
-                              {a.modules.map((m) => `${MODULE_LABELS[m.key] || m.key} ${m.total}/${m.max}`).join("；")}
+                              {a.modules.map((m) => `${MODULE_LABELS[m.key] || m.key} ${m.total}/${m.max}${m.note ? `（${m.note}）` : ""}`).join("；")}
                             </div>
                           )}
                           {a.items && a.items.length > 0 && (
@@ -646,10 +1120,13 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                                   {it.note && (
                                     <Typography.Text type="secondary"> — {it.note}</Typography.Text>
                                   )}
+                                  <AssessmentMetadataView source={it} />
                                 </li>
                               ))}
                             </ul>
                           )}
+                          {a.note && <Typography.Paragraph type="secondary">備註：{a.note}</Typography.Paragraph>}
+                          <AssessmentMetadataView source={a} />
                         </div>
                       )
                     )}
@@ -658,27 +1135,33 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                 {/* 作品照片（per-question 面試結束後上傳） */}
                 {d.interview.photos && d.interview.photos.length > 0 && (
                   <Card size="small" title={tr.cvSectionsV2.photos} style={{ background: "#f6ffed" }}>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-                      {d.interview.photos.map((p) => (
-                        <figure key={p.path} style={{ margin: 0, width: 160 }}>
+                    <div className="interview-photo-gallery" style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                      {d.interview.photos.map((p, photoIndex) => {
+                        const kindLabel = interviewPhotoLabel(p.kind, p.path);
+                        return (
+                        <figure key={`${p.path || p.url || "photo"}-${photoIndex}`} style={{ margin: 0, width: 160 }}>
                           {p.url ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={p.url}
-                              alt={p.label || p.kind}
+                              alt={p.label || kindLabel}
                               style={{ width: "100%", height: 160, objectFit: "cover", borderRadius: 8, border: "1px solid #e6e9f2" }}
                             />
                           ) : (
-                            <div style={{ width: "100%", height: 160, borderRadius: 8, background: "#eee" }} />
+                            <div className="interview-photo-missing" style={{ width: "100%", height: 160, borderRadius: 8, background: "#eee" }}>
+                              照片未能載入
+                            </div>
                           )}
                           <figcaption style={{ fontSize: 12, color: "#5d6b85", marginTop: 4 }}>
-                            {p.label || (p.kind === "dish" ? "dish" : "work")}
+                            {p.label || kindLabel}
                           </figcaption>
                         </figure>
-                      ))}
+                        );
+                      })}
                     </div>
                   </Card>
                 )}
+                </div>
                 {d.answers.length > 0 ? (
                   <List
                     dataSource={d.answers}
@@ -687,8 +1170,8 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                         <Space direction="vertical" style={{ width: "100%" }}>
                           <Space wrap>
                             <strong>{a.question_text}</strong>
-                            <Tag color={a.passed ? "green" : "red"}>
-                              {tr.attempt(a.attempt)} · {a.passed ? tr.passed : tr.failed}
+                            <Tag color={a.passed == null ? "blue" : a.passed ? "green" : "red"}>
+                              {tr.attempt(a.attempt)} · {a.passed == null ? tr.answered : a.passed ? tr.passed : tr.failed}
                             </Tag>
                             {/* 整場錄製：該題在視頻中的定位秒數，點擊跳轉頂部視頻播放 */}
                             {isSessionRecording && a.video_start != null && a.video_end != null && (

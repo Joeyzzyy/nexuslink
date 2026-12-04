@@ -1,11 +1,9 @@
 /**
  * 視頻面試 人工智能 能力。
  *
- * 優先級：
- * - 語音轉寫：STT_API_KEY（OpenAI 兼容平台，默認硅基流動 SenseVoice）> GEMINI_API_KEY（直接吃視頻文件）
- *   （MiniMax STT asr-1.0 唔接受 mp4/webm 容器，所以保留硅基流動 SenseVoice 做視頻轉寫）
- * - 文本分析（逐題判斷 + 整體報告）：MINIMAX_API_KEY > GEMINI_API_KEY
- * 全部未配置時降級（判斷自動通過、報告標註未啟用）。
+ * Provider：只有顯式 INTERVIEW_AI_PROVIDER=openhubs 時使用本地 OpenHubs；
+ * 否則保持 MiniMax 原廠 > STT_API_KEY / Gemini 原有路徑，OpenHubs 不作隱式 fallback。
+ * 文本統一走 llm.ts；主體題只記錄已作答，專項評分不使用「自動通過」。
  */
 
 import {
@@ -14,7 +12,13 @@ import {
   networkError,
   parseError,
 } from "./ai-errors";
-import { isMinimaxEnabled, minimaxChatJson, minimaxStt } from "./minimax";
+import { hasInterviewLlm, llmJson } from "./llm";
+import { isMinimaxEnabled, minimaxStt } from "./minimax";
+import {
+  isOpenhubsSelected,
+  openhubsStt,
+  openhubsTranscribeVideo,
+} from "./openhub";
 
 const STT_URL = process.env.STT_BASE_URL || "https://api.siliconflow.cn/v1/audio/transcriptions";
 const STT_MODEL = process.env.STT_MODEL || "FunAudioLLM/SenseVoiceSmall";
@@ -22,7 +26,8 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 export function isAiEnabled(): boolean {
-  const stt = Boolean(process.env.STT_API_KEY || process.env.GEMINI_API_KEY);
+  if (isOpenhubsSelected()) return Boolean(process.env.OPENHUBS_API_KEY);
+  const stt = Boolean(process.env.MINIMAX_API_KEY || process.env.STT_API_KEY || process.env.GEMINI_API_KEY);
   const llm = Boolean(process.env.MINIMAX_API_KEY || process.env.GEMINI_API_KEY);
   return stt && llm;
 }
@@ -86,7 +91,14 @@ async function siliconflowStt(fileBuffer: Buffer, filename: string, contentType:
  * 即場回落硅基流動 SenseVoice（wav 直接可用，唔使行慢速視頻鏈）。
  * 兩個 key 都未配置 → 返回空字串（調用方回落視頻轉寫鏈）。
  */
-export async function transcribeAudio(audioBuffer: Buffer, filename: string): Promise<string> {
+export async function transcribeAudio(
+  audioBuffer: Buffer,
+  filename: string,
+  contentType = "audio/wav"
+): Promise<string> {
+  if (isOpenhubsSelected()) {
+    return openhubsStt(audioBuffer, filename, contentType);
+  }
   if (isMinimaxEnabled()) {
     try {
       return await minimaxStt(audioBuffer, filename);
@@ -113,6 +125,10 @@ export async function transcribeVideo(
   filename: string,
   contentType: string
 ): Promise<string> {
+  if (isOpenhubsSelected()) {
+    return openhubsTranscribeVideo(videoBuffer, contentType);
+  }
+
   // 路線 A：OpenAI 兼容 STT（硅基流動 / Groq / OpenAI）
   if (process.env.STT_API_KEY) {
     return siliconflowStt(videoBuffer, filename, contentType);
@@ -145,20 +161,7 @@ export async function transcribeVideo(
   return "";
 }
 
-// ---------- 文本分析（MiniMax 優先，Gemini 兜底） ----------
-
-async function llmJson(systemPrompt: string, userPrompt: string): Promise<string> {
-  if (isMinimaxEnabled()) {
-    return minimaxChatJson(systemPrompt, userPrompt);
-  }
-  if (process.env.GEMINI_API_KEY) {
-    return geminiGenerate(
-      [{ text: `${systemPrompt}\n\n${userPrompt}\n\n只輸出 JSON。` }],
-      true
-    );
-  }
-  throw missingKeyError("MiniMax / Gemini（文本分析）");
-}
+// ---------- 文本分析（統一 llmJson：OpenHubs / MiniMax / Gemini） ----------
 
 export interface JudgeResult {
   passed: boolean;
@@ -166,7 +169,7 @@ export interface JudgeResult {
 }
 
 function hasLlm(): boolean {
-  return Boolean(process.env.MINIMAX_API_KEY || process.env.GEMINI_API_KEY);
+  return hasInterviewLlm();
 }
 
 /**
@@ -210,7 +213,8 @@ export async function segmentAnswers(
 }
 
 export interface InterviewReport {
-  score: number;
+  /** 舊紀錄可有 1–10 分；新紀錄不再產生 docs 沒有規定的總分。 */
+  score: number | null;
   summary: string;
   strengths: string[];
   concerns: string[];
@@ -219,7 +223,7 @@ export interface InterviewReport {
   generatedBy: "ai" | "none";
 }
 
-/** 整體報告：簡歷 × 全部問答逐字稿 → 評分與匹配分析 */
+/** 整體報告：簡歷 × 全部問答逐字稿 → 匹配分析（不產生 docs 以外的總分） */
 export async function generateReport(
   workerName: string,
   resumeText: string,
@@ -227,8 +231,8 @@ export async function generateReport(
 ): Promise<InterviewReport> {
   if (!hasLlm()) {
     return {
-      score: 0,
-      summary: "人工智能 未配置（MINIMAX_API_KEY / GEMINI_API_KEY），未生成報告。",
+      score: null,
+      summary: "文本 AI 未配置，未生成報告。",
       strengths: [],
       concerns: [],
       resumeMatch: "",
@@ -238,13 +242,13 @@ export async function generateReport(
   }
   const qa = qaList.map((q, i) => `Q${i + 1} ${q.question}\nA：${q.answer}`).join("\n\n");
   const raw = await llmJson(
-    "你係外傭中介嘅面試分析師。根據工人簡歷同視頻面試逐字稿，評估工人回答與簡歷嘅匹配性。只輸出 JSON：{\"score\": number(1-10), \"summary\": string(100字內總評), \"strengths\": string[](優點，最多5點), \"concerns\": string[](疑點/前後矛盾/與簡歷不符之處，最多5點), \"resumeMatch\": string(回答與簡歷匹配度分析，150字內), \"recommendation\": string(聘用建議，50字內)}。全部用繁體中文。",
+    "你係外傭中介嘅面試分析師。根據工人簡歷同視頻面試逐字稿，評估工人回答與簡歷嘅匹配性；唔好生成任何總分或文件沒有規定嘅評級。只輸出 JSON：{\"summary\": string(100字內總評), \"strengths\": string[](優點，最多5點), \"concerns\": string[](疑點/前後矛盾/與簡歷不符之處，最多5點), \"resumeMatch\": string(回答與簡歷匹配度分析，150字內), \"recommendation\": string(資料核實及後續跟進建議，50字內)}。全部用繁體中文。",
     `工人姓名：${workerName}\n\n【簡歷】\n${resumeText || "（無簡歷文字）"}\n\n【面試問答】\n${qa}`
   );
   try {
     const parsed = JSON.parse(raw);
     return {
-      score: Number(parsed.score) || 0,
+      score: null,
       summary: String(parsed.summary || ""),
       strengths: Array.isArray(parsed.strengths) ? parsed.strengths.map(String) : [],
       concerns: Array.isArray(parsed.concerns) ? parsed.concerns.map(String) : [],
@@ -319,147 +323,6 @@ export async function generateCv(
   }
 }
 
-// ---------- Advanced v2：外傭全方位履歷、健康與安全審查表（11 章結構） ----------
-
-/** 前僱主紀錄（迴圈：每位僱主一條） */
-export interface EmployerRecord {
-  location: string;
-  period: string;
-  houseSize: string;
-  served: string;
-  helpers: string;
-  duties: string;
-  reasonLeft: string;
-}
-
-/**
- * Advanced v2（實時逐題）生成的結構化 履歷，對照甲方《advanced 履歷 template.pdf》11 章。
- * 欄位值全部為面試作答提取/整理的文字，搵唔到留空。
- */
-export interface WorkerCvV2 {
-  generatedBy: "ai" | "none";
-  fullName: string;
-  /** 一、個人紀錄 */
-  personalData: { label: string; value: string }[];
-  /** 二、家庭背景與思鄉風險評估 */
-  familyRisk: { item: string; detail: string; risk?: string }[];
-  /** 三、財政規劃與薪金分配 */
-  financial: {
-    yearsInHK: string;
-    remitPercent: string;
-    keepPercent: string;
-    purpose: string;
-    burden: string;
-  };
-  /** 四、工作經驗與意向 */
-  workDuties: { label: string; experienced: string; willing: string }[];
-  /** 五、前僱主工作紀錄（按僱主#1→#N 順序） */
-  employers: EmployerRecord[];
-  /** 六、一般諮詢 12 題 */
-  general12: { question: string; answer: string }[];
-  /** 七、身體與心智健康查核 */
-  health: { dimension: string; status: string; detail: string }[];
-  /** 八、社交媒體與手機使用規矩 */
-  social: { item: string; answer: string }[];
-  /** 九、安全背景與誠信審查 */
-  security: { dimension: string; status: string; detail: string }[];
-  /** 十、個人興趣與嗜好 */
-  hobbies: string;
-  /** 十一、作品照片說明（照片路徑另存 interviews.photos） */
-  photoNote: string;
-}
-
-/**
- * 自製 履歷 v2：工人姓名 + 逐題問答 → 11 章審查表結構。
- * 問答中「僱主#k」前綴嘅題目按順序歸入 employers[k-1] 嘅 6 個欄位。
- * 失敗拋出異常，由調用方決定降級（面試照常完成）。
- */
-export async function generateCvV2(
-  workerName: string,
-  qaList: { question: string; answer: string }[]
-): Promise<WorkerCvV2> {
-  if (!hasLlm()) {
-    throw new Error("人工智能 未配置（MINIMAX_API_KEY / GEMINI_API_KEY），未能生成 履歷");
-  }
-  const qa = qaList
-    .map((q, i) => `Q${i + 1} ${q.question}\nA：${q.answer}`)
-    .join("\n\n");
-  const raw = await llmJson(
-    "你係外傭全方位履歷、健康與安全審查表整理助手。根據視頻面試嘅逐題問答，為工人製作《外傭全方位履歷、健康與安全審查表》。只提取作答中明確提到嘅事實，唔好虛構、唔好推測；搵唔到嘅欄位留空字串/空數組；全部用繁體中文。只輸出 JSON：{\"fullName\": string, \"personalData\": [{\"label\": string, \"value\": string}](姓名/國籍/年齡/傭工類型/宗教/婚姻狀況/身高體重/學歷/語言), \"familyRisk\": [{\"item\": string, \"detail\": string, \"risk\": string}](父親母親健康/丈夫職業同收入/子女數目同年齡/在港工作期間子女由邊個照顧/家人支持度/突發回鄉風險；risk 用 \"high\"|\"low\"|\"\"), \"financial\": {\"yearsInHK\": string, \"remitPercent\": string, \"keepPercent\": string, \"purpose\": string, \"burden\": string}(養家負擔評估), \"workDuties\": [{\"label\": string, \"experienced\": string, \"willing\": string}](照顧嬰兒/照顧小童/照顧長者/烹飪/一般家務/照顧寵物；experienced 同 willing 用「有/無」加一句補充), \"employers\": [{\"location\": string, \"period\": string, \"houseSize\": string, \"served\": string, \"helpers\": string, \"duties\": string, \"reasonLeft\": string}](按「僱主#k」分組，每位僱主一條，順序對應), \"general12\": [{\"question\": string, \"answer\": string}](一般諮詢12題逐題), \"health\": [{\"dimension\": string, \"status\": string, \"detail\": string}](睡眠/失眠打鼾/半夜照顧/情緒問題/焦慮症/抑鬱症/皮膚敏感/食物敏感/手術紀錄/長期病患/長期食藥/確診疾病), \"social\": [{\"item\": string, \"answer\": string}](社交媒體帳號/唔拍僱主家居上網承諾/工作時間禁用手機), \"security\": [{\"dimension\": string, \"status\": string, \"detail\": string}](拒簽紀錄/改名或生日/犯罪紀錄/隱瞞工作/財務借貸/前僱主推薦), \"hobbies\": string(興趣同放假活動), \"photoNote\": string(作品照片口頭描述，冇則空)}。",
-    `工人姓名：${workerName}\n\n【面試問答】\n${qa}`
-  );
-  try {
-    const parsed = JSON.parse(raw);
-    const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-    const list = (v: unknown) => (Array.isArray(v) ? v.map(String).filter(Boolean) : []);
-    const pairs = (v: unknown) =>
-      Array.isArray(v)
-        ? v
-            .filter((p) => p && typeof p.label === "string" && typeof p.value === "string")
-            .map((p) => ({ label: p.label.trim(), value: p.value.trim() }))
-            .filter((p) => p.label && p.value)
-        : [];
-    const rec = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
-    const qaPairs = (v: unknown): { key: string; answer: string }[] =>
-      Array.isArray(v)
-        ? v
-            .map(rec)
-            .map((p) => ({ key: str(p.question ?? p.item ?? p.dimension), answer: str(p.answer ?? p.detail ?? p.status ?? p.value) }))
-            .filter((p) => p.key)
-        : [];
-    const statusRows = (v: unknown) =>
-      Array.isArray(v)
-        ? v
-            .map(rec)
-            .map((p) => ({
-              dimension: str(p.dimension ?? p.item),
-              status: str(p.status),
-              detail: str(p.detail ?? p.answer ?? p.value),
-            }))
-            .filter((p) => p.dimension)
-        : [];
-    const financial = rec(parsed.financial);
-    const employers: unknown[] = Array.isArray(parsed.employers) ? parsed.employers : [];
-    return {
-      generatedBy: "ai" as const,
-      fullName: str(parsed.fullName) || workerName,
-      personalData: pairs(parsed.personalData),
-      familyRisk: statusRows(parsed.familyRisk).map((p) => ({
-        item: p.dimension,
-        detail: p.detail,
-        risk: "",
-      })),
-      financial: {
-        yearsInHK: str(financial.yearsInHK),
-        remitPercent: str(financial.remitPercent),
-        keepPercent: str(financial.keepPercent),
-        purpose: str(financial.purpose),
-        burden: str(financial.burden),
-      },
-      workDuties: statusRows(parsed.workDuties).map((p) => ({
-        label: p.dimension,
-        experienced: p.status,
-        willing: p.detail,
-      })),
-      employers: employers
-        .map(rec)
-        .map((e) => ({
-          location: str(e.location),
-          period: str(e.period),
-          houseSize: str(e.houseSize),
-          served: str(e.served),
-          helpers: str(e.helpers),
-          duties: str(e.duties),
-          reasonLeft: str(e.reasonLeft),
-        })),
-      general12: qaPairs(parsed.general12).map((p) => ({ question: p.key, answer: p.answer })),
-      health: statusRows(parsed.health),
-      social: qaPairs(parsed.social).map((p) => ({ item: p.key, answer: p.answer })),
-      security: statusRows(parsed.security),
-      hobbies: str(parsed.hobbies) || list(parsed.hobbies).join("、"),
-      photoNote: str(parsed.photoNote),
-    };
-  } catch {
-    throw parseError("MiniMax / Gemini（履歷 生成 v2）", raw);
-  }
-}
+// Advanced v2 的唯一實作位於 cv-v2.ts；保留此 re-export 供舊 import 路徑兼容。
+export { generateCvV2 } from "./cv-v2";
+export type { WorkerCvV2, TemplateSupplement } from "./cv-v2";

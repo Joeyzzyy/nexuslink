@@ -3,6 +3,7 @@ import { getSessionCustomer } from "@/lib/booking/auth";
 import { getSupabase } from "@/lib/booking/db";
 import { ADVANCED_SECTIONS } from "@/lib/interview/shared-questions";
 import { getActiveSubscription } from "@/lib/interview/plans";
+import { getAnswerCountsByInterview } from "@/lib/interview/store";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,13 @@ export async function GET(request: Request) {
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) return Response.json({ error: "讀取失敗" }, { status: 500 });
-  return Response.json({ interviews: data || [] });
+  // 進行中/待開始的面試附作答題數，供列表顯示續答進度
+  const openIds = (data || [])
+    .filter((iv) => iv.status === "pending" || iv.status === "in_progress")
+    .map((iv) => iv.id as string);
+  const counts = await getAnswerCountsByInterview(openIds);
+  const interviews = (data || []).map((iv) => ({ ...iv, answeredCount: counts[iv.id as string] || 0 }));
+  return Response.json({ interviews });
 }
 
 /**
@@ -56,6 +63,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "請求格式錯誤" }, { status: 400 });
   }
 
+  const maidNo = String(form.get("maidNo") || "").trim().slice(0, 80);
   const workerName = String(form.get("workerName") || "").trim();
   if (!workerName) {
     return Response.json({ error: "請填寫工人姓名" }, { status: 400 });
@@ -130,6 +138,7 @@ export async function POST(request: Request) {
     .from("interviews")
     .insert({
       token,
+      maid_no: maidNo || null,
       worker_name: workerName,
       resume_text: resumeText || null,
       resume_file_path: resumeFilePath,

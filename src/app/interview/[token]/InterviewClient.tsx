@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/purity -- MediaRecorder / 計時事件處理器需要讀取事件當下時間。 */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -12,6 +13,7 @@ import {
   Volume2,
 } from "lucide-react";
 import Logo from "@/components/brand/Logo";
+import TemplateSupplementForm, { type SupplementFormData } from "@/components/interview/TemplateSupplementForm";
 import { brandName } from "@/lib/brand";
 import { blobToWav } from "@/lib/audio/wav";
 import {
@@ -23,18 +25,25 @@ import {
 } from "@/lib/interview/i18n";
 import { sectionLabel } from "@/lib/interview/shared-questions";
 import { LOOP_SECTIONS } from "@/lib/interview/question-banks-v3";
+import {
+  buildInterviewFlow,
+  createInitialFlowState,
+  createLoopDefinitions,
+  getMemoryRuntimeItems,
+  getMemoryTiming,
+  isLoopCountItem,
+  maxEmployersForPlan,
+  restoreFlowState,
+  type FlowItem,
+  type FlowStep,
+  type InterviewFlowState,
+  type WorkerQuestion,
+} from "@/lib/interview/flow";
 
-/** 當前題目嘅迴圈章節定義（前雇主迴圈：basic 9 題/位、adv 6 題/位） */
-function loopDefOf(category: string | null | undefined) {
-  return category ? LOOP_SECTIONS[category] : undefined;
-}
+type Question = WorkerQuestion;
+type PerqItem = FlowItem;
 
-/** 判斷運行時題目是否為迴圈數量題 */
-function isLoopCountItem(item: { category: string | null; display: string }) {
-  const def = loopDefOf(item.category);
-  return Boolean(def && item.display === def.countText);
-}
-
+/** 題目文本本地化：優先譯文；粵語缺失且原文非中文時提示聯絡負責人 */
 function localizedText(
   text: string,
   translations: Record<string, string> | null | undefined,
@@ -48,22 +57,6 @@ function localizedText(
 
 const CHOICE_LABELS: Record<string, string> = { A: "甲", B: "乙", C: "丙", D: "丁" };
 
-interface Question {
-  id: string;
-  question: string;
-  /** 分類 key（公共題庫 = 表單章節；自定義題目為 null） */
-  category?: string | null;
-  /** 各語言譯文 */
-  translations: Record<string, string>;
-  /** 各語言 TTS 音頻簽名 URL */
-  audio: Record<string, string>;
-  /** 評分標準（binary/scale 評分題或 DISC choice 選擇題） */
-  rubric?: {
-    kind?: string;
-    options?: { key: string; disc?: string; text?: Record<string, string> }[];
-  } | null;
-}
-
 interface InterviewInfo {
   workerName: string;
   status: "pending" | "in_progress" | "processing" | "completed";
@@ -73,32 +66,15 @@ interface InterviewInfo {
   plan?: "basic" | "advanced";
   questions: Question[];
   progress: Record<string, { attempts: number; passed: boolean }>;
-}
-
-/** 實時逐題模式嘅運行時題目項（雇主迴圈按答案動態展開） */
-interface PerqItem {
-  /** 運行時唯一 key（迴圈實例帶 -eN 後綴） */
-  key: string;
-  /** 共享題目 id（TTS 音頻複用 + DB question_id） */
-  qid: string;
-  /** 展示/落庫用題目文字（已替換 [k] 並帶僱主#k 前綴） */
-  display: string;
-  /** 五語譯文（同替換規則） */
-  displayTrans: Record<string, string>;
-  category: string | null;
-  /** 雇主迴圈 = 第幾位僱主（1-4）；普通題 = 1 */
-  attempt: number;
-  /** 雇主迴圈徽標文案 */
-  employerLabel?: string;
-  /** 評分標準（choice = DISC 選擇題） */
-  rubric?: Question["rubric"];
+  flowState?: InterviewFlowState | null;
+  maidNo?: string | null;
+  photos?: { kind: string; label: string; path: string; url?: string | null }[];
 }
 
 /** 逐題模式常量（唔 import store.ts：避免 service key 打入客戶端 bundle） */
-const PERQ_MAX_EMPLOYERS = 4;
 const PERQ_MAX_SECONDS = 90;
 
-const PHOTO_SLOTS = ["dish-1", "dish-2", "dish-3", "work-1", "work-2"] as const;
+const PHOTO_SLOTS = ["applicant-1", "dish-1", "dish-2", "dish-3", "work-1", "work-2"] as const;
 type PhotoSlot = (typeof PHOTO_SLOTS)[number];
 
 interface PhotoEntry {
@@ -116,6 +92,8 @@ type Phase =
   | { name: "question" }
   | { name: "perq" }
   | { name: "employerCount" }
+  | { name: "memoryWait" }
+  | { name: "supplement" }
   | { name: "photos" }
   | { name: "processing"; step: "upload" | "submit"; pct: number }
   | { name: "submitted" }
@@ -246,6 +224,10 @@ export default function InterviewClient({ token }: { token: string }) {
   const [perqList, setPerqList] = useState<PerqItem[]>([]);
   const [perqIndex, setPerqIndex] = useState(0);
   const [employerCount, setEmployerCount] = useState<number | null>(null);
+  const [flowState, setFlowState] = useState<InterviewFlowState>(() => createInitialFlowState());
+  const flowStateRef = useRef<InterviewFlowState>(flowState);
+  const [recallActive, setRecallActive] = useState(false);
+  const [clock, setClock] = useState(() => Date.now());
   const [recording, setRecording] = useState(false);
   const [savingPerq, setSavingPerq] = useState(false);
   const [recSec, setRecSec] = useState(0);
@@ -253,6 +235,7 @@ export default function InterviewClient({ token }: { token: string }) {
   const perqBusyRef = useRef(false);
   const perqTimerRef = useRef(0);
   const perqAutoStopRef = useRef(0);
+  const supplementSaveRef = useRef(0);
 
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -279,9 +262,16 @@ export default function InterviewClient({ token }: { token: string }) {
   const unansweredCount = questions.length - visitedIds.length;
   const isPerq = info?.mode === "per-question";
   const questionsById = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
-  const currentPerq: PerqItem | null = perqList[perqIndex] ?? null;
-  const currentPerqBase: Question | null = currentPerq
-    ? questionsById.get(currentPerq.qid) ?? null
+  const loopDefinitions = useMemo(
+    () => createLoopDefinitions(questions, LOOP_SECTIONS),
+    [questions]
+  );
+  const memoryItems = useMemo(() => getMemoryRuntimeItems(questions), [questions]);
+  const currentPerq: PerqItem | null = recallActive
+    ? memoryItems.recall
+    : perqList[perqIndex] ?? null;
+  const memoryTiming = flowState.memory.answeredAt && flowState.memory.status !== "completed"
+    ? getMemoryTiming(flowState.memory.answeredAt, clock)
     : null;
 
   /** 題目結構：連續相同分類歸為一個「系列」（自定義題目歸入 custom 系列，排最後） */
@@ -308,6 +298,47 @@ export default function InterviewClient({ token }: { token: string }) {
     ? sections.findIndex((s) => s.key === (currentQ.category || "custom")) + 1
     : 0;
 
+  /** 斷點續答：已有保存進度或落庫作答（含舊面試推導），顯示「繼續作答」而非重新開始 */
+  const answeredCount = Object.keys(info?.progress || {}).length;
+  const hasResumeProgress = isPerq && (flowState.currentIndex > 0 || flowState.step !== "perq" || answeredCount > 0);
+
+  const applyFlowState = useCallback((value: unknown) => {
+    const next = restoreFlowState(value);
+    flowStateRef.current = next;
+    setFlowState(next);
+    setEmployerCount(next.employerCount);
+    setLang(next.lang);
+    return next;
+  }, []);
+
+  const persistFlow = useCallback(async (patch: Partial<InterviewFlowState>) => {
+    const next = restoreFlowState({ ...flowStateRef.current, ...patch });
+    flowStateRef.current = next;
+    setFlowState(next);
+    setEmployerCount(next.employerCount);
+    const res = await fetch(`/api/interview/${token}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        currentIndex: next.currentIndex,
+        employerCount: next.employerCount,
+        lang: next.lang,
+        step: next.step,
+        supplement: next.supplement,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "進度保存失敗，請重試");
+    return next;
+  }, [token]);
+
+  const changeLang = useCallback((nextLang: typeof lang) => {
+    setLang(nextLang);
+    void persistFlow({ lang: nextLang }).catch((e) => {
+      setError(e instanceof Error ? e.message : "進度保存失敗");
+    });
+  }, [persistFlow]);
+
   const fetchInfo = useCallback(async (): Promise<InterviewInfo | null> => {
     try {
       const res = await fetch(`/api/interview/${token}`, { cache: "no-store" });
@@ -317,6 +348,14 @@ export default function InterviewClient({ token }: { token: string }) {
         return null;
       }
       setInfo(data);
+      const restored: Record<string, PhotoEntry> = {};
+      for (const photo of data.photos || []) {
+        const slot = photo.path.split("/").pop()?.split(".")[0] as PhotoSlot | undefined;
+        if (slot && PHOTO_SLOTS.includes(slot)) {
+          restored[slot] = { path: photo.path, preview: photo.url || "", label: photo.label || "", uploading: false };
+        }
+      }
+      setPhotoState(restored);
       return data as InterviewInfo;
     } catch {
       setPhase({ name: "error", message: "網絡錯誤，無法載入面試資料，請檢查網絡後重試。" });
@@ -328,6 +367,7 @@ export default function InterviewClient({ token }: { token: string }) {
   const load = useCallback(async () => {
     const data = await fetchInfo();
     if (!data) return;
+    applyFlowState(data.flowState);
     setPhase(
       data.status === "completed"
         ? { name: "finished" }
@@ -335,7 +375,7 @@ export default function InterviewClient({ token }: { token: string }) {
           ? { name: "submitted" }
           : { name: "consent" }
     );
-  }, [fetchInfo]);
+  }, [applyFlowState, fetchInfo]);
 
   const stopStream = () => {
     recorderRef.current = null;
@@ -404,17 +444,62 @@ export default function InterviewClient({ token }: { token: string }) {
     [lang, speakFallback]
   );
 
+  /** 動態雇主題必須朗讀替換 [k] 後的文本；普通題繼續复用已簽名 TTS。 */
+  const playPerqQuestion = useCallback(
+    (item: PerqItem | null) => {
+      if (!item) return;
+      const base = questionsById.get(item.qid);
+      if (!item.employerIndex) {
+        playQuestion(base || null);
+        return;
+      }
+      const text = item.displayTrans[lang] || item.display;
+      window.speechSynthesis?.cancel();
+      setPlaying(true);
+      void fetch(`/api/interview/${token}/tts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runtimeKey: item.runtimeKey, lang }),
+      }).then(async (res) => {
+        if (!res.ok) throw new Error("TTS unavailable");
+        const url = URL.createObjectURL(await res.blob());
+        if (!audioRef.current) audioRef.current = new Audio();
+        const audio = audioRef.current;
+        audio.src = url;
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          setPlaying(false);
+        };
+        audio.onerror = () => {
+          URL.revokeObjectURL(url);
+          setPlaying(false);
+          speakFallback(text);
+        };
+        await audio.play().catch(() => {
+          URL.revokeObjectURL(url);
+          speakFallback(text);
+        });
+      }).catch(() => {
+        setPlaying(false);
+        speakFallback(text);
+      });
+    },
+    [lang, playQuestion, questionsById, speakFallback, token]
+  );
+
   // 進入新題目 / 切換語言時自動播放題目（連續模式 question 或逐題模式 perq；延後到宏任務）
   useEffect(() => {
     const isContinuous = phase.name === "question";
     const isPerqPhase = phase.name === "perq";
     if (!isContinuous && !isPerqPhase) return;
-    const q = isPerqPhase ? currentPerqBase : currentQ;
-    if (!q) return;
-    const id = setTimeout(() => playQuestion(q), 0);
+    if (isPerqPhase ? !currentPerq : !currentQ) return;
+    const id = setTimeout(() => {
+      if (isPerqPhase) playPerqQuestion(currentPerq);
+      else playQuestion(currentQ);
+    }, 0);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 僅按題目 id / 語言 / 階段觸發，避免對象引用變化重播
-  }, [currentQ?.id, currentPerq?.key, lang, phase.name]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 僅按 runtimeKey / 語言 / 階段觸發，避免對象引用變化重播
+  }, [currentQ?.id, currentPerq?.runtimeKey, lang, phase.name]);
 
   // ---------- 設備檢查：鏡頭 + 咪高峰 ----------
   const attachStream = (stream: MediaStream) => {
@@ -543,7 +628,7 @@ export default function InterviewClient({ token }: { token: string }) {
     eventsRef.current.push({
       questionId: q.id,
       // 切題事件回調中調用，非 render 期間
-      // eslint-disable-next-line react-hooks/purity
+       
       at: Math.round((Date.now() - recordStartRef.current) / 1000),
     });
   };
@@ -553,10 +638,27 @@ export default function InterviewClient({ token }: { token: string }) {
     if (!stream || questions.length === 0) return;
     // 實時逐題模式（Advanced v2）：唔開始連續錄製，逐題錄一題傳一題
     if (isPerq) {
-      setPerqList(buildPerqList(null));
-      setPerqIndex(0);
-      setEmployerCount(null);
-      setPhase({ name: "perq" });
+      const saved = flowStateRef.current;
+      const list = buildPerqList(saved.employerCount);
+      const index = Math.min(saved.currentIndex, list.length);
+      const step: FlowStep = saved.step === "employerCount" && saved.employerCount !== null
+        ? "perq"
+        : saved.step;
+      setPerqList(list);
+      setPerqIndex(index);
+      setEmployerCount(saved.employerCount);
+      setRecallActive(false);
+      // 常規題已全部答完（續答恢復）：直接路由到記憶等待/補充資料/照片/提交
+      if (index >= list.length && step === "perq") {
+        void continuePerqAt(index, list).catch((e) => {
+          setError(e instanceof Error ? e.message : "進度保存失敗");
+        });
+        return;
+      }
+      setPhase({ name: step } as Phase);
+      void persistFlow({ ...saved, currentIndex: index, step }).catch((e) => {
+        setError(e instanceof Error ? e.message : "進度保存失敗");
+      });
       return;
     }
     // VP8 優先：部分 Chrome 的 VP9 硬件編碼失敗會輸出 2×2 黑屏影片
@@ -573,7 +675,7 @@ export default function InterviewClient({ token }: { token: string }) {
     recorder.ondataavailable = (e) => e.data.size > 0 && chunksRef.current.push(e.data);
     recorder.start(1000);
     // 開始錄製事件回調中調用，非 render 期間
-    // eslint-disable-next-line react-hooks/purity
+     
     recordStartRef.current = Date.now();
     eventsRef.current = [];
     setVisitedIds([]);
@@ -584,59 +686,115 @@ export default function InterviewClient({ token }: { token: string }) {
   };
 
   // ---------- 實時逐題模式（per-question，Advanced v2 / Basic v3） ----------
-  /** 構建逐題運行時題單；loopCount 為 null 時未答前僱主數量（未展開迴圈） */
-  const buildPerqList = (loopCount: number | null): PerqItem[] => {
-    const items: PerqItem[] = questions.map((q) => ({
-      key: q.id,
-      qid: q.id,
-      display: q.question,
-      displayTrans: q.translations || {},
-      category: q.category || null,
-      attempt: 1,
-      rubric: q.rubric || null,
-    }));
-    if (loopCount === null) return items;
-    // 逐個迴圈章節展開（basic-employer 9 題/位、adv-employer 6 題/位）
-    for (const [cat, def] of Object.entries(LOOP_SECTIONS)) {
-      const countIdx = items.findIndex((it) => it.category === cat && it.display === def.countText);
-      if (countIdx < 0) continue;
-      if (loopCount <= 0) continue; // N=0：跳過迴圈模板
-      const loopItems: PerqItem[] = [];
-      for (let k = 1; k <= loopCount; k++) {
-        for (const tpl of def.templates) {
-          const base = questions.find((q) => q.category === cat && q.question === tpl.question);
-          if (!base) continue;
-          const prefix = `${t("employerBadge", { k })} — `;
-          loopItems.push({
-            key: `${base.id}-e${k}`,
-            qid: base.id,
-            display: prefix + base.question.replace(/\[k\]/g, String(k)),
-            displayTrans: Object.fromEntries(
-              Object.entries(base.translations || {}).map(([l, text]) => [
-                l,
-                prefix + text.replace(/\[k\]/g, String(k)),
-              ])
-            ),
-            category: base.category || null,
-            attempt: k,
-            rubric: base.rubric || null,
-          });
-        }
-      }
-      items.splice(countIdx + 1, 0, ...loopItems);
+  /** 原模板始終由純引擎移除，再按 plan / 合約數展开；recall 不在常規列表。 */
+  const buildPerqList = useCallback((loopCount: number | null): PerqItem[] => {
+    return buildInterviewFlow({
+      questions,
+      plan: info?.plan === "advanced" ? "advanced" : "basic",
+      employerCount: loopCount,
+      loopDefinitions,
+      employerPrefix: (k) => `${t("employerBadge", { k })} — `,
+      employerLabel: (k) => t("employerBadge", { k }),
+    });
+  }, [info?.plan, loopDefinitions, questions, t]);
+
+  const isCountItem = useCallback(
+    (item: PerqItem) => isLoopCountItem(item, loopDefinitions),
+    [loopDefinitions]
+  );
+
+  /** 記憶插入、補充資料與照片共用的前進路由器。nextIndex 永遠指向下一道常規題。 */
+  const continuePerqAt = async (nextIndex: number, list: PerqItem[] = perqList) => {
+    setPerqIndex(nextIndex);
+    const advanced = info?.plan === "advanced";
+    const hasMemory = Boolean(memoryItems.instruction && memoryItems.recall);
+    const memory = flowStateRef.current.memory;
+    const timing = hasMemory && memory.answeredAt && memory.status !== "completed"
+      ? getMemoryTiming(memory.answeredAt, Date.now())
+      : null;
+
+    // 錄製提交後才走到這裡：600 秒先插 recall；超過 900 秒先顯示明確超時。
+    if (timing?.status === "ready") {
+      setRecallActive(true);
+      setPhase({ name: "perq" });
+      await persistFlow({ currentIndex: nextIndex, step: "perq" });
+      return;
     }
-    return items;
+    if (timing?.status === "timeout") {
+      setPhase({ name: "memoryWait" });
+      await persistFlow({ currentIndex: nextIndex, step: "memoryWait" });
+      return;
+    }
+
+    const q70Index = list.findIndex((item) => item.category === "adv-portfolio");
+    const supplementPending = flowStateRef.current.supplement.status !== "completed";
+    const supplementDue = advanced && supplementPending &&
+      (q70Index >= 0 ? nextIndex > q70Index : nextIndex >= list.length);
+    if (supplementDue) {
+      const supplement = { ...flowStateRef.current.supplement, status: "in_progress" as const };
+      setPhase({ name: "supplement" });
+      await persistFlow({ currentIndex: nextIndex, step: "supplement", supplement });
+      return;
+    }
+
+    if (nextIndex < list.length) {
+      setPhase({ name: "perq" });
+      await persistFlow({ currentIndex: nextIndex, step: "perq" });
+      return;
+    }
+    if (hasMemory && flowStateRef.current.memory.status !== "completed") {
+      setPhase({ name: "memoryWait" });
+      await persistFlow({ currentIndex: nextIndex, step: "memoryWait" });
+      return;
+    }
+    if (advanced) {
+      setPhase({ name: "photos" });
+      await persistFlow({ currentIndex: nextIndex, step: "photos" });
+      return;
+    }
+    await persistFlow({ currentIndex: nextIndex, step: "perq" });
+    await submitPerqSession();
   };
 
-  /** 選定前僱主數量後重建題單並跳到迴圈第一題 */
-  const pickEmployerCount = (n: number) => {
+  const advanceAfterAnswer = async (item: PerqItem) => {
+    const wasRecall = recallActive && item.role === "memory-delayed";
+    if (wasRecall) setRecallActive(false);
+    if (!wasRecall && isCountItem(item) && employerCount === null) {
+      setPhase({ name: "employerCount" });
+      await persistFlow({ currentIndex: perqIndex, step: "employerCount" });
+      return;
+    }
+    await continuePerqAt(wasRecall ? perqIndex : perqIndex + 1);
+  };
+
+  /** 選定前僱主數量後重建題單並跳到迴圈第一題（N=0 直接到下一道普通題）。 */
+  const pickEmployerCount = async (n: number) => {
     const list = buildPerqList(n);
+    const countIdx = list.findIndex((it) => isCountItem(it));
+    const nextIndex = countIdx >= 0 ? countIdx + 1 : 0;
     setEmployerCount(n);
     setPerqList(list);
-    // 跳到第一個迴圈數量題之後
-    const countIdx = list.findIndex((it) => isLoopCountItem(it));
-    setPerqIndex(countIdx >= 0 ? countIdx + 1 : 0);
-    setPhase({ name: "perq" });
+    setPerqIndex(nextIndex);
+    setRecallActive(false);
+    setError("");
+    try {
+      await persistFlow({ employerCount: n, currentIndex: nextIndex, step: "perq" });
+      // 若數量選擇頁停留到記憶時間點，先插入 recall／顯示超時。
+      const timing = flowStateRef.current.memory.answeredAt && flowStateRef.current.memory.status !== "completed"
+        ? getMemoryTiming(flowStateRef.current.memory.answeredAt, Date.now())
+        : null;
+      if (timing?.status === "ready") {
+        setRecallActive(true);
+        setPhase({ name: "perq" });
+      } else if (timing?.status === "timeout") {
+        setPhase({ name: "memoryWait" });
+        await persistFlow({ currentIndex: nextIndex, step: "memoryWait" });
+      } else {
+        setPhase({ name: "perq" });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "進度保存失敗，請重試");
+    }
   };
 
   /** 逐題模式：開始錄製本題回答 */
@@ -665,7 +823,7 @@ export default function InterviewClient({ token }: { token: string }) {
   /** 逐題模式：停止錄製 → 上傳影片 + 音頻 → 提交該題作答 → 前進 */
   const perqStopAndSubmit = async () => {
     if (perqBusyRef.current) return;
-    const item = perqList[perqIndex];
+    const item = currentPerq;
     if (!item) return;
     perqBusyRef.current = true;
     clearTimeout(perqAutoStopRef.current);
@@ -683,6 +841,7 @@ export default function InterviewClient({ token }: { token: string }) {
         body: JSON.stringify({
           kind: "question",
           questionId: item.qid,
+          runtimeKey: item.runtimeKey,
           attempt: item.attempt,
           size: blob.size,
           contentType: blob.type || "video/webm",
@@ -702,6 +861,7 @@ export default function InterviewClient({ token }: { token: string }) {
           body: JSON.stringify({
             kind: "question",
             questionId: item.qid,
+            runtimeKey: item.runtimeKey,
             attempt: item.attempt,
             size: wav.size,
             contentType: "audio/wav",
@@ -722,7 +882,7 @@ export default function InterviewClient({ token }: { token: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           questionId: item.qid,
-          questionText: item.display,
+          runtimeKey: item.runtimeKey,
           videoPath: urlData.path,
           audioPath,
           attempt: item.attempt,
@@ -731,19 +891,10 @@ export default function InterviewClient({ token }: { token: string }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "提交失敗，請重試");
 
-      setSavingPerq(false);
+      if (data.flowState) applyFlowState(data.flowState);
       setError("");
-      // 前進：迴圈數量題 → 選擇數量步驟；最後一題 → advanced 先傳照片、basic 直接提交
-      if (isLoopCountItem(item) && employerCount === null) {
-        setPhase({ name: "employerCount" });
-        return;
-      }
-      if (perqIndex >= perqList.length - 1) {
-        if (info?.plan === "advanced") setPhase({ name: "photos" });
-        else void submitPerqSession();
-        return;
-      }
-      setPerqIndex(perqIndex + 1);
+      await advanceAfterAnswer(item);
+      setSavingPerq(false);
     } catch {
       setSavingPerq(false);
       setRecording(false);
@@ -754,6 +905,21 @@ export default function InterviewClient({ token }: { token: string }) {
   };
 
   // ---------- 作品照片上傳（per-question 面試結束後） ----------
+  const persistPhotoMetadata = async (state: Record<string, PhotoEntry>) => {
+    const photos = PHOTO_SLOTS.filter((slot) => state[slot]?.path).map((slot) => ({
+      kind: slot.startsWith("applicant") ? "applicant" : slot.startsWith("dish") ? "dish" : "work",
+      label: state[slot].label || "",
+      path: state[slot].path,
+    }));
+    const res = await fetch(`/api/interview/${token}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ photos }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "照片資料保存失敗");
+  };
+
   const uploadPhoto = async (slot: PhotoSlot, file: File) => {
     setError("");
     setPhotoState((s) => ({ ...s, [slot]: { ...s[slot], uploading: true } }));
@@ -767,10 +933,12 @@ export default function InterviewClient({ token }: { token: string }) {
       if (!urlRes.ok) throw new Error(urlData.error || "上傳初始化失敗");
       await uploadWithProgress(urlData.signedUrl, file, () => {});
       const preview = URL.createObjectURL(file);
-      setPhotoState((s) => ({
-        ...s,
-        [slot]: { path: urlData.path, preview, label: s[slot]?.label || "", uploading: false },
-      }));
+      const next = {
+        ...photoState,
+        [slot]: { path: urlData.path as string, preview, label: photoState[slot]?.label || "", uploading: false },
+      };
+      setPhotoState(next);
+      await persistPhotoMetadata(next);
     } catch {
       setPhotoState((s) => ({ ...s, [slot]: { ...s[slot], uploading: false } }));
       setError("照片上傳失敗，請重試");
@@ -784,7 +952,7 @@ export default function InterviewClient({ token }: { token: string }) {
     setError("");
     try {
       const photos = PHOTO_SLOTS.filter((sl) => photoState[sl]?.path).map((sl) => ({
-        kind: sl.startsWith("dish") ? "dish" : "work",
+        kind: sl.startsWith("applicant") ? "applicant" : sl.startsWith("dish") ? "dish" : "work",
         label: photoState[sl].label || "",
         path: photoState[sl].path,
       }));
@@ -798,9 +966,18 @@ export default function InterviewClient({ token }: { token: string }) {
       if (!res.ok) throw new Error(data.error || "提交失敗");
       stopStream();
       setPhase({ name: "submitted" });
-    } catch {
-      setError("提交失敗，請稍後再試");
-      setPhase({ name: "photos" });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "提交失敗，請稍後再試");
+      if (flowStateRef.current.memory.timedOut) {
+        restartMemoryTest();
+      } else if (info?.plan === "advanced") {
+        setPhase({ name: "photos" });
+      } else if (memoryItems.instruction && memoryItems.recall && flowStateRef.current.memory.status !== "completed") {
+        setPhase({ name: "memoryWait" });
+      } else {
+        setPerqIndex(Math.max(0, perqList.length - 1));
+        setPhase({ name: "perq" });
+      }
     } finally {
       setBusy(false);
     }
@@ -818,8 +995,8 @@ export default function InterviewClient({ token }: { token: string }) {
   /** 逐題模式：DISC 選擇題——點選即提交，無需錄製 */
   const perqSubmitChoice = async (itemKey: string, choice: string) => {
     if (perqBusyRef.current) return;
-    const item = perqList[perqIndex];
-    if (!item || item.key !== itemKey) return;
+    const item = currentPerq;
+    if (!item || item.runtimeKey !== itemKey) return;
     perqBusyRef.current = true;
     setSavingPerq(true);
     setError("");
@@ -829,20 +1006,16 @@ export default function InterviewClient({ token }: { token: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           questionId: item.qid,
-          questionText: item.display,
+          runtimeKey: item.runtimeKey,
           attempt: item.attempt,
           choice,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "提交失敗，請重試");
+      if (data.flowState) applyFlowState(data.flowState);
+      await advanceAfterAnswer(item);
       setSavingPerq(false);
-      if (perqIndex >= perqList.length - 1) {
-        if (info?.plan === "advanced") setPhase({ name: "photos" });
-        else void submitPerqSession();
-        return;
-      }
-      setPerqIndex(perqIndex + 1);
     } catch {
       setSavingPerq(false);
       setError("提交失敗，請重試");
@@ -932,6 +1105,116 @@ export default function InterviewClient({ token }: { token: string }) {
     }
   };
 
+  // 服務端 answeredAt 驅動倒計時；刷新後不依賴本地計時器残值。
+  useEffect(() => {
+    if (!isPerq || !flowState.memory.answeredAt || flowState.memory.status === "completed") return;
+    const id = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [flowState.memory.answeredAt, flowState.memory.status, isPerq]);
+
+  const openMemoryRecall = useCallback(() => {
+    setRecallActive(true);
+    setPhase({ name: "perq" });
+    void persistFlow({ currentIndex: perqIndex, step: "perq" }).catch((e) => {
+      setError(e instanceof Error ? e.message : "進度保存失敗");
+    });
+  }, [perqIndex, persistFlow]);
+
+  // 600 秒到：非錄製狀態立即插入；錄製/保存中由 advanceAfterAnswer 在提交後插入。
+  useEffect(() => {
+    if (!isPerq || recallActive || !memoryItems.recall || !memoryTiming || recording || savingPerq) return;
+    const id = window.setTimeout(() => {
+      if (memoryTiming.status === "ready" && (phase.name === "perq" || phase.name === "memoryWait")) {
+        openMemoryRecall();
+      } else if (memoryTiming.status === "timeout" && phase.name === "perq") {
+        setPhase({ name: "memoryWait" });
+        void persistFlow({ currentIndex: perqIndex, step: "memoryWait" }).catch((e) => {
+          setError(e instanceof Error ? e.message : "進度保存失敗");
+        });
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [
+    isPerq,
+    memoryItems.recall,
+    memoryTiming,
+    openMemoryRecall,
+    perqIndex,
+    persistFlow,
+    phase.name,
+    recallActive,
+    recording,
+    savingPerq,
+  ]);
+
+  const restartMemoryTest = () => {
+    const index = perqList.findIndex((item) => item.role === "memory-instruction");
+    if (index < 0 || perqBusyRef.current) return;
+    // 若在超時回憶錄製中選擇重做，丟棄該段而不觸發舊題自動提交。
+    clearTimeout(perqAutoStopRef.current);
+    clearInterval(perqTimerRef.current);
+    const activeRecorder = recorderRef.current;
+    if (activeRecorder?.state === "recording") {
+      activeRecorder.ondataavailable = null;
+      activeRecorder.onstop = null;
+      activeRecorder.stop();
+    }
+    recorderRef.current = null;
+    chunksRef.current = [];
+    setRecording(false);
+    // 本地先停止 timeout 自動插入；服務端仍會在重交立即複述時才正式重設 answeredAt。
+    const next = restoreFlowState({
+      ...flowStateRef.current,
+      memory: {
+        ...flowStateRef.current.memory,
+        answeredAt: null,
+        completedAt: null,
+        delaySeconds: null,
+        timedOut: false,
+        status: "idle",
+      },
+    });
+    flowStateRef.current = next;
+    setFlowState(next);
+    setRecallActive(false);
+    setPerqIndex(index);
+    setPhase({ name: "perq" });
+    void persistFlow({ currentIndex: index, step: "perq" }).catch((e) => {
+      setError(e instanceof Error ? e.message : "進度保存失敗");
+    });
+  };
+
+  const updateSupplement = (data: SupplementFormData) => {
+    const supplement = {
+      ...flowStateRef.current.supplement,
+      status: "in_progress" as const,
+      data: data as unknown as Record<string, unknown>,
+    };
+    const next = restoreFlowState({ ...flowStateRef.current, supplement });
+    flowStateRef.current = next;
+    setFlowState(next);
+    clearTimeout(supplementSaveRef.current);
+    supplementSaveRef.current = window.setTimeout(() => {
+      void persistFlow({ supplement: next.supplement }).catch((e) => {
+        setError(e instanceof Error ? e.message : "補充資料保存失敗");
+      });
+    }, 700);
+  };
+
+  /** 補充資料完成後沿用同一路由，照片步驟保留。 */
+  const completeSupplement = async () => {
+    clearTimeout(supplementSaveRef.current);
+    try {
+      await persistFlow({
+        step: "perq",
+        supplement: { ...flowStateRef.current.supplement, status: "completed" },
+      });
+      await continuePerqAt(perqIndex);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "進度保存失敗，請重試");
+    }
+  };
+
   // ---------- 各階段 ----------
   let body: React.ReactNode;
 
@@ -971,16 +1254,21 @@ export default function InterviewClient({ token }: { token: string }) {
   } else if (phase.name === "consent") {
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+        <LangSelector lang={lang} onChange={changeLang} label={t("langLabel")} />
         <h1 className="text-[20px] font-bold text-[#161b2e]">{t("title")}</h1>
         <p className="mt-1 text-[15px] font-semibold text-[#35a07a]">
           {t("hello", { name: info?.workerName || "" })}
         </p>
         <p className="mt-4 text-[14px] leading-[1.9] text-[#3d4763]">{t("welcome")}</p>
+        {hasResumeProgress && (
+          <p className="mt-4 rounded-xl border border-[#35a07a]/30 bg-[#e9f5f0] px-4 py-3 text-[13px] font-semibold leading-[1.8] text-[#2a8163]">
+            {t("resumeBanner", { n: answeredCount })}
+          </p>
+        )}
         <ul className="mt-4 space-y-2.5">
           {(
             isPerq
-              ? (["ruleCount", "perqRule", "ruleEnv"] as const)
+              ? (["ruleCount", "perqRule", "ruleResume", "ruleEnv"] as const)
               : (["ruleCount", "ruleRecord", "ruleNav", "ruleEnv"] as const)
           ).map((k) => (
             <li key={k} className="flex gap-2.5 text-[13.5px] leading-[1.8] text-[#3d4763]">
@@ -1021,14 +1309,14 @@ export default function InterviewClient({ token }: { token: string }) {
           {t("privacy")}
         </p>
         <button type="button" onClick={() => setPhase({ name: "setup" })} className={`${BTN_PRIMARY} mt-6`}>
-          {t("agreeStart")}
+          {hasResumeProgress ? t("agreeContinue") : t("agreeStart")}
         </button>
       </>
     );
   } else if (phase.name === "setup") {
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+        <LangSelector lang={lang} onChange={changeLang} label={t("langLabel")} />
         <h1 className="text-[20px] font-bold text-[#161b2e]">{t("setupTitle")}</h1>
         <p className="mt-2 text-[13.5px] leading-[1.8] text-[#5d6b85]">{t("setupDesc")}</p>
 
@@ -1100,7 +1388,7 @@ export default function InterviewClient({ token }: { token: string }) {
           disabled={setupState !== "ready"}
           className={`${BTN_PRIMARY} mt-6`}
         >
-          {t("setupStart")}
+          {hasResumeProgress ? t("setupContinue") : t("setupStart")}
         </button>
       </>
     );
@@ -1161,7 +1449,7 @@ export default function InterviewClient({ token }: { token: string }) {
     // 實時逐題：錄一題傳一題，唔可以返回上一題
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+        <LangSelector lang={lang} onChange={changeLang} label={t("langLabel")} />
         {/* 大畫面預覽（錄製中顯示 REC 徽標） */}
         <div className="relative mb-4 overflow-hidden rounded-2xl border border-[#e6e9f2] bg-black">
           <video ref={liveVideoRef} playsInline muted className="aspect-[3/4] max-h-[40vh] w-full object-cover" />
@@ -1176,7 +1464,7 @@ export default function InterviewClient({ token }: { token: string }) {
         {/* 進度 */}
         <div className="mb-3">
           <div className="flex items-center justify-between text-[12px] font-semibold text-[#8b95ad]">
-            <span>{t("progressOf", { x: perqIndex + 1, n: perqList.length })}</span>
+            <span>{recallActive ? "Delayed memory recall" : t("progressOf", { x: Math.min(perqIndex + 1, perqList.length), n: perqList.length })}</span>
             <span className="flex items-center gap-1.5" aria-label={t("micTestTitle")}>
               <Mic size={12} className="text-[#35a07a]" aria-hidden="true" />
               <span className="inline-block h-1.5 w-20 overflow-hidden rounded-full bg-[#e6e9f2]">
@@ -1190,19 +1478,20 @@ export default function InterviewClient({ token }: { token: string }) {
           <div className="mt-1.5 flex gap-1">
             {perqList.map((q, i) => (
               <span
-                key={q.key}
+                key={q.runtimeKey}
                 aria-hidden="true"
                 className={`h-1 flex-1 rounded-full ${i <= perqIndex ? "bg-[#35a07a]" : "bg-[#e6e9f2]"}`}
               />
             ))}
           </div>
+          <p className="mt-2 text-[11.5px] leading-[1.6] text-[#8b95ad]">{t("autoSaveHint")}</p>
         </div>
 
         {/* 當前所屬系列 / 僱主徽標 */}
         {currentPerq && (
           <div className="mb-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e9f5f0] px-3 py-1 text-[11.5px] font-bold text-[#2a8163]">
-              {currentPerq.employerLabel || sectionName(currentPerq.category || "custom")}
+              {recallActive ? "Memory check" : currentPerq.employerLabel || sectionName(currentPerq.category || "custom")}
             </span>
           </div>
         )}
@@ -1216,7 +1505,7 @@ export default function InterviewClient({ token }: { token: string }) {
               </p>
               <button
                 type="button"
-                onClick={() => currentPerqBase && playQuestion(currentPerqBase)}
+                onClick={() => playPerqQuestion(currentPerq)}
                 disabled={playing}
                 aria-label={t("replayQuestion")}
                 className="shrink-0 cursor-pointer rounded-full border border-[#e6e9f2] bg-white p-2 text-[#35a07a] transition-colors hover:border-[#35a07a]/50 disabled:opacity-50"
@@ -1230,6 +1519,13 @@ export default function InterviewClient({ token }: { token: string }) {
           </div>
         )}
 
+        {recallActive && memoryTiming?.status === "timeout" && (
+          <div className="mt-3 rounded-xl border border-[#f0d79a] bg-[#fdf6e3] px-4 py-3 text-[12.5px] leading-[1.7] text-[#8a6d1a]">
+            <p>The 15-minute window has expired. Restart the complete memory test to produce a valid result.</p>
+            <button type="button" onClick={restartMemoryTest} className={`${BTN_OUTLINE} mt-3`}>Restart memory test</button>
+          </div>
+        )}
+
         {/* DISC 選擇題：A/B/C/D 按鈕，點選即提交（無需錄製） */}
         {currentPerq?.rubric?.kind === "choice" && (
           <div className="mt-4 grid gap-2.5">
@@ -1238,7 +1534,7 @@ export default function InterviewClient({ token }: { token: string }) {
                 key={opt.key}
                 type="button"
                 disabled={savingPerq}
-                onClick={() => void perqSubmitChoice(currentPerq.key, opt.key)}
+                onClick={() => void perqSubmitChoice(currentPerq.runtimeKey, opt.key)}
                 className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e6e9f2] bg-white px-4 py-3.5 text-left transition-colors hover:border-[#35a07a]/50 hover:bg-[#e9f5f0] disabled:opacity-60"
               >
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e9f5f0] text-[12px] font-bold text-[#2a8163]">
@@ -1285,15 +1581,15 @@ export default function InterviewClient({ token }: { token: string }) {
     // 前僱主迴圈：確認前僱主總數（甲方劇本 Q28 規則：0 跳過 / 1–4 逐位追問）
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+        <LangSelector lang={lang} onChange={changeLang} label={t("langLabel")} />
         <h1 className="text-[19px] font-bold text-[#161b2e]">{t("employerCountTitle")}</h1>
         <p className="mt-3 text-[13.5px] leading-[1.8] text-[#5d6b85]">{t("employerCountHint")}</p>
         <div className="mt-6 grid grid-cols-5 gap-2">
-          {Array.from({ length: PERQ_MAX_EMPLOYERS + 1 }, (_, n) => (
+          {Array.from({ length: maxEmployersForPlan(info?.plan === "advanced" ? "advanced" : "basic") + 1 }, (_, n) => (
             <button
               key={n}
               type="button"
-              onClick={() => pickEmployerCount(n)}
+              onClick={() => void pickEmployerCount(n)}
               className="cursor-pointer rounded-2xl border border-[#e6e9f2] bg-white py-4 text-[18px] font-bold text-[#3d4763] transition-colors hover:border-[#35a07a]/50 hover:bg-[#e9f5f0] hover:text-[#2a8163]"
             >
               {n}
@@ -1302,15 +1598,66 @@ export default function InterviewClient({ token }: { token: string }) {
         </div>
       </>
     );
+  } else if (phase.name === "memoryWait") {
+    const remaining = memoryTiming?.remainingSeconds ?? 0;
+    const minutes = Math.floor(remaining / 60);
+    const seconds = String(remaining % 60).padStart(2, "0");
+    const timedOut = memoryTiming?.status === "timeout";
+    body = (
+      <div className="flex flex-col items-center gap-4 py-8 text-center">
+        <Languages size={34} className={timedOut ? "text-[#d64545]" : "text-[#35a07a]"} aria-hidden="true" />
+        <h1 className="text-[19px] font-bold text-[#161b2e]">
+          {timedOut ? "Memory recall timed out" : "Delayed memory check"}
+        </h1>
+        {timedOut ? (
+          <>
+            <p className="max-w-[46ch] text-[13.5px] leading-[1.8] text-[#5d6b85]">
+              More than 15 minutes have passed since the instruction. Restart the complete memory test so recall can be measured within 10–15 minutes.
+            </p>
+            <button type="button" onClick={restartMemoryTest} className={BTN_PRIMARY}>
+              Restart memory test
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="max-w-[46ch] text-[13.5px] leading-[1.8] text-[#5d6b85]">
+              Please wait for the recall question. This required step cannot be skipped.
+            </p>
+            <p className="font-mono text-[28px] font-bold text-[#2a8163]" aria-live="polite">
+              {minutes}:{seconds}
+            </p>
+          </>
+        )}
+        {error && <p className="text-[13px] text-[#b03a3a]">{error}</p>}
+      </div>
+    );
+  } else if (phase.name === "supplement") {
+    const supplementData = (flowState.supplement.data || {}) as SupplementFormData;
+    body = (
+      <>
+        <LangSelector lang={lang} onChange={changeLang} label={t("langLabel")} />
+        <TemplateSupplementForm
+          value={{ maidNo: info?.maidNo || "", ...supplementData }}
+          onChange={updateSupplement}
+          onComplete={() => void completeSupplement()}
+          employerCount={employerCount || 0}
+          includePetType={questions.some((q) => q.category === "pet-care")}
+          lang={lang}
+          busy={busy}
+        />
+        {error && <p className="mt-4 text-[13px] text-[#b03a3a]">{error}</p>}
+      </>
+    );
   } else if (phase.name === "photos") {
     // 面試後作品照片：2–3 張煮菜照 + 1–2 張工作照（可跳過）
     const groups: { title: string; slots: PhotoSlot[] }[] = [
+      { title: t("applicantPhoto"), slots: ["applicant-1"] },
       { title: t("dishPhotos"), slots: ["dish-1", "dish-2", "dish-3"] },
       { title: t("workPhotos"), slots: ["work-1", "work-2"] },
     ];
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+        <LangSelector lang={lang} onChange={changeLang} label={t("langLabel")} />
         <h1 className="text-[19px] font-bold text-[#161b2e]">{t("photosTitle")}</h1>
         <p className="mt-3 text-[13.5px] leading-[1.8] text-[#5d6b85]">{t("photosDesc")}</p>
         {groups.map((g) => (
@@ -1338,6 +1685,7 @@ export default function InterviewClient({ token }: { token: string }) {
                           [slot]: { ...s[slot], label: e.target.value },
                         }))
                       }
+                      onBlur={() => void persistPhotoMetadata(photoState).catch((e) => setError(e instanceof Error ? e.message : "照片說明保存失敗"))}
                       className="w-full rounded-lg border border-[#e6e9f2] px-2 py-1.5 text-[11.5px] text-[#3d4763] outline-none focus:border-[#35a07a]/50"
                     />
                   </div>
@@ -1393,7 +1741,7 @@ export default function InterviewClient({ token }: { token: string }) {
   } else {
     body = (
       <>
-        <LangSelector lang={lang} onChange={setLang} label={t("langLabel")} />
+        <LangSelector lang={lang} onChange={changeLang} label={t("langLabel")} />
         {/* 大畫面預覽（豎屏手機錄製為主：3:4 全寬大圖，鏡頭全程開著） */}
         <div className="relative mb-4 overflow-hidden rounded-2xl border border-[#e6e9f2] bg-black">
           <video ref={liveVideoRef} playsInline muted className="aspect-[3/4] max-h-[46vh] w-full object-cover" />

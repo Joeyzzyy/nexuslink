@@ -244,3 +244,203 @@ html {
   .btn-primary { transition: none; }
   .btn-primary:hover { transform: none; }
 }
+
+
+/* ============ Advanced CV v2 結果、照片與 A4 打印 ============ */
+.interview-cv-result > .ant-card {
+  margin-bottom: 12px;
+}
+.interview-cv-result > .ant-card:last-child {
+  margin-bottom: 0;
+}
+.interview-cv-v2 {
+  color: #161b2e;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.interview-cv-meta {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #d9e2f2;
+}
+.interview-cv-section {
+  margin-top: 16px;
+}
+.interview-cv-section > h5 {
+  margin: 0 0 8px !important;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #d9e2f2;
+}
+.interview-cv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 20px;
+}
+@media (min-width: 720px) {
+  .interview-cv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.interview-cv-field {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.interview-cv-field > strong {
+  color: #3d4763;
+}
+.interview-cv-unknown {
+  color: #8b95ad;
+  font-style: italic;
+}
+.interview-cv-subblock,
+.interview-cv-risk,
+.interview-cv-status-row {
+  margin-top: 8px;
+}
+.interview-cv-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+.interview-cv-status-row > span:last-child {
+  flex: 1 1 240px;
+  overflow-wrap: anywhere;
+}
+.interview-cv-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.interview-cv-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.interview-cv-table th,
+.interview-cv-table td {
+  padding: 6px 8px;
+  border: 1px solid #d9e2f2;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.interview-cv-table th {
+  background: #edf2fc;
+  color: #3d4763;
+  font-weight: 600;
+}
+.interview-cv-employer {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid #d9e2f2;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.65);
+}
+.interview-cv-preline {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.interview-assessment-metadata {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-left: 2px solid #d6c66a;
+  color: #5d6b85;
+  background: rgba(255, 255, 255, 0.45);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.interview-assessment-metadata > div > span {
+  font-weight: 600;
+}
+.interview-photo-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8b95ad;
+  font-size: 12px;
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  body {
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .cv-print-active,
+  .cv-print-active * {
+    visibility: visible !important;
+  }
+  .cv-print-active {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+  .cv-print-active .interview-cv-actions,
+  .cv-print-active button {
+    display: none !important;
+  }
+  .cv-print-active > .ant-card,
+  .cv-print-active .ant-card {
+    margin: 0 0 10px !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+  .cv-print-active .ant-card-head {
+    padding: 0 !important;
+    border-bottom: 1px solid #999 !important;
+    background: #fff !important;
+  }
+  .cv-print-active .ant-card-body {
+    padding: 8px 0 !important;
+  }
+  .cv-print-active .interview-cv-v2 {
+    color: #000 !important;
+    font-size: 10pt;
+  }
+  .cv-print-active .interview-cv-section {
+    margin-top: 10px;
+  }
+  .cv-print-active .interview-cv-section > h5 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .cv-print-active .interview-cv-employer,
+  .cv-print-active tr,
+  .cv-print-active figure,
+  .cv-print-active .interview-assessment-metadata {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .cv-print-active .interview-cv-table-wrap {
+    overflow: visible !important;
+  }
+  .cv-print-active .interview-cv-table th,
+  .cv-print-active .interview-cv-table td {
+    border-color: #999 !important;
+    padding: 4px 5px;
+  }
+  .cv-print-active .interview-cv-table th {
+    background: #eee !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .cv-print-active .interview-cv-unknown {
+    color: #555 !important;
+  }
+  .cv-print-active .interview-photo-gallery img {
+    max-height: 42mm !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

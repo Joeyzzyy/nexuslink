@@ -1,11 +1,14 @@
 import { getSupabase } from "@/lib/booking/db";
 import { INTERVIEW_BUCKET } from "@/app/api/admin/interviews/route";
 import {
+  buildRuntimeFlowForInterview,
   getInterviewByToken,
+  getQuestionsForInterview,
   MAX_PHOTO_SIZE,
   PHOTO_ACCEPT,
   VIDEO_ACCEPT,
 } from "@/lib/interview/store";
+import { getMemoryRuntimeItems, restoreFlowState } from "@/lib/interview/flow";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +19,7 @@ const MAX_SESSION_AUDIO_SIZE = 48 * 1024 * 1024;
 /** 逐題模式單題視頻上限 30 兆字節（90 秒 @500kbps ≈ 5.6 兆字節，留足餘量） */
 const MAX_QUESTION_VIDEO_SIZE = 30 * 1024 * 1024;
 
-const QUESTION_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
+const RUNTIME_KEY_RE = /^[A-Za-z0-9-]{1,96}$/;
 
 /**
  * POST /api/interview/[token]/upload-url
@@ -36,13 +39,14 @@ export async function POST(
   if (!supabase) return Response.json({ error: "服務暫時不可用" }, { status: 503 });
   const interview = await getInterviewByToken(token);
   if (!interview) return Response.json({ error: "連結不存在" }, { status: 404 });
-  if (interview.status === "completed") {
-    return Response.json({ error: "面試已完成" }, { status: 409 });
+  if (interview.status === "completed" || interview.status === "processing") {
+    return Response.json({ error: "面試已提交" }, { status: 409 });
   }
 
   let body: {
     kind?: string;
     questionId?: string;
+    runtimeKey?: string;
     attempt?: number;
     photoKey?: string;
     size?: number;
@@ -53,7 +57,7 @@ export async function POST(
   } catch {
     return Response.json({ error: "請求格式錯誤" }, { status: 400 });
   }
-  if (!body.kind || !body.size || !body.contentType) {
+  if (!body.kind || typeof body.size !== "number" || !Number.isFinite(body.size) || body.size <= 0 || !body.contentType) {
     return Response.json({ error: "缺少參數" }, { status: 400 });
   }
   // contentType 可能帶 codecs 後綴（如 video/webm;codecs=vp9,opus），前綴匹配
@@ -80,10 +84,22 @@ export async function POST(
     if (interview.mode !== "per-question") {
       return Response.json({ error: "此面試模式不支持逐題上傳" }, { status: 400 });
     }
-    if (isPhoto || !body.questionId || !QUESTION_ID_RE.test(body.questionId)) {
+    if (isPhoto || !body.questionId || !body.runtimeKey || !RUNTIME_KEY_RE.test(body.runtimeKey)) {
       return Response.json({ error: "缺少參數" }, { status: 400 });
     }
-    const attempt = Math.min(Math.max(Math.floor(body.attempt || 1), 1), 4);
+    const questions = await getQuestionsForInterview(interview);
+    const state = restoreFlowState(interview.flow_state);
+    const regularItems = buildRuntimeFlowForInterview(interview, questions, state.employerCount);
+    const recall = getMemoryRuntimeItems(questions).recall;
+    const item = regularItems.find((candidate) => candidate.runtimeKey === body.runtimeKey) ||
+      (recall?.runtimeKey === body.runtimeKey ? recall : null);
+    if (!item || item.qid !== body.questionId || item.kind === "choice") {
+      return Response.json({ error: "題目不屬於此面試或目前雇主數量" }, { status: 400 });
+    }
+    const attempt = body.attempt === undefined ? item.attempt : body.attempt;
+    if (attempt !== item.attempt || !Number.isInteger(attempt)) {
+      return Response.json({ error: "無效作答次數" }, { status: 400 });
+    }
     if (isAudio && body.size > MAX_SESSION_AUDIO_SIZE) {
       return Response.json({ error: "音頻超過 48 兆字節 上限" }, { status: 400 });
     }
@@ -91,13 +107,13 @@ export async function POST(
       return Response.json({ error: "視頻超過 30 兆字節 上限" }, { status: 400 });
     }
     const ext = isAudio ? "wav" : baseType === "video/mp4" ? "mp4" : "webm";
-    path = `videos/${interview.id}/q/${body.questionId}-a${attempt}.${ext}`;
+    path = `videos/${interview.id}/q/${body.runtimeKey}-a${item.attempt}.${ext}`;
   } else if (body.kind === "photo") {
     // 作品照片：僅允許 per-question 面試；僅收 jpeg/png
     if (interview.mode !== "per-question") {
       return Response.json({ error: "此面試模式不支持照片上傳" }, { status: 400 });
     }
-    if (!isPhoto || !body.photoKey || !/^(dish|work)-[1-3]$/.test(body.photoKey)) {
+    if (!isPhoto || !body.photoKey || !/^(dish|work|applicant)-[1-3]$/.test(body.photoKey)) {
       return Response.json({ error: "缺少參數" }, { status: 400 });
     }
     if (body.size > MAX_PHOTO_SIZE) {

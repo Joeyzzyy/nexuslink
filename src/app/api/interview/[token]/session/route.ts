@@ -1,11 +1,22 @@
 import { after } from "next/server";
 import { getSupabase } from "@/lib/booking/db";
 import { INTERVIEW_BUCKET } from "@/app/api/admin/interviews/route";
-import { generateCv, generateCvV2, generateReport, segmentAnswers, transcribeAudio, transcribeVideo } from "@/lib/interview/ai";
+import { generateCv, generateReport, segmentAnswers, transcribeAudio, transcribeVideo } from "@/lib/interview/ai";
+import { generateCvV2, type TemplateSupplement } from "@/lib/interview/cv-v2";
 import { generateAssessments } from "@/lib/interview/scoring";
 import { toUserMessage } from "@/lib/interview/ai-errors";
-import { getInterviewByToken, getQuestionsForInterview } from "@/lib/interview/store";
+import {
+  getInterviewByToken,
+  getQuestionsForInterview,
+  getRuntimeLoopDefinitions,
+} from "@/lib/interview/store";
 import { buildSegments } from "@/lib/interview/wav-segment";
+import {
+  getMemoryRuntimeItems,
+  getRequiredFlowItems,
+  missingRequiredRuntimeKeys,
+  restoreFlowState,
+} from "@/lib/interview/flow";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300; // 後台任務：整場音頻轉寫（可能 10+ 分鐘）+ 切分 + 報告
@@ -52,6 +63,9 @@ export async function POST(
   if (perQuestion && interview.mode !== "per-question") {
     return Response.json({ error: "此面試模式不支持逐題提交" }, { status: 400 });
   }
+  if (!perQuestion && interview.mode === "per-question") {
+    return Response.json({ error: "逐題面試必須完成所有必答題後提交" }, { status: 400 });
+  }
 
   const { videoPath, audioPath } = body;
   if (!perQuestion && !videoPath) {
@@ -78,7 +92,54 @@ export async function POST(
     .filter((e) => typeof e.questionId === "string" && typeof e.at === "number")
     .map((e) => ({ questionId: e.questionId as string, at: Math.max(0, Math.round(e.at as number)) }));
 
-  const questions = perQuestion ? [] : await getQuestionsForInterview(interview);
+  const allQuestions = await getQuestionsForInterview(interview);
+  const questions = perQuestion ? [] : allQuestions;
+
+  // 最終提交必須由服務端重算完整題單，不能靠客戶端略過必答題或延遲記憶。
+  if (perQuestion) {
+    const state = restoreFlowState(interview.flow_state);
+    const plan = interview.plan === "advanced" ? "advanced" : "basic";
+    const loops = getRuntimeLoopDefinitions(allQuestions);
+    if (loops.length > 0 && state.employerCount === null) {
+      return Response.json({ error: "請先確認前僱主／合約數量" }, { status: 409 });
+    }
+    const required = getRequiredFlowItems({
+      questions: allQuestions,
+      plan,
+      employerCount: state.employerCount,
+      loopDefinitions: loops,
+    });
+    const { data: answerRows, error: progressError } = await supabase
+      .from("interview_answers")
+      .select("question_id, runtime_key")
+      .eq("interview_id", interview.id);
+    if (progressError) {
+      console.error("[interview] 最終作答檢查失敗:", progressError);
+      return Response.json({ error: "作答檢查失敗，請重試" }, { status: 500 });
+    }
+    const answered = new Set(
+      (answerRows || []).map((row) => (row.runtime_key as string) || (row.question_id as string)).filter(Boolean)
+    );
+    const missing = missingRequiredRuntimeKeys(required, answered);
+    const memory = getMemoryRuntimeItems(allQuestions);
+    if (memory.instruction && memory.recall && state.memory.status !== "completed" &&
+        !missing.includes(memory.recall.runtimeKey)) {
+      missing.push(memory.recall.runtimeKey);
+    }
+    if (missing.length > 0) {
+      return Response.json(
+        { error: `尚有 ${missing.length} 道必答題或延遲記憶未完成`, missingRuntimeKeys: missing.slice(0, 20) },
+        { status: 409 }
+      );
+    }
+    if (memory.instruction && memory.recall && state.memory.timedOut) {
+      return Response.json({ error: "延遲記憶已超過 15 分鐘時間窗，請重新完成記憶測試" }, { status: 409 });
+    }
+    if (plan === "advanced" && state.supplement.status !== "completed") {
+      return Response.json({ error: "請先完成 CV 模板補充資料" }, { status: 409 });
+    }
+  }
+
   const photosPayload = photos.length > 0 ? photos : null;
   // 整場模式校驗後 videoPath 必存在；after() 閉包內 TS 無法收窄，先落本地常量
   const sessionVideoPath = videoPath ?? "";
@@ -105,14 +166,17 @@ export async function POST(
   after(async () => {
     const supa = getSupabase();
     if (!supa) return;
+    const generationErrors: { stage: string; message: string }[] = [];
+    const errorText = (reason: unknown) => reason instanceof Error ? reason.message.slice(0, 500) : String(reason).slice(0, 500);
     const finishFailed = async (reason: unknown) => {
       console.error("[interview] 後台解析整體失敗（以 fallback 標記完成）:", reason);
+      generationErrors.push({ stage: "finalization", message: errorText(reason) });
       await supa
         .from("interviews")
         .update({
           status: "completed",
           report: {
-            score: 0,
+            score: null,
             summary: "整體報告生成失敗，請聯絡管理員重新生成或參考逐題結果。",
             strengths: [],
             concerns: [],
@@ -121,6 +185,7 @@ export async function POST(
             generatedBy: "none",
           },
           completed_at: new Date().toISOString(),
+          generation_errors: generationErrors,
         })
         .eq("id", interviewId);
     };
@@ -149,13 +214,29 @@ export async function POST(
           assessments = await generateAssessments(interviewId);
         } catch (e) {
           console.error("[interview] 評分生成失敗（面試照常完成）:", e);
+          generationErrors.push({ stage: "assessments", message: errorText(e) });
         }
-        const assessSummary = (assessments as { title?: string; total?: number; max?: number; tierLabel?: string; section?: string; label?: string }[])
-          .map((a) =>
-            a.section === "disc"
-              ? `性格分析：${a.label}`
-              : `${a.title}：${a.total}/${a.max} 分（${a.tierLabel}）`
-          )
+        for (const entry of assessments as { tier?: string; title?: string }[]) {
+          if (entry.tier === "failed") {
+            generationErrors.push({ stage: "assessments", message: `${entry.title || "章節"}評分失敗` });
+          }
+        }
+        const assessSummary = (assessments as {
+          title?: string;
+          total?: number;
+          max?: number;
+          tierLabel?: string;
+          section?: string;
+          label?: string;
+          modules?: { key: string; total: number; max: number }[];
+        }[])
+          .map((a) => {
+            if (a.section === "disc") return `性格分析：${a.label}`;
+            if (a.section === "aptitude") {
+              return `${a.title}：${(a.modules || []).map((m) => `${m.key} ${m.total}/${m.max}`).join("；")}`;
+            }
+            return `${a.title}：${a.total}/${a.max} 分（${a.tierLabel}）`;
+          })
           .join("；");
 
         let report;
@@ -164,8 +245,9 @@ export async function POST(
           if (assessSummary) report.summary = `${report.summary}\n\n【評分總覽】${assessSummary}`;
         } catch (e) {
           console.error("[interview] 報告生成失敗（以 fallback 標記完成）:", e);
+          generationErrors.push({ stage: "report", message: errorText(e) });
           report = {
-            score: 0,
+            score: null,
             summary: "整體報告生成失敗，請聯絡管理員重新生成或參考逐題結果。",
             strengths: [],
             concerns: [],
@@ -174,13 +256,24 @@ export async function POST(
             generatedBy: "none" as const,
           };
         }
+        // 未配置文本 AI 時 generateReport 直接降級（唔拋錯），都要記錄供重新生成
+        if (report.generatedBy === "none" && !generationErrors.some((e) => e.stage === "report")) {
+          generationErrors.push({ stage: "report", message: "文本 AI 未配置，未生成報告" });
+        }
 
         let cv: unknown = null;
         if (interview.plan === "advanced") {
           try {
-            cv = await generateCvV2(interview.worker_name, qaList);
+            const state = restoreFlowState(interview.flow_state);
+            cv = await generateCvV2(interview.worker_name, qaList, {
+              supplement: (state.supplement.data || {}) as TemplateSupplement,
+              maidNo: interview.maid_no || `INT-${interview.id.slice(0, 8).toUpperCase()}`,
+              interviewDate: interview.created_at.slice(0, 10),
+              photos: photosPayload || interview.photos || [],
+            });
           } catch (e) {
             console.error("[interview] CV 生成失敗（面試照常完成）:", e);
+            generationErrors.push({ stage: "cv", message: errorText(e) });
           }
         }
 
@@ -192,6 +285,7 @@ export async function POST(
             cv,
             photos: photosPayload || interview.photos || [],
             assessments,
+            generation_errors: generationErrors,
             completed_at: new Date().toISOString(),
           })
           .eq("id", interviewId);
@@ -313,6 +407,7 @@ export async function POST(
             return {
               interview_id: interviewId,
               question_id: q.id,
+              runtime_key: q.id,
               question_text: q.question,
               attempt: 1,
               video_path: sessionVideoPath,
@@ -340,7 +435,7 @@ export async function POST(
         console.error("[interview] 報告生成失敗（以 fallback 標記完成）:", e);
         if (!warning) warning = toUserMessage(e);
         report = {
-          score: 0,
+          score: null,
           summary: `整體報告生成失敗，請聯絡管理員重新生成或參考逐題結果。\n\n${warning}`,
           strengths: [],
           concerns: [],
