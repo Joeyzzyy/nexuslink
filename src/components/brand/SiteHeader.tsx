@@ -15,9 +15,9 @@ import { useLanguage } from "@/lib/i18n";
 /** 導航項（href 固定，標籤隨語言切換） */
 const NAV_HREFS = [
   { href: "/#services", key: "services" },
-  { href: "/#process", key: "process" },
+  { href: "/#rules", key: "rules" },
   { href: "/#interview", key: "interview" },
-  { href: "/#about", key: "about" },
+  { href: "/#faq", key: "faq" },
 ] as const;
 
 /** 站點頂部導航（簡約版）：固定白色細邊；登入後顯示郵箱，點擊展開下拉菜單（賬號中心 / 登出） */

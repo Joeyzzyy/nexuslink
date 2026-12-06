@@ -8,10 +8,10 @@ import type { LocaleKey } from "./locales";
 const yue = {
   header: {
     nav: {
-      services: "服務項目",
-      process: "服務流程",
-      interview: "人工智能面試",
-      about: "關於我們",
+      services: "服務及收費",
+      rules: "合作規則",
+      interview: "AI 視像面試",
+      faq: "常見問題",
     },
     login: "登入 / 註冊",
     bookNow: "進入工作台",
@@ -28,98 +28,161 @@ const yue = {
     language: "語言",
   },
   hero: {
-    badge: "傭易做",
-    title1: "前線交給你，",
-    title2: "後勤交給我。",
-    subtitle: "全方位支援僱傭中心，助您業務輕鬆起航——網上提交預約，專人確認跟進，訂單狀態全程透明。",
+    badge: "專為香港持牌僱傭中心而設・恕不接受個人僱主",
+    title1: "前線簽單交給你，",
+    title2: "外傭後勤交給我。",
+    subtitle: "專為香港持牌僱傭中心打造的一站式外傭後勤支援與 AI 視像面試平台。從機場接送、陪同驗身、短期住宿到上門培訓，網上 30 秒預約、專人實時跟進，助貴機構零壓力擴展業務。",
     ctaBook: "進入工作台",
-    ctaServices: "了解服務項目",
-    trust: ["套票制透明收費", "訂單全程可跟進", "電郵 + 短訊雙通道登入", "專人確認安排"],
+    ctaServices: "瀏覽服務及收費",
+    trust: ["預付套票制・有效期 1 年", "訂單全程實時追蹤", "電郵／短訊雙通道極速登入", "專人對接・WhatsApp 即時匯報"],
     imgAlt: "兩個人透過流線與節點彼此連結的品牌插畫",
   },
   services: {
-    eyebrow: "服務項目",
-    title: "工人服務・一站辦妥",
-    subtitle: "由工人抵埗第一刻開始，接機、驗身、入屋跟進，每項服務都有專人對接，僱主全程掌握進度。",
+    eyebrow: "透明實價・按次扣減",
+    title: "一站式外傭後勤支援服務",
+    subtitle: "由外傭抵港一刻至入屋跟進，專人全程對接，進度實時向貴公司（及指定僱主）匯報。",
     perTime: "/ 次",
-    bookNow: "進入工作台",
+    bookNow: "立即預約此服務",
     items: {
       pickup: {
-        label: "工人接機",
-        description: "專人於香港國際機場接工人，安全送達指定地點。接機時段只設上午 11:00 及下午 3:00 兩個選擇。",
-        includes: ["航班動態實時跟蹤", "接機並送達指定地址", "即時向僱主報平安", "接機時段 11:00 / 15:00 二選一"],
+        label: "機場專人接送",
+        description: "專員於指定時段（上午 11:00／下午 3:00）在香港國際機場接載外傭，安全送達指定僱傭中心或僱主地址。",
+        includes: [
+          "實時追蹤航班動態，專員於指定時段接機",
+          "安全送達指定僱傭中心或僱主地址",
+          "接到外傭及送達後即時向貴公司報平安",
+        ],
+        tags: ["時段：11:00 / 15:00", "3 日前預約"],
       },
       combo: {
-        label: "驗身及接機",
-        description: "接機同陪同驗身一併安排，工人到埗後流程無縫銜接；驗身報告會經即時通訊發送。",
-        includes: ["實時跟進航班動態", "接機並陪同驗身", "送達指定地址", "驗身報告經即時通訊發送"],
+        label: "接機連陪同驗身",
+        badge: "最受中介歡迎",
+        description: "指定時段機場接載並陪同前往合作體檢中心，完成後協助代叫車輛送往指定地址，體檢報告經 WhatsApp 直發貴公司。",
+        includes: [
+          "指定時段機場接載並陪同前往合作體檢中心",
+          "體檢完成後即時通知貴公司，並協助代叫車輛送往指定地址（車費自付）",
+          "體檢報告電子檔經 WhatsApp 直發貴公司跟進",
+        ],
+        tags: ["WhatsApp 發報告", "時段：11:00 / 15:00", "3 日前預約"],
       },
       settlement: {
-        label: "上門辦理離職安排（接走姐姐）",
-        description: "專人上門辦理工人離職手續並接走姐姐，車費另計。",
-        includes: ["專人上門辦理手續", "協助處理離職檔案", "接走姐姐並安全送達", "車費另計"],
+        label: "上門辦理離職交接",
+        description: "專員準時上門協助辦理完約／離職交接，安全護送外傭離開並前往指定地點；陪同車費憑單實報實銷。",
+        includes: [
+          "專員準時上門協助辦理完約／離職交接",
+          "安全護送外傭離開並前往指定地點",
+          "陪同車費憑單實報實銷，透明清晰",
+        ],
+        tags: ["車費實報實銷", "3 日前預約"],
       },
       "nurse-training": {
         label: "印尼護士上門培訓",
-        description: "印尼籍護士上門為工人提供專業培訓，每小時港幣 500 元或以上，視乎培訓內容而定。",
-        includes: ["印尼籍護士上門", "按需求定制培訓內容", "每小時港幣 500 元或以上"],
+        description: "由具備香港註冊護士資格的印尼籍護士親自上門，以母語一對一指導照顧長者、嬰幼兒或特殊護理。",
+        includes: [
+          "由具備香港註冊護士資格的印尼籍護士親自上門",
+          "母語一對一指導照顧長者、嬰幼兒或特殊護理",
+          "消除語言隔膜，大幅提升僱主滿意度",
+        ],
+        tags: ["香港註冊護士", "3 日前預約"],
       },
       "onjob-training": {
         label: "在職培訓",
-        description: "到戶實操培訓，涵蓋煮飯、清潔等日常家務；以 4 小時為起計單位。",
-        includes: ["到戶實操指導", "煮飯 / 清潔等家務技能", "4 小時起計"],
+        description: "由經驗導師以該外傭熟悉的母語或語言授課，教授中式烹飪、家居清潔及電器使用，4 小時起計。",
+        includes: [
+          "由經驗導師以該外傭熟悉的母語或語言授課",
+          "教授中式烹飪技巧、家居清潔流程及電器使用",
+          "協助新手外傭快速適應香港家庭生活",
+        ],
+        tags: ["4 小時起計", "母語授課"],
+      },
+      boarding: {
+        label: "外傭短期宿舍",
+        description: "安全整潔的獨立床位及完善生活設施，專人管理日常秩序及門禁安全，適合剛抵港等待入屋或離職過渡期間入住。",
+        includes: [
+          "環境整潔衛生，獨立床位及完善生活設施",
+          "專人管理日常秩序及門禁安全",
+          "適合剛抵港等待入屋或離職過渡期間入住",
+        ],
+        tags: ["靈活按晚計", "3 日前預約"],
       },
     },
     units: {
       perHourFrom: "/ 小時起",
       perHourMin4: "/ 小時（4 小時起計）",
       hr: "/ 小時",
+      perNight: "/ 晚",
     },
   },
   process: {
     eyebrow: "服務流程",
-    title: "每一步，都有專人跟進",
-    subtitle: "由網上提交到確認安排，進度清晰，預約更放心。",
+    title: "四步極速落單・全程透明追蹤",
+    subtitle: "由驗證開戶到專人執行，進度清晰，預約更放心。",
     stepLabel: (n: number) => `第 ${n} 步`,
     steps: [
       {
-        title: "註冊 / 登入",
-        desc: "電郵或手機短訊驗證碼登入，首次登入即自動開戶，兩種方式可互相綁定。",
+        title: "驗證碼註冊及核實",
+        desc: "輸入公司電郵或手提電話號碼接收驗證碼開戶，上傳《職業介紹所牌照》快速審批。",
       },
       {
-        title: "購買套票",
-        desc: "按需購買套票，收費透明，餘額隨時在賬戶內查看。",
+        title: "購買預付套票",
+        desc: "按需購買服務套票（有效期 1 年），餘額及單據隨時於工作台查閱。",
       },
       {
-        title: "提交預約",
-        desc: "選擇服務、填寫工人資料並上傳檔案，30 秒完成提交。",
+        title: "30 秒提交預約",
+        desc: "提前 3 日選擇服務、接機時段，填寫外傭資料並上傳護照、機票等文件。",
       },
       {
-        title: "專人確認跟進",
-        desc: "我們確認後以電郵通知你，訂單狀態在賬戶內實時更新。",
+        title: "專人執行與匯報",
+        desc: "專員實時報平安，體檢報告經 WhatsApp 直接發送，訂單狀態全程可追蹤。",
+      },
+    ],
+  },
+  rules: {
+    eyebrow: "合作規則",
+    title: "合作與預約核心規則速覽",
+    subtitle: "清晰透明的營運標準，保障每一間合作僱傭中心的權益。",
+    items: [
+      {
+        label: "規則一・純 B2B 定位",
+        title: "100% 持牌僱傭中心專用",
+        desc: "僅限持有有效香港《職業介紹所牌照》之機構註冊使用，恕不接受個人僱主預約。我們專注擔任您的後勤拍檔，絕不與同行搶客。",
+      },
+      {
+        label: "規則二・套票制度",
+        title: "預付套票有效期 1 年",
+        desc: "採用「先充值、後按次扣減」模式，所有套票有效期為購買日起計 1 年（12 個月），餘額隨時可查，逾期未用餘額將自動作廢。",
+      },
+      {
+        label: "規則三・預約與扣票規則",
+        title: "3 日前預約／3 小時延誤通知",
+        desc: "需提前 3 日落單；航班延誤須於原定時間前 3 小時通知取消。若無故缺席或遲到超過 15 分鐘，將扣除全額套票不設退票。",
       },
     ],
   },
   interview: {
-    eyebrow: "人工智能影片面試",
-    title: "面試評估・交畀人工智能先做一次",
-    subtitle: "為合作機構而設嘅後台評估工具：建立面試、發送專屬連結畀工人，人工智能自動完成轉寫同評估，機構可以喺後台查看逐題結果同整體報告。",
+    eyebrow: "僅限合作僱傭中心開放",
+    title: "智能視像面試・CV 核實與全方位測評系統",
+    subtitle: "外傭無需下載任何 App，點擊專屬網頁連結即可透過手機錄影作答。系統結合「雲端留證核實」、「AI 自動生成履歷」及「AQ／EQ 性格認知測試」，助僱傭中心減低法律風險、提升配對成功率。",
     imgAlt: "手機影片面試嘅品牌插畫",
     features: [
       {
-        title: "影片作答",
-        desc: "工人透過專屬連結逐題錄影作答，毋須下載任何應用程式。",
+        title: "雲端留底・減低法律責任",
+        desc: "影片上載加密雲端保存，證明經僱傭中心核實 CV 真實性，大幅減低日後糾紛與法律責任。",
       },
       {
-        title: "人工智能語音轉寫",
-        desc: "自動將作答內容轉寫為文字，支援廣東話口音。",
+        title: "AI 自動製作基本 CV",
+        desc: "語音自動轉寫並一鍵生成結構化基本履歷，徹底減省顧問逐字人手輸入與翻譯時間。",
       },
       {
-        title: "逐題評估及整體報告",
-        desc: "人工智能按考察要點逐題判斷，並輸出整體評估報告供參考。",
+        title: "進階 CV：AQ／EQ／性格認知",
+        desc: "全方位測試外傭逆境商數（AQ）、情緒商數（EQ）、性格及認知能力，增加僱主配對考慮點。",
+      },
+      {
+        title: "AI 智能分析・輸出詳細報告",
+        desc: "客觀分析外傭表達、態度與護理能力，自動輸出詳細評估報告供顧問及僱主參考。",
       },
     ],
-    note: "目前只喺管理後台開放畀合作機構，暫未對個人用戶開放。",
+    note: "目前僅於管理後台開放予合作僱傭中心，暫不對個人用戶開放。",
   },
   about: {
     eyebrow: "關於我們",
@@ -162,13 +225,242 @@ const yue = {
     login: "登入 / 註冊賬戶",
     imgAlt: "環環相扣的品牌插畫",
   },
+  faq: {
+    eyebrow: "完整營運細則指南",
+    title: "常見問題（FAQ）",
+    subtitle: "涵蓋機構開戶、套票制度、預約退票規則及 AI 視像面試操作詳情。",
+    cats: {
+      account: "一、賬戶與 B2B 定位",
+      package: "二、套票與收費",
+      booking: "三、預約與退票規則",
+      services: "四、服務與 AI 面試",
+    },
+    whatsappPrompt: "尚有其他關於機構開戶審批或套票計劃之查詢？",
+    whatsappCta: "直接透過 WhatsApp 聯絡專人解答",
+    items: [
+      {
+        cat: "account",
+        q: "「傭易做」的服務對象為何？個人僱主是否可以直接註冊或預約？",
+        a: [
+          "本平台為純企業對企業（B2B）外籍家庭傭工後勤支援平台，僅限持有有效香港《職業介紹所牌照》的僱傭中心及經核實的合作商業機構註冊使用，恕不接受任何個人僱主或非商業個人用戶申請。",
+          "我們專注擔任僱傭中心的後勤合作夥伴，絕不直接招攬個人僱主；如閣下為個人僱主，請直接聯絡所屬僱傭中心代為安排。",
+        ],
+      },
+      {
+        cat: "account",
+        q: "開通機構賬戶需要什麼手續？審批需時多久？",
+        a: [
+          "註冊流程簡便快捷：只需於網站輸入公司電郵或手提電話號碼接收驗證碼，即可建立基本賬戶。",
+          "為保障平台的純 B2B 性質，系統或專員會要求貴公司提供有效的《職業介紹所牌照》（Employment Agency Licence）及商業登記證作資格核實，一般於 1 個工作天內完成審批。",
+        ],
+      },
+      {
+        cat: "account",
+        q: "一間僱傭中心可以開設多少個職員分賬戶？",
+        a: [
+          "每個持牌機構賬戶均支援電郵及手機短訊雙通道登入，方便貴公司指定負責後勤或對接的職員登入工作台提交訂單及實時追蹤進度。",
+          "如需為多位前線顧問開設獨立管理權限，歡迎聯絡客服專員進行配置。",
+        ],
+      },
+      {
+        cat: "account",
+        q: "將外傭護照、合約及僱主地址上傳至平台，資料是否安全？會否與其他機構共享？",
+        a: [
+          "資料絕對安全且嚴格隔離。本平台嚴格遵守香港《個人資料（私隱）條例》（第 486 章），所有數據傳輸均經加密處理，且各合作機構的後台數據完全獨立隔離，其他僱傭中心絕無可能查閱貴公司的任何資料。",
+          "所有上傳文件僅用於執行預約服務，絕不會轉售或作其他商業用途。",
+        ],
+      },
+      {
+        cat: "package",
+        q: "平台的「預付套票制」如何運作？",
+        a: [
+          "我們採用透明的「預付套票制」。貴公司只需預先於工作台購買套票充值餘額，每次提交服務預約時，系統便會按網站列明的標準價格自動扣減。",
+          "此模式可省卻逐單轉賬對賬的繁瑣行政時間，所有餘額及消費明細均可於賬戶內實時查閱。",
+        ],
+      },
+      {
+        cat: "package",
+        q: "套票有否使用期限？逾期未使用如何處理？",
+        a: [
+          "所有已購買的套票有效期為購買日起計 1 年（12 個月）。請貴公司按業務需求靈活規劃購買額度。",
+          "逾期未使用的餘額將會自動失效，且已購買的套票一經充值，恕不設現金退款或轉讓予其他機構。",
+        ],
+      },
+      {
+        cat: "package",
+        q: "所有服務均為明碼實價嗎？有否額外或隱藏收費？",
+        a: [
+          "網站列出的基本服務收費均為透明實價。惟以下兩項情況會產生額外實報實銷費用：",
+          "1. 上門辦理離職交接（Settlement）：服務費 HK$1,000／次並不包括交通費，專員陪同外傭前往指定地點所產生的的士或公共交通費用，將憑單實報實銷。",
+          "2. 偏遠地區附加費：如送達或上門服務地點涉及禁區、離島或無公共交通直達之偏遠位置，或需另行報價。",
+        ],
+      },
+      {
+        cat: "package",
+        q: "平台支援哪些付款方式購買套票？有否提供正式收據？",
+        a: [
+          "貴公司可透過工作台支援的電子支付方式或銀行轉賬（FPS 轉數快）購買套票。",
+          "每筆充值及服務扣數紀錄均會於系統內自動生成電子單據，方便貴公司會計入賬。",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "需要提前多少天進行服務預約？是否接受緊急訂單？",
+        a: [
+          "為確保外勤專員及車輛調度妥當，所有服務必須於服務日期前至少 3 天透過工作台提交預約及上傳所需文件（如護照、機票、體檢通知書等）。",
+          "如遇突發緊急需求（少於 3 天），請先透過 WhatsApp 聯絡客服查詢當日檔期，我們將視乎人手盡力協調。",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "機場接送服務有指定時間嗎？若航班於其他時段抵港應如何處理？",
+        a: [
+          "為保持高效調度，機場接送服務每日設上午 11:00 及下午 3:00 兩個指定集合接機時段。",
+          "如外傭航班於其他時間抵港，建議安排其於機場入境大堂稍作等候至最接近的指定時段；接機專員會實時追蹤航班動態，並與貴公司保持緊密聯絡。",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "如遇上惡劣天氣或航班延誤／取消，如何辦理取消或退票？",
+        a: [
+          "如因惡劣天氣、航班延誤或取消導致外傭未能按原定時間抵港接受服務，貴公司必須於原定服務時間前至少 3 小時通知我們作出取消或更改，該次套票額度方可獲得保留或退回。",
+          "若少於 3 小時前通知或未有通知，系統將扣除該次服務之全額套票費用，未能作出退票，敬請留意。",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "如非天氣或航班原因（例如外傭臨時更改行程或遲到），改期及扣費機制為何？",
+        a: [
+          "如屬一般行程變動，貴公司須於服務日期前至少 3 天通知我們更改或取消，方可免費改期或退回套票額度。",
+          "若少於 3 天前通知取消，或因外傭無故缺席（No-show）、遲到超過 15 分鐘，以及因證件不全導致無法入境或體檢，本平台將扣除該次服務之全額套票費用，不設退票。",
+        ],
+      },
+      {
+        cat: "services",
+        q: "「接機連陪同驗身」一條龍服務包含哪些內容？如何獲取體檢報告？",
+        a: [
+          "專員會於指定時段在機場接載外傭，隨即陪同前往合作體檢中心進行標準外傭身體檢查；體檢完成後，專員會即時通知貴公司，並協助代叫車輛（Call 車）將外傭安全送往指定地址（車費由貴公司或僱主承擔）。",
+          "整個過程專員均會實時匯報進度，而體檢報告電子檔將直接透過 WhatsApp 發送予貴公司跟進。",
+        ],
+      },
+      {
+        cat: "services",
+        q: "「外傭短期宿舍（Boarding House）」的收費及住宿環境如何？",
+        a: [
+          "宿舍按晚收費（HK$100／晚），適合剛抵港等待入屋，或辦理離職交接（Settlement）後需要短期過渡住宿的外傭。",
+          "宿舍提供安全、整潔、衛生的獨立床位及基本生活設施，並有專人管理日常秩序，為僱傭中心免除安排短期宿位的煩惱。",
+        ],
+      },
+      {
+        cat: "services",
+        q: "「在職培訓」與「印尼護士上門培訓」有何分別？",
+        a: [
+          "在職培訓（HK$100／小時，4 小時起計）：針對日常家務實操，由經驗豐富的導師以該外傭熟悉的母語或語言授課，教授中式烹飪技巧、家居清潔流程及電器使用等，協助新手外傭快速適應香港家庭生活。",
+          "印尼護士上門培訓（HK$500／小時起）：由具備香港註冊護士資格的印尼籍護士親自上門，以母語一對一指導外傭照顧長者、嬰幼兒或特殊護理技巧（如量度血壓、扶抱轉移、餵食等），確保溝通零障礙、護理更專業。",
+        ],
+      },
+      {
+        cat: "services",
+        q: "「AI 視像面試系統」如何協助僱傭中心減低法律責任及提升配對效率？",
+        a: [
+          "本系統無需外傭下載任何應用程式（App），只需透過手機瀏覽器點擊專屬連結即可逐題錄影作答，並為僱傭中心帶來四大核心優勢：",
+          "1. 雲端錄影留證・減低法律責任：所有面試影片均會上載至加密雲端保存，確保履歷資料經由僱傭中心核實，為機構留存客觀視像紀錄，大幅減低日後因履歷不符引致的法律與消費糾紛風險。",
+          "2. AI 自動生成基本 CV・減省人手輸入：系統自動進行語音轉寫（支援廣東話口音識別）並整理成結構化基本履歷（CV），大幅省卻顧問逐字輸入及翻譯的行政時間。",
+          "3. 進階 CV 深度測評・全面分析 AQ 與 EQ：進階版 CV 內置專業評估測試，深入剖析外傭的 AQ（逆境商數）、EQ（情緒商數）、性格特質及認知能力，為僱主提供更立體、更全面的配對考慮點。",
+          "4. AI 智能分析・輸出詳細評估報告：系統按考察要點逐題客觀分析應徵者表現，自動生成詳細評估報告，助顧問團隊在數分鐘內精準篩選合適人選。",
+        ],
+      },
+    ],
+  },
+  legal: {
+    updated: "最後更新日期：2026 年 12 月",
+    privacy: {
+      title: "私隱政策",
+      intro: "「傭易做」（由 NexusLink Limited 營運）承諾嚴格遵守香港特別行政區法例第 486 章《個人資料（私隱）條例》。",
+      sections: [
+        {
+          heading: "1. 收集資料類型與目的",
+          paras: [
+            "我們僅向持牌機構用戶收集執行後勤預約及 AI 視像面試所需之機構聯絡資料、外傭證件／航班／體檢報告及上門服務地址，絕不用於無關之市場推廣。",
+          ],
+        },
+        {
+          heading: "2. B2B 商業保密與資料隔離承諾",
+          paras: [
+            "我們絕不會將機構用戶上傳的外傭或僱主資料出售、出租或披露予任何同行競爭對手。各合作機構的後台數據均作獨立加密隔離處理。",
+          ],
+        },
+        {
+          heading: "3. 雲端留證與資料保存期限",
+          paras: [
+            "應合作機構的合規留證需要，「AI 視像面試系統」之面試影片、轉寫文字及進階 CV 評估報告將安全儲存於加密雲端伺服器，保存期限為 12 至 24 個月（或直至合作機構主動於後台刪除為止），以便機構隨時調閱作核實紀錄；一般後勤預約證件副本將於服務完成後 90 日內自動銷毀。",
+          ],
+        },
+      ],
+    },
+    terms: {
+      title: "服務條款",
+      intro: "",
+      sections: [
+        {
+          heading: "1. 用戶資格",
+          paras: ["本平台僅限香港持牌僱傭中心及合作機構使用，恕不接受個人僱主註冊。"],
+        },
+        {
+          heading: "2. 套票與預約規則",
+          paras: [
+            "套票有效期為購買日起計 1 年，一經充值恕不退款或轉讓。",
+            "服務須於服務日期前至少 3 天提交預約。",
+            "接機時段為上午 11:00 及下午 3:00。因天氣或航班延誤須於原定時間前至少 3 小時通知取消；若無故缺席（No-show）、遲到超過 15 分鐘或少於規定時間通知，系統將扣除全額套票不設退票。",
+          ],
+        },
+        {
+          heading: "3. 交通費、代叫車輛及惡劣天氣",
+          paras: [
+            "「上門辦理離職交接（Settlement）」陪同車費憑單實報實銷；「接機連陪同驗身」完成體檢後，專員將協助代叫車輛（Call 車）送往指定地址，車費由機構或僱主自行承擔。",
+            "若服務前 2 小時天文台懸掛八號或以上風球或黑色暴雨警告，戶外服務將自動暫停並免費改期。",
+          ],
+        },
+      ],
+    },
+    disclaimer: {
+      title: "免責聲明",
+      intro: "",
+      sections: [
+        {
+          heading: "1. 外傭個人行為免責",
+          paras: [
+            "本平台專員將盡最大努力安全護送外傭及協助辦理交接手續，惟對於外傭個人行為（包括但不限於中途擅自離隊、拒絕履約、隱瞞病歷或與僱主發生之勞資糾紛），本平台概不承擔任何法律或經濟賠償責任。",
+          ],
+        },
+        {
+          heading: "2. 醫療體檢免責",
+          paras: ["本平台僅提供陪同體檢及代轉發報告服務，體檢報告之醫學準確性由註冊化驗所或診所負責。"],
+        },
+        {
+          heading: "3. AI 面試與 CV 測評免責",
+          paras: [
+            "「AI 視像面試系統」提供之雲端影片存檔、AI 基本 CV 生成及進階測評（AQ、EQ、性格及認知分析）報告均基於演算法推算，僅供機構用戶作留證及初步篩選參考，機構用戶須自行核實應徵者資歷並對最終聘用決定負全責。",
+          ],
+        },
+      ],
+    },
+  },
   footer: {
-    tagline: "連結僱主與工人，一站式服務安排——陪同驗身、工人接機、人工智能影片面試。",
+    tagline: "香港持牌僱傭中心一站式外傭後勤支援及 AI 視像面試管理平台。純 B2B 機構專用，恕不接受個人僱主。",
+    operator: "NexusLink Limited 營運",
     quickLinks: "快速連結",
     booking: "服務預約",
     account: "帳戶中心",
-    interview: "人工智能影片面試",
-    contact: "聯絡",
+    interview: "AI 視像面試系統",
+    rules: "運作流程與核心規則",
+    faq: "常見問題（FAQ）",
+    servicesTitle: "後勤支援項目",
+    contact: "聯絡我們",
+    emailLabel: "機構查詢電郵",
+    whatsappLabel: "WhatsApp 專線",
+    hours: "客服服務時間：星期一至日 09:00 - 20:00",
+    legal: { privacy: "私隱政策", terms: "服務條款", disclaimer: "免責聲明" },
     rights: "版權所有。",
   },
   /** 登入後工作台（預約 / 面試 / 交流區）+ 資料補全 + 富文本編輯器文案 */
@@ -764,10 +1056,10 @@ export type Messages = typeof yue;
 const cmn: Messages = {
   header: {
     nav: {
-      services: "服务项目",
-      process: "服务流程",
-      interview: "AI 面试",
-      about: "关于我们",
+      services: "服务及收费",
+      rules: "合作规则",
+      interview: "AI 视频面试",
+      faq: "常见问题",
     },
     login: "登录 / 注册",
     bookNow: "进入工作台",
@@ -784,98 +1076,161 @@ const cmn: Messages = {
     language: "语言",
   },
   hero: {
-    badge: "傭易做",
-    title1: "前线交给你，",
-    title2: "后勤交给我。",
-    subtitle: "全方位支援雇佣中心，助您业务轻松起航——网上提交预约，专人确认跟进，订单状态全程透明。",
+    badge: "专为香港持牌雇佣中心而设・恕不接受个人雇主",
+    title1: "前线签单交给你，",
+    title2: "外佣后勤交给我。",
+    subtitle: "专为香港持牌雇佣中心打造的一站式外佣后勤支援与 AI 视频面试平台。从机场接送、陪同验身、短期住宿到上门培训，网上 30 秒预约、专人实时跟进，助贵机构零压力扩展业务。",
     ctaBook: "进入工作台",
-    ctaServices: "了解服务项目",
-    trust: ["套票制透明收费", "订单全程可跟进", "邮箱 + 短信双通道登录", "专人确认安排"],
+    ctaServices: "浏览服务及收费",
+    trust: ["预付套票制・有效期 1 年", "订单全程实时追踪", "邮箱／短信双通道极速登录", "专人对接・WhatsApp 即时汇报"],
     imgAlt: "两个人通过流线与节点彼此连结的品牌插画",
   },
   services: {
-    eyebrow: "服务项目",
-    title: "工人服务・一站办妥",
-    subtitle: "从工人抵达第一刻开始，接机、验身、入户跟进，每项服务都有专人对接，雇主全程掌握进度。",
+    eyebrow: "透明实价・按次扣减",
+    title: "一站式外佣后勤支援服务",
+    subtitle: "由外佣抵港一刻至入户跟进，专人全程对接，进度实时向贵公司（及指定雇主）汇报。",
     perTime: "/ 次",
-    bookNow: "进入工作台",
+    bookNow: "立即预约此服务",
     items: {
       pickup: {
-        label: "工人接机",
-        description: "专人在香港国际机场接工人，安全送达指定地点。接机时段只设上午 11:00 及下午 3:00 两个选择。",
-        includes: ["航班动态实时跟踪", "接机并送达指定地址", "即时向雇主报平安", "接机时段 11:00 / 15:00 二选一"],
+        label: "机场专人接送",
+        description: "专员于指定时段（上午 11:00／下午 3:00）在香港国际机场接载外佣，安全送达指定雇佣中心或雇主地址。",
+        includes: [
+          "实时追踪航班动态，专员于指定时段接机",
+          "安全送达指定雇佣中心或雇主地址",
+          "接到外佣及送达后即时向贵公司报平安",
+        ],
+        tags: ["时段：11:00 / 15:00", "3 日前预约"],
       },
       combo: {
-        label: "验身 + 接机",
-        description: "接机与陪同验身一并安排，工人到埠后流程无缝衔接；验身报告经 WhatsApp 发送。",
-        includes: ["航班动态实时跟踪", "接机并陪同验身", "送达指定地址", "验身报告经 WhatsApp 发送"],
+        label: "接机连陪同验身",
+        badge: "最受中介欢迎",
+        description: "指定时段机场接载并陪同前往合作体检中心，完成后协助代叫车辆送往指定地址，体检报告经 WhatsApp 直发贵公司。",
+        includes: [
+          "指定时段机场接载并陪同前往合作体检中心",
+          "体检完成后即时通知贵公司，并协助代叫车辆送往指定地址（车费自付）",
+          "体检报告电子档经 WhatsApp 直发贵公司跟进",
+        ],
+        tags: ["WhatsApp 发报告", "时段：11:00 / 15:00", "3 日前预约"],
       },
       settlement: {
-        label: "上门 Settlement（接走姐姐）",
-        description: "专人上门办理工人 settlement 手续并接走姐姐，车费另计。",
-        includes: ["专人上门办理手续", "协助 settlement 文件处理", "接走姐姐并安全送达", "车费另计"],
+        label: "上门办理离职交接",
+        description: "专员准时上门协助办理完约／离职交接，安全护送外佣离开并前往指定地点；陪同车费凭单实报实销。",
+        includes: [
+          "专员准时上门协助办理完约／离职交接",
+          "安全护送外佣离开并前往指定地点",
+          "陪同车费凭单实报实销，透明清晰",
+        ],
+        tags: ["车费实报实销", "3 日前预约"],
       },
       "nurse-training": {
         label: "印尼护士上门培训",
-        description: "印尼籍护士上门为工人提供专业培训，每小时 $500 或以上，视乎培训内容而定。",
-        includes: ["印尼籍护士上门", "按需求定制培训内容", "每小时 $500 或以上"],
+        description: "由具备香港注册护士资格的印尼籍护士亲自上门，以母语一对一指导照顾长者、婴幼儿或特殊护理。",
+        includes: [
+          "由具备香港注册护士资格的印尼籍护士亲自上门",
+          "母语一对一指导照顾长者、婴幼儿或特殊护理",
+          "消除语言隔膜，大幅提升雇主满意度",
+        ],
+        tags: ["香港注册护士", "3 日前预约"],
       },
       "onjob-training": {
-        label: "在職培訓",
-        description: "到户实操培训，涵盖煮饭、清洁等日常家务；以 4 小时为起计单位。",
-        includes: ["到户实操指导", "煮饭 / 清洁等家务技能", "4 小时起计"],
+        label: "在职培训",
+        description: "由经验导师以该外佣熟悉的母语或语言授课，教授中式烹饪、家居清洁及电器使用，4 小时起计。",
+        includes: [
+          "由经验导师以该外佣熟悉的母语或语言授课",
+          "教授中式烹饪技巧、家居清洁流程及电器使用",
+          "协助新手外佣快速适应香港家庭生活",
+        ],
+        tags: ["4 小时起计", "母语授课"],
+      },
+      boarding: {
+        label: "外佣短期宿舍",
+        description: "安全整洁的独立床位及完善生活设施，专人管理日常秩序及门禁安全，适合刚抵港等待入户或离职过渡期间入住。",
+        includes: [
+          "环境整洁卫生，独立床位及完善生活设施",
+          "专人管理日常秩序及门禁安全",
+          "适合刚抵港等待入户或离职过渡期间入住",
+        ],
+        tags: ["灵活按晚计", "3 日前预约"],
       },
     },
     units: {
       perHourFrom: "/ 小时起",
       perHourMin4: "/ 小时（4 小时起计）",
       hr: "/ 小时",
+      perNight: "/ 晚",
     },
   },
   process: {
     eyebrow: "服务流程",
-    title: "四步・完成预约",
-    subtitle: "流程简单直接，一环扣一环，每一步都有迹可循。",
+    title: "四步极速落单・全程透明追踪",
+    subtitle: "由验证开户到专人执行，进度清晰，预约更放心。",
     stepLabel: (n: number) => `第 ${n} 步`,
     steps: [
       {
-        title: "注册 / 登录",
-        desc: "邮箱或手机短信验证码登录，首次登录即自动开户，两种方式可互相绑定。",
+        title: "验证码注册及核实",
+        desc: "输入公司邮箱或手提电话号码接收验证码开户，上传《职业介绍所牌照》快速审批。",
       },
       {
-        title: "购买套票",
-        desc: "按需购买套票，收费透明，余额随时在账户内查看。",
+        title: "购买预付套票",
+        desc: "按需购买服务套票（有效期 1 年），余额及单据随时于工作台查阅。",
       },
       {
-        title: "提交预约",
-        desc: "选择服务、填写工人资料并上传文件，30 秒完成提交。",
+        title: "30 秒提交预约",
+        desc: "提前 3 日选择服务、接机时段，填写外佣资料并上传护照、机票等文件。",
       },
       {
-        title: "专人确认跟进",
-        desc: "我们确认后以邮件通知您，订单状态在账户内实时更新。",
+        title: "专人执行与汇报",
+        desc: "专员实时报平安，体检报告经 WhatsApp 直接发送，订单状态全程可追踪。",
+      },
+    ],
+  },
+  rules: {
+    eyebrow: "合作规则",
+    title: "合作与预约核心规则速览",
+    subtitle: "清晰透明的营运标准，保障每一间合作雇佣中心的权益。",
+    items: [
+      {
+        label: "规则一・纯 B2B 定位",
+        title: "100% 持牌雇佣中心专用",
+        desc: "仅限持有有效香港《职业介绍所牌照》之机构注册使用，恕不接受个人雇主预约。我们专注担任您的后勤拍档，绝不与同行抢客。",
+      },
+      {
+        label: "规则二・套票制度",
+        title: "预付套票有效期 1 年",
+        desc: "采用「先充值、后按次扣减」模式，所有套票有效期为购买日起计 1 年（12 个月），余额随时可查，逾期未用余额将自动作废。",
+      },
+      {
+        label: "规则三・预约与扣票规则",
+        title: "3 日前预约／3 小时延误通知",
+        desc: "需提前 3 日落单；航班延误须于原定时间前 3 小时通知取消。若无故缺席或迟到超过 15 分钟，将扣除全额套票不设退票。",
       },
     ],
   },
   interview: {
-    eyebrow: "AI 视频面试",
-    title: "面试评估・交给 AI 先过一遍",
-    subtitle: "为合作机构而设的后台评估工具：创建面试、发送专属链接给工人，AI 自动完成转写与评估，机构在后台查看逐题结果与整体报告。",
+    eyebrow: "仅限合作雇佣中心开放",
+    title: "智能视频面试・CV 核实与全方位测评系统",
+    subtitle: "外佣无需下载任何 App，点击专属网页链接即可透过手机录影作答。系统结合「云端留证核实」、「AI 自动生成履历」及「AQ／EQ 性格认知测试」，助雇佣中心减低法律风险、提升配对成功率。",
     imgAlt: "手机视频面试的品牌插画",
     features: [
       {
-        title: "视频作答",
-        desc: "工人通过专属链接逐题录制作答，无需下载任何应用。",
+        title: "云端留底・减低法律责任",
+        desc: "影片上传加密云端保存，证明经雇佣中心核实 CV 真实性，大幅减低日后纠纷与法律责任。",
       },
       {
-        title: "AI 语音转写",
-        desc: "自动将作答内容转写为文字，支持广东话口音。",
+        title: "AI 自动制作基本 CV",
+        desc: "语音自动转写并一键生成结构化基本履历，彻底减省顾问逐字人手输入与翻译时间。",
       },
       {
-        title: "逐题评估 + 整体报告",
-        desc: "AI 按考察要点逐题判断，并输出整体评估报告供参考。",
+        title: "进阶 CV：AQ／EQ／性格认知",
+        desc: "全方位测试外佣逆境商数（AQ）、情绪商数（EQ）、性格及认知能力，增加雇主配对考虑点。",
+      },
+      {
+        title: "AI 智能分析・输出详细报告",
+        desc: "客观分析外佣表达、态度与护理能力，自动输出详细评估报告供顾问及雇主参考。",
       },
     ],
-    note: "目前仅于管理后台开放给合作机构，暂不对个人用户开放。",
+    note: "目前仅于管理后台开放予合作雇佣中心，暂不对个人用户开放。",
   },
   about: {
     eyebrow: "关于我们",
@@ -918,13 +1273,242 @@ const cmn: Messages = {
     login: "登录 / 注册账户",
     imgAlt: "环环相扣的品牌插画",
   },
+  faq: {
+    eyebrow: "完整营运细则指南",
+    title: "常见问题（FAQ）",
+    subtitle: "涵盖机构开户、套票制度、预约退票规则及 AI 视频面试操作详情。",
+    cats: {
+      account: "一、账户与 B2B 定位",
+      package: "二、套票与收费",
+      booking: "三、预约与退票规则",
+      services: "四、服务与 AI 面试",
+    },
+    whatsappPrompt: "尚有其他关于机构开户审批或套票计划之查询？",
+    whatsappCta: "直接透过 WhatsApp 联络专人解答",
+    items: [
+      {
+        cat: "account",
+        q: "「傭易做」的服务对象为何？个人雇主是否可以直接注册或预约？",
+        a: [
+          "本平台为纯企业对企业（B2B）外籍家庭佣工后勤支援平台，仅限持有有效香港《职业介绍所牌照》的雇佣中心及经核实的合作商业机构注册使用，恕不接受任何个人雇主或非商业个人用户申请。",
+          "我们专注担任雇佣中心的后勤合作伙伴，绝不直接招揽个人雇主；如阁下为个人雇主，请直接联络所属雇佣中心代为安排。",
+        ],
+      },
+      {
+        cat: "account",
+        q: "开通机构账户需要什么手续？审批需时多久？",
+        a: [
+          "注册流程简便快捷：只需于网站输入公司邮箱或手提电话号码接收验证码，即可建立基本账户。",
+          "为保障平台的纯 B2B 性质，系统或专员会要求贵公司提供有效的《职业介绍所牌照》（Employment Agency Licence）及商业登记证作资格核实，一般于 1 个工作天内完成审批。",
+        ],
+      },
+      {
+        cat: "account",
+        q: "一间雇佣中心可以开设多少个职员分账户？",
+        a: [
+          "每个持牌机构账户均支援邮箱及手机短信双通道登录，方便贵公司指定负责后勤或对接的职员登录工作台提交订单及实时追踪进度。",
+          "如需为多位前线顾问开设独立管理权限，欢迎联络客服专员进行配置。",
+        ],
+      },
+      {
+        cat: "account",
+        q: "将外佣护照、合约及雇主地址上传至平台，资料是否安全？会否与其他机构共享？",
+        a: [
+          "资料绝对安全且严格隔离。本平台严格遵守香港《个人资料（私隐）条例》（第 486 章），所有数据传输均经加密处理，且各合作机构的后台数据完全独立隔离，其他雇佣中心绝无可能查阅贵公司的任何资料。",
+          "所有上传文件仅用于执行预约服务，绝不会转售或作其他商业用途。",
+        ],
+      },
+      {
+        cat: "package",
+        q: "平台的「预付套票制」如何运作？",
+        a: [
+          "我们采用透明的「预付套票制」。贵公司只需预先于工作台购买套票充值余额，每次提交服务预约时，系统便会按网站列明的标准价格自动扣减。",
+          "此模式可省却逐单转账对账的繁琐行政时间，所有余额及消费明细均可于账户内实时查阅。",
+        ],
+      },
+      {
+        cat: "package",
+        q: "套票有否使用期限？逾期未使用如何处理？",
+        a: [
+          "所有已购买的套票有效期为购买日起计 1 年（12 个月）。请贵公司按业务需求灵活规划购买额度。",
+          "逾期未使用的余额将会自动失效，且已购买的套票一经充值，恕不设现金退款或转让予其他机构。",
+        ],
+      },
+      {
+        cat: "package",
+        q: "所有服务均为明码实价吗？有否额外或隐藏收费？",
+        a: [
+          "网站列出的基本服务收费均为透明实价。惟以下两项情况会产生额外实报实销费用：",
+          "1. 上门办理离职交接（Settlement）：服务费 HK$1,000／次并不包括交通费，专员陪同外佣前往指定地点所产生的的士或公共交通费用，将凭单实报实销。",
+          "2. 偏远地区附加费：如送达或上门服务地点涉及禁区、离岛或无公共交通直达之偏远位置，或需另行报价。",
+        ],
+      },
+      {
+        cat: "package",
+        q: "平台支援哪些付款方式购买套票？有否提供正式收据？",
+        a: [
+          "贵公司可透过工作台支援的电子支付方式或银行转账（FPS 转数快）购买套票。",
+          "每笔充值及服务扣数纪录均会于系统内自动生成电子单据，方便贵公司会计入账。",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "需要提前多少天进行服务预约？是否接受紧急订单？",
+        a: [
+          "为确保外勤专员及车辆调度妥当，所有服务必须于服务日期前至少 3 天透过工作台提交预约及上传所需文件（如护照、机票、体检通知书等）。",
+          "如遇突发紧急需求（少于 3 天），请先透过 WhatsApp 联络客服查询当日档期，我们将视乎人手尽力协调。",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "机场接送服务有指定时间吗？若航班于其他时段抵港应如何处理？",
+        a: [
+          "为保持高效调度，机场接送服务每日设上午 11:00 及下午 3:00 两个指定集合接机时段。",
+          "如外佣航班于其他时间抵港，建议安排其于机场入境大堂稍作等候至最接近的指定时段；接机专员会实时追踪航班动态，并与贵公司保持紧密联络。",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "如遇上恶劣天气或航班延误／取消，如何办理取消或退票？",
+        a: [
+          "如因恶劣天气、航班延误或取消导致外佣未能按原定时间抵港接受服务，贵公司必须于原定服务时间前至少 3 小时通知我们作出取消或更改，该次套票额度方可获得保留或退回。",
+          "若少于 3 小时前通知或未有通知，系统将扣除该次服务之全额套票费用，未能作出退票，敬请留意。",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "如非天气或航班原因（例如外佣临时更改行程或迟到），改期及扣费机制为何？",
+        a: [
+          "如属一般行程变动，贵公司须于服务日期前至少 3 天通知我们更改或取消，方可免费改期或退回套票额度。",
+          "若少于 3 天前通知取消，或因外佣无故缺席（No-show）、迟到超过 15 分钟，以及因证件不全导致无法入境或体检，本平台将扣除该次服务之全额套票费用，不设退票。",
+        ],
+      },
+      {
+        cat: "services",
+        q: "「接机连陪同验身」一条龙服务包含哪些内容？如何获取体检报告？",
+        a: [
+          "专员会于指定时段在机场接载外佣，随即陪同前往合作体检中心进行标准外佣身体检查；体检完成后，专员会即时通知贵公司，并协助代叫车辆（Call 车）将外佣安全送往指定地址（车费由贵公司或雇主承担）。",
+          "整个过程专员均会实时汇报进度，而体检报告电子档将直接透过 WhatsApp 发送予贵公司跟进。",
+        ],
+      },
+      {
+        cat: "services",
+        q: "「外佣短期宿舍（Boarding House）」的收费及住宿环境如何？",
+        a: [
+          "宿舍按晚收费（HK$100／晚），适合刚抵港等待入户，或办理离职交接（Settlement）后需要短期过渡住宿的外佣。",
+          "宿舍提供安全、整洁、卫生的独立床位及基本生活设施，并有专人管理日常秩序，为雇佣中心免除安排短期宿位的烦恼。",
+        ],
+      },
+      {
+        cat: "services",
+        q: "「在职培训」与「印尼护士上门培训」有何分别？",
+        a: [
+          "在职培训（HK$100／小时，4 小时起计）：针对日常家务实操，由经验丰富的导师以该外佣熟悉的母语或语言授课，教授中式烹饪技巧、家居清洁流程及电器使用等，协助新手外佣快速适应香港家庭生活。",
+          "印尼护士上门培训（HK$500／小时起）：由具备香港注册护士资格的印尼籍护士亲自上门，以母语一对一指导外佣照顾长者、婴幼儿或特殊护理技巧（如量度血压、扶抱转移、喂食等），确保沟通零障碍、护理更专业。",
+        ],
+      },
+      {
+        cat: "services",
+        q: "「AI 视频面试系统」如何协助雇佣中心减低法律责任及提升配对效率？",
+        a: [
+          "本系统无需外佣下载任何应用程式（App），只需透过手机浏览器点击专属链接即可逐题录影作答，并为雇佣中心带来四大核心优势：",
+          "1. 云端录影留证・减低法律责任：所有面试影片均会上传至加密云端保存，确保履历资料经由雇佣中心核实，为机构留存客观视像纪录，大幅减低日后因履历不符引致的法律与消费纠纷风险。",
+          "2. AI 自动生成基本 CV・减省人手输入：系统自动进行语音转写（支援广东话口音识别）并整理成结构化基本履历（CV），大幅省却顾问逐字输入及翻译的行政时间。",
+          "3. 进阶 CV 深度测评・全面分析 AQ 与 EQ：进阶版 CV 内置专业评估测试，深入剖析外佣的 AQ（逆境商数）、EQ（情绪商数）、性格特质及认知能力，为雇主提供更立体、更全面的配对考虑点。",
+          "4. AI 智能分析・输出详细评估报告：系统按考察要点逐题客观分析应征者表现，自动生成详细评估报告，助顾问团队在数分钟内精准筛选合适人选。",
+        ],
+      },
+    ],
+  },
+  legal: {
+    updated: "最后更新日期：2026 年 12 月",
+    privacy: {
+      title: "私隐政策",
+      intro: "「傭易做」（由 NexusLink Limited 营运）承诺严格遵守香港特别行政区法例第 486 章《个人资料（私隐）条例》。",
+      sections: [
+        {
+          heading: "1. 收集资料类型与目的",
+          paras: [
+            "我们仅向持牌机构用户收集执行后勤预约及 AI 视频面试所需之机构联络资料、外佣证件／航班／体检报告及上门服务地址，绝不用于无关之市场推广。",
+          ],
+        },
+        {
+          heading: "2. B2B 商业保密与资料隔离承诺",
+          paras: [
+            "我们绝不会将机构用户上传的外佣或雇主资料出售、出租或披露予任何同行竞争对手。各合作机构的后台数据均作独立加密隔离处理。",
+          ],
+        },
+        {
+          heading: "3. 云端留证与资料保存期限",
+          paras: [
+            "应合作机构的合规留证需要，「AI 视频面试系统」之面试影片、转写文字及进阶 CV 评估报告将安全储存于加密云端服务器，保存期限为 12 至 24 个月（或直至合作机构主动于后台删除为止），以便机构随时调阅作核实纪录；一般后勤预约证件副本将于服务完成后 90 日内自动销毁。",
+          ],
+        },
+      ],
+    },
+    terms: {
+      title: "服务条款",
+      intro: "",
+      sections: [
+        {
+          heading: "1. 用户资格",
+          paras: ["本平台仅限香港持牌雇佣中心及合作机构使用，恕不接受个人雇主注册。"],
+        },
+        {
+          heading: "2. 套票与预约规则",
+          paras: [
+            "套票有效期为购买日起计 1 年，一经充值恕不退款或转让。",
+            "服务须于服务日期前至少 3 天提交预约。",
+            "接机时段为上午 11:00 及下午 3:00。因天气或航班延误须于原定时间前至少 3 小时通知取消；若无故缺席（No-show）、迟到超过 15 分钟或少于规定时间通知，系统将扣除全额套票不设退票。",
+          ],
+        },
+        {
+          heading: "3. 交通费、代叫车辆及恶劣天气",
+          paras: [
+            "「上门办理离职交接（Settlement）」陪同车费凭单实报实销；「接机连陪同验身」完成体检后，专员将协助代叫车辆（Call 车）送往指定地址，车费由机构或雇主自行承担。",
+            "若服务前 2 小时天文台悬挂八号或以上风球或黑色暴雨警告，户外服务将自动暂停并免费改期。",
+          ],
+        },
+      ],
+    },
+    disclaimer: {
+      title: "免责声明",
+      intro: "",
+      sections: [
+        {
+          heading: "1. 外佣个人行为免责",
+          paras: [
+            "本平台专员将尽最大努力安全护送外佣及协助办理交接手续，惟对于外佣个人行为（包括但不限于中途擅自离队、拒绝履约、隐瞒病历或与雇主发生之劳资纠纷），本平台概不承担任何法律或经济赔偿责任。",
+          ],
+        },
+        {
+          heading: "2. 医疗体检免责",
+          paras: ["本平台仅提供陪同体检及代转发报告服务，体检报告之医学准确性由注册化验所或诊所负责。"],
+        },
+        {
+          heading: "3. AI 面试与 CV 测评免责",
+          paras: [
+            "「AI 视频面试系统」提供之云端影片存档、AI 基本 CV 生成及进阶测评（AQ、EQ、性格及认知分析）报告均基于演算法推算，仅供机构用户作留证及初步筛选参考，机构用户须自行核实应征者资历并对最终聘用决定负全责。",
+          ],
+        },
+      ],
+    },
+  },
   footer: {
-    tagline: "连接雇主与工人，一站式服务安排——陪同验身、工人接机、AI 视频面试。",
+    tagline: "香港持牌雇佣中心一站式外佣后勤支援及 AI 视频面试管理平台。纯 B2B 机构专用，恕不接受个人雇主。",
+    operator: "NexusLink Limited 营运",
     quickLinks: "快速链接",
     booking: "服务预约",
     account: "账号中心",
-    interview: "AI 视频面试",
-    contact: "联系方式",
+    interview: "AI 视频面试系统",
+    rules: "运作流程与核心规则",
+    faq: "常见问题（FAQ）",
+    servicesTitle: "后勤支援项目",
+    contact: "联络我们",
+    emailLabel: "机构查询邮箱",
+    whatsappLabel: "WhatsApp 专线",
+    hours: "客服服务时间：星期一至日 09:00 - 20:00",
+    legal: { privacy: "私隐政策", terms: "服务条款", disclaimer: "免责声明" },
     rights: "版权所有。",
   },
   /** 登录后工作台（预约 / 面试 / 交流区）+ 资料补全 + 富文本编辑器文案 */
@@ -1519,10 +2103,10 @@ const cmn: Messages = {
 const en: Messages = {
   header: {
     nav: {
-      services: "Services",
-      process: "How it works",
+      services: "Services & Pricing",
+      rules: "Partnership Rules",
       interview: "AI Interview",
-      about: "About us",
+      faq: "FAQ",
     },
     login: "Log in / Sign up",
     bookNow: "Go to Workspace",
@@ -1539,121 +2123,169 @@ const en: Messages = {
     language: "Language",
   },
   hero: {
-    badge: "NEXUSLINK SERVICES LIMITED",
-    title1: "You run the front line.",
+    badge: "For licensed Hong Kong employment agencies only · No individual employers",
+    title1: "You close the deals.",
     title2: "We handle the back office.",
     subtitle:
-      "End-to-end support for employment agencies—book online, get personal confirmation and follow-up, and track every order with full transparency.",
+      "A one-stop domestic-helper back-office and AI video interview platform built for licensed Hong Kong employment agencies. From airport pickup and accompanied medical check-ups to short-term boarding and in-home training—book online in 30 seconds with dedicated real-time follow-up, so your agency can scale with zero hassle.",
     ctaBook: "Go to Workspace",
-    ctaServices: "Explore services",
+    ctaServices: "View services & pricing",
     trust: [
-      "Transparent pass-pack pricing",
-      "Track every order end-to-end",
-      "Log in via email or SMS",
-      "Personal confirmation & follow-up",
+      "Prepaid pass packs · valid 1 year",
+      "Real-time order tracking",
+      "Fast login via email or SMS",
+      "Dedicated coordinator · WhatsApp reports",
     ],
     imgAlt: "Brand illustration of two people connected by flowing lines and nodes",
   },
   services: {
-    eyebrow: "Services",
-    title: "Helper services, all in one place",
+    eyebrow: "Transparent pricing · pay per use",
+    title: "One-stop domestic-helper back-office services",
     subtitle:
-      "From the moment your helper arrives—airport pickup, medical check-ups and home settling-in—every service comes with a dedicated coordinator, and employers stay informed throughout.",
+      "From the moment the helper lands in Hong Kong to settling into the employer's home, a dedicated coordinator handles everything and reports progress to your agency (and the designated employer) in real time.",
     perTime: "/ session",
-    bookNow: "Go to Workspace",
+    bookNow: "Book this service",
     items: {
       pickup: {
-        label: "Helper airport pickup",
-        description: "Our staff meet your helper at Hong Kong International Airport and deliver her safely to the designated location. Two pickup slots only: 11:00 AM and 3:00 PM.",
+        label: "Airport pickup service",
+        description: "Our coordinator meets the helper at Hong Kong International Airport during designated slots (11:00 AM / 3:00 PM) and delivers her safely to your agency or the employer's address.",
         includes: [
-          "Real-time flight tracking",
-          "Airport pickup and door-to-door delivery",
-          "Instant safe-arrival notice to the employer",
-          "Pickup slot: 11:00 AM / 3:00 PM",
+          "Real-time flight tracking with pickup at designated slots",
+          "Safe delivery to the designated agency or employer address",
+          "Instant safe-arrival confirmation to your agency",
         ],
+        tags: ["Slots: 11:00 / 15:00", "Book 3 days ahead"],
       },
       combo: {
-        label: "Medical exam + pickup",
-        description: "Airport pickup and the accompanied medical exam arranged together, so the process flows seamlessly after arrival. The medical report is sent via WhatsApp.",
+        label: "Pickup + accompanied medical exam",
+        badge: "Most popular with agencies",
+        description: "Airport pickup at designated slots with escort to our partner medical centre, plus arranged transport to the designated address afterwards; the medical report is sent to your agency via WhatsApp.",
         includes: [
-          "Real-time flight tracking",
-          "Pickup with accompanied medical exam",
-          "Delivery to the designated address",
-          "Medical report sent via WhatsApp",
+          "Airport pickup at designated slots with escort to our partner medical centre",
+          "Instant notification upon completion, with arranged transport (taxi fare at your cost) to the designated address",
+          "Electronic medical report sent to your agency via WhatsApp",
         ],
+        tags: ["Report via WhatsApp", "Slots: 11:00 / 15:00", "Book 3 days ahead"],
       },
       settlement: {
-        label: "Home settlement (pick up helper)",
-        description: "Our staff visit your home to handle the helper's settlement procedures and take her to her next destination. Transport fare is charged separately.",
+        label: "In-home settlement handover",
+        description: "Our coordinator arrives on time to handle contract completion / termination handover and escorts the helper safely to the designated location; escort transport fares are reimbursed at cost.",
         includes: [
-          "Door-to-door settlement handling",
-          "Assistance with settlement paperwork",
-          "Taking the helper to her next destination safely",
-          "Transport fare charged separately",
+          "On-time in-home assistance with contract completion / termination handover",
+          "Safe escort of the helper to the designated location",
+          "Escort transport fares reimbursed against receipts—fully transparent",
         ],
+        tags: ["Transport at cost", "Book 3 days ahead"],
       },
       "nurse-training": {
-        label: "In-home nurse training",
-        description: "An Indonesian nurse provides professional in-home training for your helper, from HK$500 per hour depending on the training content.",
-        includes: ["Indonesian nurse visits your home", "Customised training content", "From HK$500 per hour"],
+        label: "Indonesian nurse in-home training",
+        description: "An Indonesian nurse with Hong Kong registered-nurse qualifications provides one-on-one in-home training in the helper's native language on elderly care, infant care or special care.",
+        includes: [
+          "In-home visits by an Indonesian nurse with HK registered-nurse qualifications",
+          "One-on-one native-language coaching on elderly, infant or special care",
+          "No language barrier—significantly higher employer satisfaction",
+        ],
+        tags: ["HK registered nurse", "Book 3 days ahead"],
       },
       "onjob-training": {
-        label: "在職培訓",
-        description: "Hands-on training at your home covering cooking, cleaning and other household skills; billed in 4-hour blocks.",
-        includes: ["Hands-on guidance at your home", "Cooking / cleaning and other household skills", "Billed in 4-hour blocks"],
+        label: "On-the-job training",
+        description: "Experienced trainers teach in the helper's native or familiar language, covering Chinese cooking, household cleaning and appliance use; 4-hour minimum.",
+        includes: [
+          "Taught in the helper's native or familiar language",
+          "Chinese cooking, household cleaning routines and appliance use",
+          "Helps first-time helpers adapt quickly to Hong Kong households",
+        ],
+        tags: ["4-hr minimum", "Native-language coaching"],
+      },
+      boarding: {
+        label: "Short-term boarding house",
+        description: "Safe, clean individual beds with full living facilities and supervised access control—ideal for helpers awaiting move-in or in transition after settlement.",
+        includes: [
+          "Clean and hygienic individual beds with full living facilities",
+          "Supervised daily order and access security",
+          "Ideal for helpers awaiting move-in or in post-settlement transition",
+        ],
+        tags: ["Flexible per-night", "Book 3 days ahead"],
       },
     },
     units: {
       perHourFrom: "/ hr from",
       perHourMin4: "/ hr (4-hr minimum)",
       hr: "/ hr",
+      perNight: "/ night",
     },
   },
   process: {
     eyebrow: "How it works",
-    title: "Four steps to a completed booking",
-    subtitle: "A simple, straightforward process where every step leaves a clear trail.",
+    title: "Book in four steps · tracked end-to-end",
+    subtitle: "From verified sign-up to on-the-ground execution, every step is clear and traceable.",
     stepLabel: (n: number) => `STEP ${n}`,
     steps: [
       {
-        title: "Sign up / Log in",
-        desc: "Log in with an email or SMS verification code—your account is created automatically on first login, and both methods can be linked.",
+        title: "Verify & register",
+        desc: "Register with a company email or SMS verification code, then upload your Employment Agency Licence for fast approval.",
       },
       {
-        title: "Buy a pass pack",
-        desc: "Purchase passes as needed. Pricing is transparent and your balance is always visible in your account.",
+        title: "Buy prepaid pass packs",
+        desc: "Purchase service passes as needed (valid for 1 year); balance and receipts are always available in the workspace.",
       },
       {
-        title: "Submit a booking",
-        desc: "Choose a service, fill in your helper's details and upload documents—submission takes 30 seconds.",
+        title: "Book in 30 seconds",
+        desc: "At least 3 days in advance, choose the service and pickup slot, fill in helper details and upload passport, flight ticket and other documents.",
       },
       {
-        title: "Confirmation & follow-up",
-        desc: "Once confirmed, we notify you by email and your order status updates in real time in your account.",
+        title: "Execution & reporting",
+        desc: "Our coordinator sends real-time safe-arrival updates, medical reports are delivered via WhatsApp, and order status is tracked throughout.",
+      },
+    ],
+  },
+  rules: {
+    eyebrow: "Partnership rules",
+    title: "Key partnership & booking rules at a glance",
+    subtitle: "Clear, transparent operating standards that protect every partner employment agency.",
+    items: [
+      {
+        label: "Rule 1 · Pure B2B",
+        title: "Exclusively for licensed agencies",
+        desc: "Only organisations holding a valid Hong Kong Employment Agency Licence may register—no individual employers. We act purely as your back-office partner and never compete for your clients.",
+      },
+      {
+        label: "Rule 2 · Pass packs",
+        title: "Prepaid passes valid for 1 year",
+        desc: "Top up first, then deduct per booking. All passes are valid for 1 year (12 months) from purchase. Balance is always visible; unused balance expires automatically.",
+      },
+      {
+        label: "Rule 3 · Booking & forfeits",
+        title: "Book 3 days ahead · 3-hour delay notice",
+        desc: "Bookings must be placed 3 days in advance; flight delays must be reported at least 3 hours before the scheduled time. No-shows or arrivals over 15 minutes late forfeit the full pass with no refund.",
       },
     ],
   },
   interview: {
-    eyebrow: "AI video interview",
-    title: "Let AI screen the interview first",
+    eyebrow: "For partner employment agencies only",
+    title: "AI video interview · CV verification & holistic assessment",
     subtitle:
-      "A back-office assessment tool built for partner agencies: create an interview, send a private link to the helper, and let AI handle transcription and evaluation—then review per-question results and an overall report in the admin console.",
+      "Helpers answer on their phone via a private web link—no app required. Combining cloud-archived verification, AI-generated CVs and AQ/EQ personality & cognition testing, the system helps agencies reduce legal risk and improve matching success.",
     imgAlt: "Brand illustration of a video interview on a phone",
     features: [
       {
-        title: "Video answers",
-        desc: "Helpers record video answers question by question via a private link—no app download required.",
+        title: "Cloud archiving · lower legal risk",
+        desc: "Videos are uploaded to encrypted cloud storage, proving CVs were verified by the agency—greatly reducing future disputes and legal liability.",
       },
       {
-        title: "AI transcription",
-        desc: "Answers are automatically transcribed into text, with support for Cantonese accents.",
+        title: "AI-generated basic CV",
+        desc: "Automatic speech transcription and one-click structured CV generation, eliminating manual typing and translation by consultants.",
       },
       {
-        title: "Per-question review + overall report",
-        desc: "AI assesses each answer against the evaluation criteria and produces an overall report for your reference.",
+        title: "Advanced CV: AQ / EQ / cognition",
+        desc: "Comprehensive testing of adversity quotient (AQ), emotional quotient (EQ), personality and cognitive ability—giving employers more to consider.",
+      },
+      {
+        title: "AI analysis · detailed report",
+        desc: "Objective analysis of expression, attitude and caregiving ability, with a detailed assessment report for consultants and employers.",
       },
     ],
-    note: "Currently available to partner agencies via the admin console only; not yet open to individual users.",
+    note: "Currently available to partner employment agencies via the admin console only; not open to individual users.",
   },
   about: {
     eyebrow: "About us",
@@ -1697,14 +2329,248 @@ const en: Messages = {
     login: "Log in / Sign up",
     imgAlt: "Brand illustration of interlocking rings",
   },
+  faq: {
+    eyebrow: "Complete operating guidelines",
+    title: "Frequently Asked Questions",
+    subtitle: "Covering agency onboarding, the pass-pack system, booking & refund rules and the AI video interview.",
+    cats: {
+      account: "1. Accounts & B2B positioning",
+      package: "2. Pass packs & pricing",
+      booking: "3. Booking & refund rules",
+      services: "4. Services & AI interview",
+    },
+    whatsappPrompt: "Any other questions about agency approval or pass-pack plans?",
+    whatsappCta: "Chat with our team on WhatsApp",
+    items: [
+      {
+        cat: "account",
+        q: "Who does NexusLink serve? Can individual employers register or book directly?",
+        a: [
+          "This is a pure business-to-business (B2B) back-office platform for foreign domestic helpers. Only employment agencies holding a valid Hong Kong Employment Agency Licence and verified partner organisations may register. We do not accept applications from individual employers or non-business users.",
+          "We act solely as the back-office partner of employment agencies and never solicit individual employers directly. If you are an individual employer, please ask your employment agency to make arrangements on your behalf.",
+        ],
+      },
+      {
+        cat: "account",
+        q: "What does it take to open an agency account? How long does approval take?",
+        a: [
+          "Registration is quick and easy: enter your company email or mobile number on the website, receive a verification code and your basic account is created.",
+          "To safeguard the platform's pure B2B nature, our system or staff will ask for a valid Employment Agency Licence and Business Registration Certificate for verification. Approval is usually completed within 1 business day.",
+        ],
+      },
+      {
+        cat: "account",
+        q: "How many staff sub-accounts can one agency open?",
+        a: [
+          "Every licensed agency account supports both email and SMS login, so your designated back-office staff can sign in to submit orders and track progress in real time.",
+          "If you need separate management access for multiple front-line consultants, please contact our customer service team for configuration.",
+        ],
+      },
+      {
+        cat: "account",
+        q: "Is it safe to upload helper passports, contracts and employer addresses? Will data be shared with other agencies?",
+        a: [
+          "Absolutely safe and strictly isolated. We fully comply with Hong Kong's Personal Data (Privacy) Ordinance (Cap. 486). All data transmission is encrypted, and each partner agency's back-office data is completely isolated—no other agency can ever access your information.",
+          "All uploaded documents are used solely for fulfilling booked services and will never be resold or used for any other commercial purpose.",
+        ],
+      },
+      {
+        cat: "package",
+        q: "How does the prepaid pass-pack system work?",
+        a: [
+          "We operate a transparent prepaid pass-pack model. Your agency tops up its balance by purchasing pass packs in the workspace; each booking then deducts the standard listed price automatically.",
+          "This removes the admin burden of per-order transfers and reconciliation—every balance and transaction is visible in your account in real time.",
+        ],
+      },
+      {
+        cat: "package",
+        q: "Do passes expire? What happens to unused balance?",
+        a: [
+          "All purchased passes are valid for 1 year (12 months) from the date of purchase. Please plan your purchase volume according to your business needs.",
+          "Unused balance expires automatically after the validity period, and purchased passes are non-refundable in cash and non-transferable to other agencies.",
+        ],
+      },
+      {
+        cat: "package",
+        q: "Are all services flat-rate? Are there extra or hidden charges?",
+        a: [
+          "All basic service prices listed on the website are transparent and fixed. Only two situations incur additional at-cost charges:",
+          "1. In-home settlement handover: the HK$1,000/session fee excludes transport. Taxi or public transport fares incurred while escorting the helper to the designated location are reimbursed against receipts.",
+          "2. Remote-area surcharge: destinations involving restricted areas, outlying islands or locations without direct public transport may require a separate quotation.",
+        ],
+      },
+      {
+        cat: "package",
+        q: "What payment methods are supported? Are official receipts provided?",
+        a: [
+          "Your agency can purchase pass packs via the electronic payment methods supported in the workspace or by bank transfer (FPS).",
+          "Every top-up and service deduction automatically generates an electronic receipt in the system for your accounting records.",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "How far in advance must I book? Are urgent orders accepted?",
+        a: [
+          "To ensure proper scheduling of field coordinators and vehicles, all services must be booked via the workspace at least 3 days before the service date, with the required documents uploaded (e.g. passport, flight ticket, medical check-up notice).",
+          "For urgent needs within 3 days, please contact customer service via WhatsApp first to check same-day availability—we will do our best to accommodate.",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "Are there fixed time slots for airport pickup? What if the flight arrives at another time?",
+        a: [
+          "For efficient scheduling, airport pickup runs two designated meeting slots daily: 11:00 AM and 3:00 PM.",
+          "If the helper's flight arrives at another time, we suggest she waits at the arrivals hall until the nearest slot. Our coordinator tracks flight status in real time and stays in close contact with your agency.",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "How do I cancel or get a refund in case of severe weather or flight delay/cancellation?",
+        a: [
+          "If severe weather, flight delay or cancellation prevents the helper from arriving as scheduled, your agency must notify us at least 3 hours before the scheduled service time to cancel or reschedule, and the pass will then be retained or refunded.",
+          "If notice is given less than 3 hours in advance or not at all, the full pass fee for that service will be deducted with no refund. Please take note.",
+        ],
+      },
+      {
+        cat: "booking",
+        q: "What about changes not caused by weather or flights (e.g. the helper changes plans or is late)?",
+        a: [
+          "For general itinerary changes, your agency must notify us at least 3 days before the service date to change or cancel free of charge and have the pass refunded.",
+          "Cancellations with less than 3 days' notice, helper no-shows, arrivals over 15 minutes late, or failure to enter Hong Kong / complete the medical exam due to incomplete documents will result in the full pass fee being deducted with no refund.",
+        ],
+      },
+      {
+        cat: "services",
+        q: "What does the pickup + accompanied medical exam package include? How do I get the medical report?",
+        a: [
+          "Our coordinator meets the helper at the airport during the designated slot and escorts her to our partner medical centre for the standard helper check-up. Upon completion, the coordinator notifies your agency immediately and arranges transport (taxi at the agency's or employer's cost) to take the helper safely to the designated address.",
+          "Progress is reported in real time throughout, and the electronic medical report is sent directly to your agency via WhatsApp.",
+        ],
+      },
+      {
+        cat: "services",
+        q: "What are the rates and living conditions of the short-term boarding house?",
+        a: [
+          "The boarding house charges per night (HK$100/night) and suits helpers who have just arrived and are awaiting move-in, or who need short-term transitional accommodation after settlement.",
+          "It offers safe, clean and hygienic individual beds with basic living facilities, supervised by dedicated staff—saving agencies the trouble of arranging short-term accommodation.",
+        ],
+      },
+      {
+        cat: "services",
+        q: "What is the difference between on-the-job training and Indonesian nurse in-home training?",
+        a: [
+          "On-the-job training (HK$100/hr, 4-hour minimum): hands-on household training by experienced trainers in the helper's native or familiar language, covering Chinese cooking, cleaning routines and appliance use—helping first-time helpers adapt quickly to Hong Kong households.",
+          "Indonesian nurse in-home training (from HK$500/hr): an Indonesian nurse with Hong Kong registered-nurse qualifications coaches the helper one-on-one in her native language on elderly, infant or special care skills (e.g. blood-pressure measurement, lifting & transfer, feeding)—zero language barrier and more professional care.",
+        ],
+      },
+      {
+        cat: "services",
+        q: "How does the AI video interview system reduce legal risk and improve matching efficiency?",
+        a: [
+          "Helpers need no app—just tap a private link in a mobile browser and record answers question by question. The system brings agencies four core benefits:",
+          "1. Cloud-archived recording · lower legal risk: all interview videos are uploaded to encrypted cloud storage, proving CVs were verified by the agency and keeping objective video records—greatly reducing legal and consumer-dispute risks from CV mismatches.",
+          "2. AI-generated basic CV · less manual input: automatic speech transcription (including Cantonese-accent recognition) organised into a structured basic CV, saving consultants hours of typing and translation.",
+          "3. Advanced CV assessment · AQ & EQ analysis: the advanced CV includes professional testing of AQ (adversity quotient), EQ (emotional quotient), personality traits and cognitive ability—giving employers a fuller picture for matching decisions.",
+          "4. AI analysis · detailed report: the system objectively assesses each answer against the evaluation criteria and produces a detailed report, helping consultants shortlist the right candidates in minutes.",
+        ],
+      },
+    ],
+  },
+  legal: {
+    updated: "Last updated: December 2026",
+    privacy: {
+      title: "Privacy Policy",
+      intro:
+        "NexusLink (operated by NexusLink Limited) is committed to full compliance with the Personal Data (Privacy) Ordinance (Cap. 486) of the Hong Kong SAR.",
+      sections: [
+        {
+          heading: "1. Types of data collected and purposes",
+          paras: [
+            "We collect from licensed agency users only the data required to fulfil back-office bookings and AI video interviews—agency contact details, helper identity documents / flight details / medical reports and service addresses. Data is never used for unrelated marketing.",
+          ],
+        },
+        {
+          heading: "2. B2B confidentiality and data isolation",
+          paras: [
+            "We never sell, rent or disclose helper or employer data uploaded by agency users to any competitor. Each partner agency's back-office data is independently encrypted and isolated.",
+          ],
+        },
+        {
+          heading: "3. Cloud archiving and retention",
+          paras: [
+            "To meet partner agencies' compliance archiving needs, interview videos, transcripts and advanced CV assessment reports from the AI video interview system are stored securely on encrypted cloud servers for 12–24 months (or until the agency deletes them in the console). Documents uploaded for general back-office bookings are destroyed automatically within 90 days after service completion.",
+          ],
+        },
+      ],
+    },
+    terms: {
+      title: "Terms of Service",
+      intro: "",
+      sections: [
+        {
+          heading: "1. Eligibility",
+          paras: [
+            "This platform is exclusively for licensed Hong Kong employment agencies and partner organisations. Individual employers may not register.",
+          ],
+        },
+        {
+          heading: "2. Pass packs and booking rules",
+          paras: [
+            "Passes are valid for 1 year from the date of purchase and are non-refundable and non-transferable once topped up.",
+            "Services must be booked at least 3 days before the service date.",
+            "Pickup slots are 11:00 AM and 3:00 PM. Cancellations due to weather or flight delays must be made at least 3 hours before the scheduled time. No-shows, arrivals over 15 minutes late or late notice will result in the full pass being deducted with no refund.",
+          ],
+        },
+        {
+          heading: "3. Transport fares, arranged taxis and severe weather",
+          paras: [
+            "Escort transport fares for in-home settlement handover are reimbursed against receipts. For pickup + medical exam bookings, our coordinator will arrange a taxi to the designated address after the check-up at the agency's or employer's cost.",
+            "If Typhoon Signal No. 8 or above or a Black Rainstorm Warning is hoisted within 2 hours before service, outdoor services are suspended automatically and rescheduled free of charge.",
+          ],
+        },
+      ],
+    },
+    disclaimer: {
+      title: "Disclaimer",
+      intro: "",
+      sections: [
+        {
+          heading: "1. Helper's personal conduct",
+          paras: [
+            "Our coordinators use best endeavours to escort helpers safely and assist with handover procedures. We accept no legal or financial liability for a helper's personal conduct, including but not limited to leaving the group without permission, refusing to perform, concealing medical history, or labour disputes with employers.",
+          ],
+        },
+        {
+          heading: "2. Medical examinations",
+          paras: [
+            "We only provide accompanied check-up and report-forwarding services. The medical accuracy of reports is the responsibility of the registered laboratory or clinic.",
+          ],
+        },
+        {
+          heading: "3. AI interview and CV assessments",
+          paras: [
+            "Cloud video archives, AI-generated basic CVs and advanced assessments (AQ, EQ, personality and cognition) provided by the AI video interview system are algorithm-based estimates for archiving and preliminary screening reference only. Agency users must verify candidates' qualifications themselves and bear full responsibility for final hiring decisions.",
+          ],
+        },
+      ],
+    },
+  },
   footer: {
     tagline:
-      "Connecting employers and helpers with one-stop arrangements—accompanied medical exams, helper airport pickup and AI video interviews.",
+      "A one-stop domestic-helper back-office and AI video interview platform for licensed Hong Kong employment agencies. Pure B2B—no individual employers.",
+    operator: "Operated by NexusLink Limited",
     quickLinks: "Quick links",
     booking: "Book a service",
     account: "Account",
     interview: "AI video interview",
-    contact: "Contact",
+    rules: "Process & key rules",
+    faq: "FAQ",
+    servicesTitle: "Back-office services",
+    contact: "Contact us",
+    emailLabel: "Agency enquiries",
+    whatsappLabel: "WhatsApp hotline",
+    hours: "Customer service: Mon–Sun 09:00 - 20:00",
+    legal: { privacy: "Privacy Policy", terms: "Terms of Service", disclaimer: "Disclaimer" },
     rights: "All rights reserved.",
   },
   /** Logged-in workspace (booking / interview / board) + profile onboarding + rich-text editor */

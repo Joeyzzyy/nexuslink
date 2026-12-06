@@ -3,8 +3,8 @@
  *
  * 價格按業務價目表（HKD）：
  *   接機 $300（只設 11:00 / 15:00 兩個接機時段）、驗身+接機 $550、
- *   上門辦理離職安排 $1000（車費另計）、印尼護士上門培訓 $500/小時起、
- *   在職培訓 $100/小時（4 小時起計）。
+ *   上門辦理離職交接 $1000（車費實報實銷）、印尼護士上門培訓 $500/小時起、
+ *   在職培訓 $100/小時（4 小時起計）、外傭短期宿舍 $100/晚。
  */
 
 export interface ServiceField {
@@ -29,7 +29,7 @@ export interface ServiceItem {
   /** 單次價格（HKD；1 張套票 = 1 次/1 單位服務） */
   priceHkd: number;
   /** 計價單位鍵（對應 i18n services.units；缺省顯示「/ 次」） */
-  priceUnit?: "perHourFrom" | "perHourMin4" | "hr";
+  priceUnit?: "perHourFrom" | "perHourMin4" | "hr" | "perNight";
   /** 服務專屬欄位（通用聯絡欄位之外） */
   fields: ServiceField[];
 }
@@ -112,28 +112,40 @@ const TRAINING_FIELDS: ServiceField[] = [
 export const SERVICES: ServiceItem[] = [
   {
     key: "pickup",
-    label: "工人接機",
-    description: "專人於香港國際機場接工人，安全送達指定地點。接機時段只設上午 11:00 及下午 3:00 兩個選擇。",
+    label: "機場專人接送",
+    description: "專員於指定時段（上午 11:00／下午 3:00）在香港國際機場接載外傭，安全送達指定僱傭中心或僱主地址。",
     image: "/assets/工人接机.webp",
-    includes: ["航班動態實時跟蹤", "接機並送達指定地址", "即時向僱主報平安", "接機時段 11:00 / 15:00 二選一"],
+    includes: [
+      "實時追蹤航班動態，專員於指定時段接機",
+      "安全送達指定僱傭中心或僱主地址",
+      "接到外傭及送達後即時向貴公司報平安",
+    ],
     priceHkd: 300,
     fields: PICKUP_FIELDS,
   },
   {
     key: "combo",
-    label: "驗身 + 接機",
-    description: "接機同陪同驗身一併安排，工人到埗後流程無縫銜接；驗身報告會經即時通訊發送。",
+    label: "接機連陪同驗身",
+    description: "指定時段機場接載並陪同前往合作體檢中心，完成後協助代叫車輛送往指定地址，體檢報告經 WhatsApp 直發貴公司。",
     image: "/assets/验身接机.webp",
-    includes: ["實時跟進航班動態", "接機並陪同驗身", "送達指定地址", "驗身報告經即時通訊發送"],
+    includes: [
+      "指定時段機場接載並陪同前往合作體檢中心",
+      "體檢完成後即時通知貴公司，並協助代叫車輛送往指定地址（車費自付）",
+      "體檢報告電子檔經 WhatsApp 直發貴公司跟進",
+    ],
     priceHkd: 550,
     fields: [...PICKUP_FIELDS, ...MEDICAL_FIELDS],
   },
   {
     key: "settlement",
-    label: "上門辦理離職安排（接走姐姐）",
-    description: "專人上門辦理工人離職手續並接走姐姐，車費另計。",
+    label: "上門辦理離職交接",
+    description: "專員準時上門協助辦理完約／離職交接，安全護送外傭離開並前往指定地點；陪同車費憑單實報實銷。",
     image: "/assets/上门接走姐姐.webp",
-    includes: ["專人上門辦理手續", "協助處理離職檔案", "接走姐姐並安全送達", "車費另計"],
+    includes: [
+      "專員準時上門協助辦理完約／離職交接",
+      "安全護送外傭離開並前往指定地點",
+      "陪同車費憑單實報實銷，透明清晰",
+    ],
     priceHkd: 1000,
     fields: [
       {
@@ -154,9 +166,13 @@ export const SERVICES: ServiceItem[] = [
   {
     key: "nurse-training",
     label: "印尼護士上門培訓",
-    description: "印尼籍護士上門為工人提供專業培訓，每小時港幣 500 元或以上，視乎培訓內容而定。",
+    description: "由具備香港註冊護士資格的印尼籍護士親自上門，以母語一對一指導照顧長者、嬰幼兒或特殊護理。",
     image: "/assets/印尼护士上门培训.webp",
-    includes: ["印尼籍護士上門", "按需求定制培訓內容", "每小時港幣 500 元或以上"],
+    includes: [
+      "由具備香港註冊護士資格的印尼籍護士親自上門",
+      "母語一對一指導照顧長者、嬰幼兒或特殊護理",
+      "消除語言隔膜，大幅提升僱主滿意度",
+    ],
     priceHkd: 500,
     priceUnit: "perHourFrom",
     fields: [
@@ -172,9 +188,13 @@ export const SERVICES: ServiceItem[] = [
   {
     key: "onjob-training",
     label: "在職培訓",
-    description: "到戶實操培訓，涵蓋煮飯、清潔等日常家務；以 4 小時為起計單位。",
+    description: "由經驗導師以該外傭熟悉的母語或語言授課，教授中式烹飪、家居清潔及電器使用，4 小時起計。",
     image: "/assets/广东话训练.webp",
-    includes: ["到戶實操指導", "煮飯 / 清潔等家務技能", "4 小時起計"],
+    includes: [
+      "由經驗導師以該外傭熟悉的母語或語言授課",
+      "教授中式烹飪技巧、家居清潔流程及電器使用",
+      "協助新手外傭快速適應香港家庭生活",
+    ],
     priceHkd: 100,
     priceUnit: "hr",
     fields: [
@@ -184,6 +204,34 @@ export const SERVICES: ServiceItem[] = [
         label: "小時數",
         type: "number",
         min: 4,
+      },
+    ],
+  },
+  {
+    key: "boarding",
+    label: "外傭短期宿舍",
+    description: "安全整潔的獨立床位及完善生活設施，專人管理日常秩序及門禁安全，適合剛抵港等待入屋或離職過渡期間入住。",
+    image: "/assets/工人宿舍.webp",
+    includes: [
+      "環境整潔衛生，獨立床位及完善生活設施",
+      "專人管理日常秩序及門禁安全",
+      "適合剛抵港等待入屋或離職過渡期間入住",
+    ],
+    priceHkd: 100,
+    priceUnit: "perNight",
+    fields: [
+      {
+        key: "checkinDate",
+        label: "入住日期",
+        type: "date",
+        required: true,
+      },
+      {
+        key: "nights",
+        label: "住宿晚數",
+        type: "number",
+        required: true,
+        min: 1,
       },
     ],
   },

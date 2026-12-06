@@ -1,11 +1,11 @@
 "use client";
 
-import { Video, FileSearch, ClipboardList, Sparkles } from "lucide-react";
+import { ShieldCheck, FileText, Brain, ChartBar, Sparkles } from "lucide-react";
 import SectionHeader from "@/components/brand/SectionHeader";
 import Reveal from "@/components/brand/Reveal";
 import { useLanguage } from "@/lib/i18n";
 
-const FEATURE_ICONS = [Video, FileSearch, ClipboardList] as const;
+const FEATURE_ICONS = [ShieldCheck, FileText, Brain, ChartBar] as const;
 
 /** AI 視頻面試（簡約版）：白底 + 左文右卡的樸素排版 */
 export default function InterviewSection() {
@@ -33,9 +33,9 @@ export default function InterviewSection() {
           />
         </Reveal>
 
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {t.interview.features.map((f, i) => {
-            const Icon = FEATURE_ICONS[i];
+            const Icon = FEATURE_ICONS[i % FEATURE_ICONS.length];
             return (
               <Reveal key={f.title} delay={i * 0.06}>
                 <div className="card flex h-full flex-col gap-3 p-6">
