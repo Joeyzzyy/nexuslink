@@ -13,9 +13,18 @@ import {
   Volume2,
 } from "lucide-react";
 import Logo from "@/components/brand/Logo";
+import MicLevelBar from "@/components/interview/MicLevelBar";
+import RecTimer from "@/components/interview/RecTimer";
 import TemplateSupplementForm, { type SupplementFormData } from "@/components/interview/TemplateSupplementForm";
 import { brandName } from "@/lib/brand";
 import { blobToWav } from "@/lib/audio/wav";
+import {
+  AnswerQueue,
+  createIdbTaskStore,
+  HttpError,
+  type QueueErrorInfo,
+  type QueueSnapshot,
+} from "@/lib/interview/answer-queue";
 import {
   DEFAULT_LOCALE,
   LOCALES,
@@ -210,7 +219,6 @@ export default function InterviewClient({ token }: { token: string }) {
 
   // 設備檢查
   const [setupState, setSetupState] = useState<SetupState>("asking");
-  const [micLevel, setMicLevel] = useState(0);
   const [micTestState, setMicTestState] = useState<"idle" | "recording" | "playing">("idle");
   const [micTestUrl, setMicTestUrl] = useState("");
 
@@ -230,14 +238,22 @@ export default function InterviewClient({ token }: { token: string }) {
   const [clock, setClock] = useState(() => Date.now());
   const [recording, setRecording] = useState(false);
   const [savingPerq, setSavingPerq] = useState(false);
-  const [recSec, setRecSec] = useState(0);
   const [photoState, setPhotoState] = useState<Record<string, PhotoEntry>>({});
   const perqBusyRef = useRef(false);
-  const perqTimerRef = useRef(0);
   const perqAutoStopRef = useRef(0);
   const supplementSaveRef = useRef(0);
 
+  // 後台作答同步隊列：普通題錄完即刻前進，上傳/提交喺背景完成
+  const queueRef = useRef<AnswerQueue | null>(null);
+  const [queueSnap, setQueueSnap] = useState<QueueSnapshot>({ active: 0, errors: [] });
+  /** 重錄失敗題：記住要跳返嘅位置（當前進度），重錄後自動返回 */
+  const [fixTarget, setFixTarget] = useState<{ runtimeKey: string; returnIndex: number } | null>(null);
+  /** 雇主迴圈題 TTS 預取緩存（runtimeKey:lang → objectURL） */
+  const ttsCacheRef = useRef(new Map<string, string>());
+
   const streamRef = useRef<MediaStream | null>(null);
+  /** streamRef 嘅 state 鏡像（render 唔讀 ref；畀 MicLevelBar 用） */
+  const [streamReady, setStreamReady] = useState<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const recordStartRef = useRef(0);
@@ -246,9 +262,6 @@ export default function InterviewClient({ token }: { token: string }) {
   const setupVideoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const micTestChunksRef = useRef<Blob[]>([]);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const levelRafRef = useRef(0);
-  const micLevelLastRef = useRef(-1);
 
   const t = useCallback<Translate>(
     (key, vars = {}) =>
@@ -334,6 +347,9 @@ export default function InterviewClient({ token }: { token: string }) {
 
   const changeLang = useCallback((nextLang: typeof lang) => {
     setLang(nextLang);
+    // TTS 緩存按語言鍵控，但換語言後舊語言緩存即時作廢，釋放 objectURL
+    for (const url of ttsCacheRef.current.values()) URL.revokeObjectURL(url);
+    ttsCacheRef.current.clear();
     void persistFlow({ lang: nextLang }).catch((e) => {
       setError(e instanceof Error ? e.message : "進度保存失敗");
     });
@@ -380,16 +396,11 @@ export default function InterviewClient({ token }: { token: string }) {
   const stopStream = () => {
     recorderRef.current = null;
     clearTimeout(perqAutoStopRef.current);
-    clearInterval(perqTimerRef.current);
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((tr) => tr.stop());
       streamRef.current = null;
     }
-    if (audioCtxRef.current) {
-      audioCtxRef.current.close().catch(() => {});
-      audioCtxRef.current = null;
-    }
-    cancelAnimationFrame(levelRafRef.current);
+    setStreamReady(null);
   };
 
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -401,6 +412,43 @@ export default function InterviewClient({ token }: { token: string }) {
     };
   }, [load]);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  // 後台作答同步隊列：初始化 + 從 IndexedDB 恢復未完成的作答
+  useEffect(() => {
+    const queue = new AnswerQueue(token, {
+      requestUploadUrl: async (args) => {
+        const res = await fetch(`/api/interview/${token}/upload-url`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(args),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new HttpError(res.status, data.error || "上傳初始化失敗");
+        return { signedUrl: data.signedUrl as string, path: data.path as string };
+      },
+      putBlob: (signedUrl, blob) => uploadWithProgress(signedUrl, blob, () => {}),
+      postAnswer: async (body) => {
+        const res = await fetch(`/api/interview/${token}/answer`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new HttpError(res.status, data.error || "提交失敗");
+        }
+      },
+      toWav: blobToWav,
+      store: createIdbTaskStore() ?? undefined,
+      onChange: setQueueSnap,
+    });
+    queueRef.current = queue;
+    void queue.init();
+    return () => {
+      queue.destroy();
+      queueRef.current = null;
+    };
+  }, [token]);
 
   // ---------- 題目語音播放（TTS 優先，瀏覽器語音合成兜底） ----------
   const speakFallback = useCallback(
@@ -444,6 +492,36 @@ export default function InterviewClient({ token }: { token: string }) {
     [lang, speakFallback]
   );
 
+  /** 雇主迴圈題 TTS 預取：當前題作答時提前取下一兩題語音，換題零等待 */
+  useEffect(() => {
+    if (phase.name !== "perq" || recallActive) return;
+    const upcoming = perqList.slice(perqIndex + 1, perqIndex + 3).filter((it) => it.employerIndex);
+    for (const it of upcoming) {
+      const key = `${it.runtimeKey}:${lang}`;
+      if (ttsCacheRef.current.has(key)) continue;
+      void fetch(`/api/interview/${token}/tts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runtimeKey: it.runtimeKey, lang }),
+      })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const url = URL.createObjectURL(await res.blob());
+          const map = ttsCacheRef.current;
+          map.set(key, url);
+          // 緩存上限：淘汰最舊項
+          if (map.size > 8) {
+            const oldest = map.keys().next().value;
+            if (oldest && oldest !== key) {
+              URL.revokeObjectURL(map.get(oldest)!);
+              map.delete(oldest);
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }, [phase.name, perqIndex, perqList, lang, recallActive, token]);
+
   /** 動態雇主題必須朗讀替換 [k] 後的文本；普通題繼續复用已簽名 TTS。 */
   const playPerqQuestion = useCallback(
     (item: PerqItem | null) => {
@@ -455,28 +533,34 @@ export default function InterviewClient({ token }: { token: string }) {
       }
       const text = item.displayTrans[lang] || item.display;
       window.speechSynthesis?.cancel();
+      const cacheKey = `${item.runtimeKey}:${lang}`;
+      const cached = ttsCacheRef.current.get(cacheKey);
       setPlaying(true);
-      void fetch(`/api/interview/${token}/tts`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ runtimeKey: item.runtimeKey, lang }),
-      }).then(async (res) => {
-        if (!res.ok) throw new Error("TTS unavailable");
-        const url = URL.createObjectURL(await res.blob());
+      const audioPromise: Promise<string> = cached
+        ? Promise.resolve(cached)
+        : fetch(`/api/interview/${token}/tts`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ runtimeKey: item.runtimeKey, lang }),
+          }).then(async (res) => {
+            if (!res.ok) throw new Error("TTS unavailable");
+            const url = URL.createObjectURL(await res.blob());
+            ttsCacheRef.current.set(cacheKey, url);
+            return url;
+          });
+      void audioPromise.then(async (url) => {
         if (!audioRef.current) audioRef.current = new Audio();
         const audio = audioRef.current;
         audio.src = url;
+        // 緩存內嘅 objectURL 由緩存淘汰統一回收，呢度唔好 revoke
         audio.onended = () => {
-          URL.revokeObjectURL(url);
           setPlaying(false);
         };
         audio.onerror = () => {
-          URL.revokeObjectURL(url);
           setPlaying(false);
           speakFallback(text);
         };
         await audio.play().catch(() => {
-          URL.revokeObjectURL(url);
           speakFallback(text);
         });
       }).catch(() => {
@@ -512,37 +596,6 @@ export default function InterviewClient({ token }: { token: string }) {
     }
   };
 
-  /** 咪高峰實時音量條（AnalyserNode RMS；按 5% 檔位降頻寫 state，避免 60fps 重渲染） */
-  const startMicMonitor = (stream: MediaStream) => {
-    try {
-      const ctx = new AudioContext();
-      audioCtxRef.current = ctx;
-      const src = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 512;
-      src.connect(analyser);
-      const buf = new Uint8Array(analyser.frequencyBinCount);
-      const loop = () => {
-        analyser.getByteTimeDomainData(buf);
-        let sum = 0;
-        for (let i = 0; i < buf.length; i++) {
-          const v = (buf[i] - 128) / 128;
-          sum += v * v;
-        }
-        const level = Math.min(1, Math.sqrt(sum / buf.length) * 3);
-        const bucket = Math.round(level * 20) / 20;
-        if (bucket !== micLevelLastRef.current) {
-          micLevelLastRef.current = bucket;
-          setMicLevel(bucket);
-        }
-        levelRafRef.current = requestAnimationFrame(loop);
-      };
-      loop();
-    } catch {
-      // 音量條失敗唔阻流程
-    }
-  };
-
   // 作答階段掛載後，畫中畫 video 元素係新節點，需重新綁定流（setup 階段綁定嘅係舊節點）
   useEffect(() => {
     if (
@@ -553,16 +606,16 @@ export default function InterviewClient({ token }: { token: string }) {
     }
   }, [phase.name]);
 
-  // 上傳堵頁：processing（上傳 + 提交）期間攔截關閉/刷新/返回；提交完成後自動解除
+  // 上傳堵頁：processing（上傳 + 提交）期間、或後台隊列有未同步作答時，攔截關閉/刷新/返回
   useEffect(() => {
-    if (phase.name !== "processing") return;
+    if (phase.name !== "processing" && queueSnap.active === 0) return;
     const handler = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
-  }, [phase.name]);
+  }, [phase.name, queueSnap.active]);
 
   /** 進入設備檢查：必須攞到鏡頭 + 咪高峰，否則唔畀開始 */
   const requestDevices = async () => {
@@ -575,7 +628,7 @@ export default function InterviewClient({ token }: { token: string }) {
       });
       streamRef.current = stream;
       attachStream(stream);
-      startMicMonitor(stream);
+      setStreamReady(stream);
       setSetupState("ready");
     } catch {
       setSetupState("denied");
@@ -815,47 +868,51 @@ export default function InterviewClient({ token }: { token: string }) {
     recorder.start(1000);
     setRecording(true);
     setError("");
-    setRecSec(0);
-    perqTimerRef.current = window.setInterval(() => setRecSec((s) => s + 1), 1000);
     perqAutoStopRef.current = window.setTimeout(() => void perqStopAndSubmit(), PERQ_MAX_SECONDS * 1000);
   };
 
-  /** 逐題模式：停止錄製 → 上傳影片 + 音頻 → 提交該題作答 → 前進 */
+  /** 記憶題（立即複述 / 延遲回憶）：計時線由服務端即時確定，必須同步提交 */
+  const isMemoryItem = (item: PerqItem) =>
+    item.role === "memory-instruction" || item.role === "memory-delayed";
+
+  /** 逐題模式：停止錄製 → 普通題入後台隊列即刻前進；記憶題同步上傳提交 */
   const perqStopAndSubmit = async () => {
     if (perqBusyRef.current) return;
     const item = currentPerq;
     if (!item) return;
     perqBusyRef.current = true;
     clearTimeout(perqAutoStopRef.current);
-    clearInterval(perqTimerRef.current);
     try {
       const blob = await stopSessionRecording();
       if (!blob || blob.size === 0) throw new Error("錄製失敗，請再試一次");
       setRecording(false);
-      setSavingPerq(true);
 
-      // 1) 該題影片簽名上傳 + 直傳
-      const urlRes = await fetch(`/api/interview/${token}/upload-url`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kind: "question",
+      // 普通題：入後台隊列（影片 + WAV 並行上傳、提交轉寫），唔使等，即刻前進
+      if (!isMemoryItem(item) && queueRef.current) {
+        queueRef.current.enqueue({
           questionId: item.qid,
           runtimeKey: item.runtimeKey,
           attempt: item.attempt,
-          size: blob.size,
-          contentType: blob.type || "video/webm",
-        }),
-      });
-      const urlData = await urlRes.json();
-      if (!urlRes.ok) throw new Error(urlData.error || "上傳初始化失敗");
-      await uploadWithProgress(urlData.signedUrl, blob, () => {});
+          blob,
+        });
+        setError("");
+        // 重錄失敗題模式：入隊後跳返原進度，唔打斷主線
+        if (fixTarget && fixTarget.runtimeKey === item.runtimeKey) {
+          const back = fixTarget.returnIndex;
+          setFixTarget(null);
+          await continuePerqAt(back);
+        } else {
+          await advanceAfterAnswer(item);
+        }
+        return;
+      }
 
-      // 2) 提取純音頻（16kHz mono WAV）並上傳（盡力而為：STT 優先吃 WAV）
-      let audioPath: string | undefined;
-      try {
-        const wav = await blobToWav(blob);
-        const audioUrlRes = await fetch(`/api/interview/${token}/upload-url`, {
+      // 記憶題：同步提交（answeredAt 以請求到達服務端為準，唔可以延後）
+      setSavingPerq(true);
+
+      // 1) + 2) 並行：影片簽名上傳 ｜ WAV 轉碼後上傳（音頻失敗唔阻提交）
+      const videoPathP = (async () => {
+        const res = await fetch(`/api/interview/${token}/upload-url`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -863,18 +920,39 @@ export default function InterviewClient({ token }: { token: string }) {
             questionId: item.qid,
             runtimeKey: item.runtimeKey,
             attempt: item.attempt,
-            size: wav.size,
-            contentType: "audio/wav",
+            size: blob.size,
+            contentType: blob.type || "video/webm",
           }),
         });
-        if (audioUrlRes.ok) {
-          const audioUrlData = await audioUrlRes.json();
-          await uploadWithProgress(audioUrlData.signedUrl, wav, () => {});
-          audioPath = audioUrlData.path;
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "上傳初始化失敗");
+        await uploadWithProgress(data.signedUrl, blob, () => {});
+        return data.path as string;
+      })();
+      const audioPathP = (async (): Promise<string | undefined> => {
+        try {
+          const wav = await blobToWav(blob);
+          const res = await fetch(`/api/interview/${token}/upload-url`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              kind: "question",
+              questionId: item.qid,
+              runtimeKey: item.runtimeKey,
+              attempt: item.attempt,
+              size: wav.size,
+              contentType: "audio/wav",
+            }),
+          });
+          if (!res.ok) return undefined;
+          const data = await res.json();
+          await uploadWithProgress(data.signedUrl, wav, () => {});
+          return data.path as string;
+        } catch {
+          return undefined;
         }
-      } catch {
-        /* 冇音頻都照提交（服務端回落影片轉寫鏈） */
-      }
+      })();
+      const [videoPath, audioPath] = await Promise.all([videoPathP, audioPathP]);
 
       // 3) 提交該題作答（服務端轉寫並落庫）
       const res = await fetch(`/api/interview/${token}/answer`, {
@@ -883,7 +961,7 @@ export default function InterviewClient({ token }: { token: string }) {
         body: JSON.stringify({
           questionId: item.qid,
           runtimeKey: item.runtimeKey,
-          videoPath: urlData.path,
+          videoPath,
           audioPath,
           attempt: item.attempt,
         }),
@@ -902,6 +980,16 @@ export default function InterviewClient({ token }: { token: string }) {
     } finally {
       perqBusyRef.current = false;
     }
+  };
+
+  /** 從同步徽標跳入失敗題重錄：記住返回位置（當前進度；非答題階段則返回題單末尾由路由器分派） */
+  const startFixError = async (err: QueueErrorInfo) => {
+    const idx = perqList.findIndex((it) => it.runtimeKey === err.runtimeKey);
+    if (idx < 0 || perqBusyRef.current) return;
+    const returnIndex = phase.name === "perq" ? perqIndex : perqList.length;
+    setFixTarget({ runtimeKey: err.runtimeKey, returnIndex });
+    setRecallActive(false);
+    await continuePerqAt(idx);
   };
 
   // ---------- 作品照片上傳（per-question 面試結束後） ----------
@@ -945,12 +1033,23 @@ export default function InterviewClient({ token }: { token: string }) {
     }
   };
 
-  /** 逐題模式最終提交：附上作品照片 → 觸發報告/CV 後台任務 */
+  /** 逐題模式最終提交：先等後台隊列同步完，再附上作品照片 → 觸發報告/CV 後台任務 */
   const submitPerqSession = async () => {
     if (busy) return;
     setBusy(true);
     setError("");
     try {
+      // 1) 後台隊列清空先可以交場；有重錄失敗題則擋低，提示用戶處理
+      if (queueRef.current) {
+        setPhase({ name: "processing", step: "submit", pct: 100 });
+        await queueRef.current.waitForDrain();
+        if (queueRef.current.hasUnresolved()) {
+          setError(t("queueFixFirst"));
+          const first = queueRef.current.snapshot().errors[0];
+          if (first) await startFixError(first);
+          return;
+        }
+      }
       const photos = PHOTO_SLOTS.filter((sl) => photoState[sl]?.path).map((sl) => ({
         kind: sl.startsWith("applicant") ? "applicant" : sl.startsWith("dish") ? "dish" : "work",
         label: photoState[sl].label || "",
@@ -1152,7 +1251,6 @@ export default function InterviewClient({ token }: { token: string }) {
     if (index < 0 || perqBusyRef.current) return;
     // 若在超時回憶錄製中選擇重做，丟棄該段而不觸發舊題自動提交。
     clearTimeout(perqAutoStopRef.current);
-    clearInterval(perqTimerRef.current);
     const activeRecorder = recorderRef.current;
     if (activeRecorder?.state === "recording") {
       activeRecorder.ondataavailable = null;
@@ -1351,11 +1449,8 @@ export default function InterviewClient({ token }: { token: string }) {
               {t("micTestTitle")}
             </div>
             <p className="mt-1.5 text-[12.5px] leading-[1.7] text-[#5d6b85]">{t("micTestHint")}</p>
-            <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#e6e9f2]">
-              <div
-                className={`h-full rounded-full transition-[width] duration-75 ${micLevel > 0.5 ? "bg-[#35a07a]" : "bg-[#8fd3b8]"}`}
-                style={{ width: `${Math.round(micLevel * 100)}%` }}
-              />
+            <div className="mt-3">
+              <MicLevelBar stream={streamReady} className="block h-2.5 w-full overflow-hidden rounded-full bg-[#e6e9f2]" />
             </div>
             <div className="mt-3 flex items-center gap-3">
               <button
@@ -1456,7 +1551,7 @@ export default function InterviewClient({ token }: { token: string }) {
           {recording && (
             <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff4d4d]" aria-hidden="true" />
-              {t("recOn")} {recSec}s
+              {t("recOn")} <RecTimer active={recording} />
             </span>
           )}
         </div>
@@ -1467,12 +1562,7 @@ export default function InterviewClient({ token }: { token: string }) {
             <span>{recallActive ? "Delayed memory recall" : t("progressOf", { x: Math.min(perqIndex + 1, perqList.length), n: perqList.length })}</span>
             <span className="flex items-center gap-1.5" aria-label={t("micTestTitle")}>
               <Mic size={12} className="text-[#35a07a]" aria-hidden="true" />
-              <span className="inline-block h-1.5 w-20 overflow-hidden rounded-full bg-[#e6e9f2]">
-                <span
-                  className={`block h-full rounded-full transition-[width] duration-75 ${micLevel > 0.5 ? "bg-[#35a07a]" : "bg-[#8fd3b8]"}`}
-                  style={{ width: `${Math.round(micLevel * 100)}%` }}
-                />
-              </span>
+              <MicLevelBar stream={streamReady} />
             </span>
           </div>
           <div className="mt-1.5 flex gap-1">
@@ -1757,12 +1847,7 @@ export default function InterviewClient({ token }: { token: string }) {
             <span>{t("progressOf", { x: qIndex + 1, n: questions.length })}</span>
             <span className="flex items-center gap-1.5" aria-label={t("micTestTitle")}>
               <Mic size={12} className="text-[#35a07a]" aria-hidden="true" />
-              <span className="inline-block h-1.5 w-20 overflow-hidden rounded-full bg-[#e6e9f2]">
-                <span
-                  className={`block h-full rounded-full transition-[width] duration-75 ${micLevel > 0.5 ? "bg-[#35a07a]" : "bg-[#8fd3b8]"}`}
-                  style={{ width: `${Math.round(micLevel * 100)}%` }}
-                />
-              </span>
+              <MicLevelBar stream={streamReady} />
             </span>
           </div>
           <div className="mt-1.5 flex gap-1">
@@ -1864,9 +1949,51 @@ export default function InterviewClient({ token }: { token: string }) {
     );
   }
 
+  // 後台同步徽標：答題中途任何階段可見（loading/error/consent/submitted/finished 除外）
+  const showQueueBadge =
+    (queueSnap.active > 0 || queueSnap.errors.length > 0) &&
+    !["loading", "error", "consent", "submitted", "finished"].includes(phase.name);
+
   return (
     <Shell lang={lang} footerText={t("footer")}>
       {body}
+      {showQueueBadge && (
+        <div className="fixed bottom-4 left-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col gap-2">
+          {queueSnap.active > 0 && (
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#e6e9f2] bg-white/95 px-3.5 py-2 text-[12px] font-semibold text-[#5d6b85] shadow-md backdrop-blur">
+              <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#e9f5f0] border-t-[#35a07a]" />
+              {t("queueSyncing", { n: queueSnap.active })}
+            </span>
+          )}
+          {queueSnap.errors.length > 0 && (
+            <div className="rounded-2xl border border-[#f0d79a] bg-[#fdf6e3] px-4 py-3 shadow-md">
+              <p className="text-[12px] font-bold text-[#8a6d1a]">
+                {t("queueErrorTitle", { n: queueSnap.errors.length })}
+              </p>
+              <div className="mt-2 flex flex-col gap-1.5">
+                {queueSnap.errors.map((err) => {
+                  const idx = perqList.findIndex((it) => it.runtimeKey === err.runtimeKey);
+                  return (
+                    <button
+                      key={err.runtimeKey}
+                      type="button"
+                      onClick={() =>
+                        err.blank ? void startFixError(err) : queueRef.current?.retryErrors()
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12px] font-bold text-[#8a6d1a] transition-colors hover:bg-[#f5e9c8]"
+                    >
+                      <Video size={12} aria-hidden="true" />
+                      {err.blank
+                        ? t("queueFixBlank", { n: idx >= 0 ? idx + 1 : "?" })
+                        : t("queueFixRetry", { n: idx >= 0 ? idx + 1 : "?" })}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </Shell>
   );
 }
