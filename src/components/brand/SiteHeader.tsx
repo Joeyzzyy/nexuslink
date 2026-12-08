@@ -15,8 +15,8 @@ import { useLanguage } from "@/lib/i18n";
 /** 導航項（href 固定，標籤隨語言切換） */
 const NAV_HREFS = [
   { href: "/#services", key: "services" },
-  { href: "/#rules", key: "rules" },
   { href: "/#interview", key: "interview" },
+  { href: "/#rules", key: "rules" },
   { href: "/#faq", key: "faq" },
 ] as const;
 
@@ -141,8 +141,8 @@ export default function SiteHeader() {
                   onClick={() => setUserMenuOpen((v) => !v)}
                   className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors ${
                     userMenuOpen
-                      ? "border-[#35a07a]/40 text-[#2a8163]"
-                      : "border-[#e6e9f2] text-[#3d4763] hover:border-[#35a07a]/40 hover:text-[#2a8163]"
+                      ? "border-[#0d9488]/40 text-[#2a8163]"
+                      : "border-[#e6e9f2] text-[#3d4763] hover:border-[#0d9488]/40 hover:text-[#2a8163]"
                   }`}
                 >
                   <UserRound size={14} aria-hidden="true" />
@@ -192,7 +192,7 @@ export default function SiteHeader() {
               <Link
                 href="/booking"
                 onClick={onBookClick}
-                className="btn-primary inline-flex items-center rounded-full bg-[#35a07a] px-5 py-2.5 text-[13px] font-bold text-white"
+                className="btn-primary inline-flex items-center rounded-xl bg-[#0f172a] px-5 py-2.5 hover:bg-[#1e3a8a] text-[13px] font-bold text-white"
               >
                 {t.header.bookNow}
               </Link>
@@ -202,14 +202,14 @@ export default function SiteHeader() {
               <button
                 type="button"
                 onClick={() => openLogin()}
-                className="cursor-pointer rounded-full px-4 py-2 text-[13px] font-semibold text-[#3d4763] transition-colors hover:text-[#2a8163]"
+                className="cursor-pointer rounded-xl px-4 py-2 text-[13px] font-semibold text-[#334155] transition-colors hover:bg-[#f1f5f9] hover:text-[#0f172a]"
               >
                 {t.header.login}
               </button>
               <Link
                 href="/booking"
                 onClick={onBookClick}
-                className="btn-primary inline-flex items-center rounded-full bg-[#35a07a] px-5 py-2.5 text-[13px] font-bold text-white"
+                className="btn-primary inline-flex items-center rounded-xl bg-[#0f172a] px-5 py-2.5 hover:bg-[#1e3a8a] text-[13px] font-bold text-white"
               >
                 {t.header.bookNow}
               </Link>
@@ -288,7 +288,7 @@ export default function SiteHeader() {
                 <Link
                   href="/booking"
                   onClick={onBookClick}
-                  className="rounded-xl bg-[#35a07a] px-4 py-3 text-center text-[14px] font-bold text-white"
+                  className="rounded-xl bg-[#0f172a] px-4 py-3 text-center text-[14px] font-bold text-white"
                 >
                   {t.header.bookNow}
                 </Link>

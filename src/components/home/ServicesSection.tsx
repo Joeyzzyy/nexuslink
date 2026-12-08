@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import AuthGatedLink from "@/components/auth/AuthGatedLink";
 import SectionHeader from "@/components/brand/SectionHeader";
@@ -8,78 +8,102 @@ import Reveal from "@/components/brand/Reveal";
 import { SERVICES } from "@/lib/booking/services";
 import { useLanguage } from "@/lib/i18n";
 
-/** 服務項目：情境圖 + 白卡，圖片只取人物場景，避免重複顯示圖內標題 */
+type ServiceCategory = "all" | "airport" | "settlement" | "training";
+
+const SERVICE_CATEGORY: Record<string, Exclude<ServiceCategory, "all">> = {
+  pickup: "airport",
+  combo: "airport",
+  settlement: "settlement",
+  boarding: "settlement",
+  "nurse-training": "training",
+  "onjob-training": "training",
+};
+
+const CATEGORIES: ServiceCategory[] = ["all", "airport", "settlement", "training"];
+
 export default function ServicesSection() {
   const { t } = useLanguage();
+  const [category, setCategory] = useState<ServiceCategory>("all");
+  const visibleServices = SERVICES.filter((service) => category === "all" || SERVICE_CATEGORY[service.key] === category);
 
   return (
-    <section id="services" className="px-6 py-20 sm:px-10 sm:py-28">
+    <section id="services" className="border-t border-[#e2e8f0] bg-white px-6 py-16 sm:px-10 sm:py-20">
       <div className="mx-auto max-w-[1200px]">
-        <SectionHeader
-          eyebrow={t.services.eyebrow}
-          title={t.services.title}
-          subtitle={t.services.subtitle}
-        />
+        <SectionHeader eyebrow={t.services.eyebrow} title={t.services.title} subtitle={t.services.subtitle} />
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {SERVICES.map((s, i) => {
-            const copy = t.services.items[s.key as keyof typeof t.services.items];
-            const badge = "badge" in copy ? copy.badge : undefined;
+        <div className="mb-10 flex flex-wrap items-center justify-center gap-2" aria-label={t.services.filterLabel}>
+          {CATEGORIES.map((item) => {
+            const selected = category === item;
             return (
-              <Reveal key={s.key} delay={i * 0.06} className="h-full">
-                <div className="card flex h-full flex-col overflow-hidden">
-                  <div className="relative aspect-[16/9] overflow-hidden bg-[#fff6e8]">
-                    <Image
-                      src={s.image}
-                      alt=""
-                      fill
-                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                      className="object-cover object-[center_85%]"
-                    />
-                    {badge && (
-                      <span className="absolute right-3 top-3 rounded-full bg-[#35a07a] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
-                        {badge}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-1 flex-col p-6">
-                    <h3 className="text-[17px] font-bold text-[#161b2e]">{copy.label}</h3>
-                    <p className="mt-2 text-[13.5px] leading-[1.75] text-[#5d6b85]">{copy.description}</p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
+              <button
+                key={item}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setCategory(item)}
+                className={`cursor-pointer rounded-xl px-4 py-2 text-sm transition-colors ${
+                  selected
+                    ? "bg-[#0f172a] font-semibold text-white shadow-sm"
+                    : "bg-[#f1f5f9] font-medium text-[#475569] hover:bg-[#e2e8f0]"
+                }`}
+              >
+                {t.services.filters[item]}
+                {item === "all" ? ` (${SERVICES.length})` : ""}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {visibleServices.map((service, index) => {
+            const copy = t.services.items[service.key as keyof typeof t.services.items];
+            const badge = "badge" in copy ? copy.badge : undefined;
+            const popular = service.key === "combo";
+            return (
+              <Reveal key={service.key} delay={index * 0.04} className="h-full">
+                <article className="relative flex h-full flex-col justify-between rounded-2xl border border-[#e2e8f0] bg-[#f8fafc]/60 p-6 transition hover:border-[#0d9488]/50 hover:bg-white hover:shadow-lg">
+                  {badge && (
+                    <span className="absolute -top-3 right-5 rounded-full bg-[#0d9488] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
+                      {badge}
+                    </span>
+                  )}
+                  <div>
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <h3 className="text-lg font-bold text-[#0f172a]">{copy.label}</h3>
+                      <p className="shrink-0 text-xl font-bold text-[#0d9488]">
+                        HK${service.priceHkd.toLocaleString()}
+                        <span className="text-xs font-normal text-[#64748b]">
+                          {service.priceUnit ? t.services.units[service.priceUnit] : t.services.perTime}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="mb-4 flex flex-wrap gap-1.5">
                       {copy.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-md border border-[#e3eee8] bg-[#f2faf6] px-2 py-0.5 text-[11px] font-semibold text-[#2a8163]"
-                        >
+                        <span key={tag} className="rounded-md border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-0.5 text-xs font-medium text-[#0f766e]">
                           {tag}
                         </span>
                       ))}
                     </div>
-                    <ul className="mt-4 flex flex-col gap-1.5">
+                    <ul className="mb-6 flex flex-col gap-2">
                       {copy.includes.map((item) => (
-                        <li key={item} className="flex items-start gap-2 text-[12.5px] text-[#5d6b85]">
-                          <Check size={13} className="mt-0.5 shrink-0 text-[#35a07a]" aria-hidden="true" />
-                          {item}
+                        <li key={item} className="flex items-start gap-2 text-sm leading-relaxed text-[#475569]">
+                          <Check size={16} className="mt-0.5 shrink-0 text-[#0d9488]" aria-hidden="true" />
+                          <span>{item}</span>
                         </li>
                       ))}
                     </ul>
-                    <div className="mt-auto pt-6">
-                      <p className="text-[15px] font-bold text-[#35a07a]">
-                        港幣 {s.priceHkd} 元
-                        <span className="ml-1 text-[12px] font-semibold text-[#8b95ad]">
-                          {s.priceUnit ? t.services.units[s.priceUnit] : t.services.perTime}
-                        </span>
-                      </p>
-                      <AuthGatedLink
-                        href="/booking"
-                        className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-bold text-[#35a07a] hover:text-[#2a8163]"
-                      >
-                        {t.services.bookNow}
-                        <ArrowRight size={14} aria-hidden="true" />
-                      </AuthGatedLink>
-                    </div>
                   </div>
-                </div>
+                  <AuthGatedLink
+                    href={`/booking?service=${encodeURIComponent(service.key)}`}
+                    className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
+                      popular
+                        ? "bg-[#0d9488] text-white shadow-sm hover:bg-[#0f766e]"
+                        : "border border-[#cbd5e1] bg-white text-[#0f172a] hover:border-[#0f172a] hover:bg-[#0f172a] hover:text-white"
+                    }`}
+                  >
+                    {t.services.bookNow}
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </AuthGatedLink>
+                </article>
               </Reveal>
             );
           })}

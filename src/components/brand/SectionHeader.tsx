@@ -30,12 +30,12 @@ export default function SectionHeader({
       className={`mb-12 sm:mb-14 ${centered ? "mx-auto text-center" : "text-left"}`}
     >
       {eyebrow && (
-        <p className="mb-3 text-[12px] font-bold tracking-[0.18em] text-[#35a07a]">
+        <p className="mb-3 text-[12px] font-bold tracking-[0.18em] text-[#0d9488]">
           {eyebrow.toUpperCase()}
         </p>
       )}
       <h2
-        className="text-[#161b2e]"
+        className="text-[#0f172a]"
         style={
           {
             fontSize: "clamp(28px, 3.6vw, 42px)",

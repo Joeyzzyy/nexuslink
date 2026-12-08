@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import HeroSection from "@/components/home/HeroSection";
 import ServicesSection from "@/components/home/ServicesSection";
 import RulesSection from "@/components/home/RulesSection";
-import ProcessSection from "@/components/home/ProcessSection";
 import InterviewSection from "@/components/home/InterviewSection";
 import FAQSection from "@/components/home/FAQSection";
-import AboutSection from "@/components/home/AboutSection";
-import CTASection from "@/components/home/CTASection";
 import SiteHeader from "@/components/brand/SiteHeader";
 import SiteFooter from "@/components/brand/SiteFooter";
 
@@ -20,15 +17,12 @@ export default function HomePage() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main className="bg-[#f8fafc]">
         <HeroSection />
         <ServicesSection />
-        <RulesSection />
         <InterviewSection />
-        <ProcessSection />
+        <RulesSection />
         <FAQSection />
-        <AboutSection />
-        <CTASection />
       </main>
       <SiteFooter />
     </>

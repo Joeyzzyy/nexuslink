@@ -32,9 +32,17 @@ const yue = {
     title1: "前線簽單交給你，",
     title2: "外傭後勤交給我。",
     subtitle: "專為香港持牌僱傭中心打造的一站式外傭後勤支援與 AI 視像面試平台。從機場接送、陪同驗身、短期住宿到上門培訓，網上 30 秒預約、專人實時跟進，助貴機構零壓力擴展業務。",
-    ctaBook: "進入工作台",
+    ctaBook: "立即開通機構工作台",
     ctaServices: "瀏覽服務及收費",
     trust: ["預付套票制・有效期 1 年", "訂單全程實時追蹤", "電郵／短訊雙通道極速登入", "專人對接・WhatsApp 即時匯報"],
+    highlights: [
+      { title: "預付套票制", desc: "有效期 1 年・透明收費，餘額及單據隨時於工作台查閱。" },
+      { title: "訂單全程實時追蹤", desc: "四階段進度實時更新，每個交接節點有跡可循。" },
+      { title: "雙通道極速登入", desc: "電郵／SMS 驗證碼免密碼開戶，機構數據嚴格隔離。" },
+      { title: "專人對接即時匯報", desc: "機場／體檢即時向貴公司報平安，WhatsApp 發送報告。" },
+    ],
+    syncStatus: "實時狀態同步",
+    syncFlow: "接機 ➔ 驗身 ➔ WhatsApp 發報告",
     imgAlt: "兩個人透過流線與節點彼此連結的品牌插畫",
   },
   services: {
@@ -43,6 +51,8 @@ const yue = {
     subtitle: "由外傭抵港一刻至入屋跟進，專人全程對接，進度實時向貴公司（及指定僱主）匯報。",
     perTime: "/ 次",
     bookNow: "立即預約此服務",
+    filterLabel: "服務分類",
+    filters: { all: "全部服務", airport: "機場與驗身", settlement: "住宿與交接", training: "上門培訓" },
     items: {
       pickup: {
         label: "機場專人接送",
@@ -182,6 +192,25 @@ const yue = {
         desc: "客觀分析外傭表達、態度與護理能力，自動輸出詳細評估報告供顧問及僱主參考。",
       },
     ],
+    cta: "體驗工作台 AI 面試與進階 CV 報告",
+    report: {
+      title: "AI 進階 CV 與詳細分析報告",
+      cloud: "影片已上載雲端留證",
+      candidate: "應徵者：SITI NURHALIZA（印尼・32 歲・完約）",
+      score: "AI 綜合評分：88 / 100",
+      cvTitle: "AI 自動生成基本 CV 摘要",
+      verified: "已由機構核實錄影",
+      cv: ["香港經驗：4 年", "核心技能：照顧長者／中菜", "語言能力：廣東話流利"],
+      assessmentTitle: "進階 CV 心理與認知測評",
+      metrics: [
+        { label: "AQ 逆境商數（抗壓與應變）", value: "86%（優秀）", percent: 86 },
+        { label: "EQ 情緒商數（耐心與溝通）", value: "91%（極佳）", percent: 91 },
+        { label: "認知與指令理解能力", value: "84%（良好）", percent: 84 },
+      ],
+      personality: "性格特質：穩重細心・服從性高",
+      analysisTitle: "AI 詳細分析報告摘錄",
+      analysis: "應徵者於視像作答時眼神自然、廣東話對答流暢，具備量血壓及扶抱長者實操知識；AQ 及 EQ 測試顯示其面對突發家務壓力時情緒穩定，非常適合需要照顧行動不便長者的香港家庭。",
+    },
     note: "目前僅於管理後台開放予合作僱傭中心，暫不對個人用戶開放。",
   },
   about: {
@@ -229,6 +258,8 @@ const yue = {
     eyebrow: "完整營運細則指南",
     title: "常見問題（FAQ）",
     subtitle: "涵蓋機構開戶、套票制度、預約退票規則及 AI 視像面試操作詳情。",
+    filterLabel: "常見問題分類",
+    all: "全部問題",
     cats: {
       account: "一、賬戶與 B2B 定位",
       package: "二、套票與收費",
@@ -1080,9 +1111,17 @@ const cmn: Messages = {
     title1: "前线签单交给你，",
     title2: "外佣后勤交给我。",
     subtitle: "专为香港持牌雇佣中心打造的一站式外佣后勤支援与 AI 视频面试平台。从机场接送、陪同验身、短期住宿到上门培训，网上 30 秒预约、专人实时跟进，助贵机构零压力扩展业务。",
-    ctaBook: "进入工作台",
+    ctaBook: "立即开通机构工作台",
     ctaServices: "浏览服务及收费",
     trust: ["预付套票制・有效期 1 年", "订单全程实时追踪", "邮箱／短信双通道极速登录", "专人对接・WhatsApp 即时汇报"],
+    highlights: [
+      { title: "预付套票制", desc: "有效期 1 年・透明收费，余额及单据随时于工作台查阅。" },
+      { title: "订单全程实时追踪", desc: "四阶段进度实时更新，每个交接节点有迹可循。" },
+      { title: "双通道极速登录", desc: "邮箱／SMS 验证码免密码开户，机构数据严格隔离。" },
+      { title: "专人对接即时汇报", desc: "机场／体检即时向贵公司报平安，WhatsApp 发送报告。" },
+    ],
+    syncStatus: "实时状态同步",
+    syncFlow: "接机 ➔ 验身 ➔ WhatsApp 发报告",
     imgAlt: "两个人通过流线与节点彼此连结的品牌插画",
   },
   services: {
@@ -1091,6 +1130,8 @@ const cmn: Messages = {
     subtitle: "由外佣抵港一刻至入户跟进，专人全程对接，进度实时向贵公司（及指定雇主）汇报。",
     perTime: "/ 次",
     bookNow: "立即预约此服务",
+    filterLabel: "服务分类",
+    filters: { all: "全部服务", airport: "机场与验身", settlement: "住宿与交接", training: "上门培训" },
     items: {
       pickup: {
         label: "机场专人接送",
@@ -1230,6 +1271,25 @@ const cmn: Messages = {
         desc: "客观分析外佣表达、态度与护理能力，自动输出详细评估报告供顾问及雇主参考。",
       },
     ],
+    cta: "体验工作台 AI 面试与进阶 CV 报告",
+    report: {
+      title: "AI 进阶 CV 与详细分析报告",
+      cloud: "影片已上传云端留证",
+      candidate: "应征者：SITI NURHALIZA（印尼・32 岁・完约）",
+      score: "AI 综合评分：88 / 100",
+      cvTitle: "AI 自动生成基本 CV 摘要",
+      verified: "已由机构核实录影",
+      cv: ["香港经验：4 年", "核心技能：照顾长者／中菜", "语言能力：广东话流利"],
+      assessmentTitle: "进阶 CV 心理与认知测评",
+      metrics: [
+        { label: "AQ 逆境商数（抗压与应变）", value: "86%（优秀）", percent: 86 },
+        { label: "EQ 情绪商数（耐心与沟通）", value: "91%（极佳）", percent: 91 },
+        { label: "认知与指令理解能力", value: "84%（良好）", percent: 84 },
+      ],
+      personality: "性格特质：稳重细心・服从性高",
+      analysisTitle: "AI 详细分析报告摘录",
+      analysis: "应征者于视频作答时眼神自然、广东话对答流畅，具备量血压及扶抱长者实操知识；AQ 及 EQ 测试显示其面对突发家务压力时情绪稳定，非常适合需要照顾行动不便长者的香港家庭。",
+    },
     note: "目前仅于管理后台开放予合作雇佣中心，暂不对个人用户开放。",
   },
   about: {
@@ -1277,6 +1337,8 @@ const cmn: Messages = {
     eyebrow: "完整营运细则指南",
     title: "常见问题（FAQ）",
     subtitle: "涵盖机构开户、套票制度、预约退票规则及 AI 视频面试操作详情。",
+    filterLabel: "常见问题分类",
+    all: "全部问题",
     cats: {
       account: "一、账户与 B2B 定位",
       package: "二、套票与收费",
@@ -2128,7 +2190,7 @@ const en: Messages = {
     title2: "We handle the back office.",
     subtitle:
       "A one-stop domestic-helper back-office and AI video interview platform built for licensed Hong Kong employment agencies. From airport pickup and accompanied medical check-ups to short-term boarding and in-home training—book online in 30 seconds with dedicated real-time follow-up, so your agency can scale with zero hassle.",
-    ctaBook: "Go to Workspace",
+    ctaBook: "Open your agency workspace",
     ctaServices: "View services & pricing",
     trust: [
       "Prepaid pass packs · valid 1 year",
@@ -2136,6 +2198,14 @@ const en: Messages = {
       "Fast login via email or SMS",
       "Dedicated coordinator · WhatsApp reports",
     ],
+    highlights: [
+      { title: "Prepaid pass packs", desc: "Valid for 1 year with transparent pricing. Check balances and receipts in your workspace anytime." },
+      { title: "Real-time order tracking", desc: "Live updates across four stages, with a clear record of every handover." },
+      { title: "Fast dual-channel login", desc: "Passwordless email or SMS verification, with strictly isolated agency data." },
+      { title: "Dedicated live reporting", desc: "Safe-arrival updates from airport and medical visits, with reports sent via WhatsApp." },
+    ],
+    syncStatus: "Live status sync",
+    syncFlow: "Pickup ➔ Medical exam ➔ WhatsApp report",
     imgAlt: "Brand illustration of two people connected by flowing lines and nodes",
   },
   services: {
@@ -2145,6 +2215,8 @@ const en: Messages = {
       "From the moment the helper lands in Hong Kong to settling into the employer's home, a dedicated coordinator handles everything and reports progress to your agency (and the designated employer) in real time.",
     perTime: "/ session",
     bookNow: "Book this service",
+    filterLabel: "Service categories",
+    filters: { all: "All services", airport: "Airport & medical", settlement: "Boarding & handover", training: "In-home training" },
     items: {
       pickup: {
         label: "Airport pickup service",
@@ -2285,6 +2357,25 @@ const en: Messages = {
         desc: "Objective analysis of expression, attitude and caregiving ability, with a detailed assessment report for consultants and employers.",
       },
     ],
+    cta: "Explore AI interviews & advanced CV reports",
+    report: {
+      title: "AI advanced CV & detailed assessment",
+      cloud: "Video archived in the cloud",
+      candidate: "Candidate: SITI NURHALIZA (Indonesia · 32 · Completed contract)",
+      score: "AI overall score: 88 / 100",
+      cvTitle: "AI-generated basic CV summary",
+      verified: "Video verified by agency",
+      cv: ["Hong Kong experience: 4 years", "Core skills: Elderly care / Chinese cooking", "Language: Fluent Cantonese"],
+      assessmentTitle: "Advanced CV psychometric & cognitive assessment",
+      metrics: [
+        { label: "AQ · resilience & adaptability", value: "86% · Excellent", percent: 86 },
+        { label: "EQ · patience & communication", value: "91% · Outstanding", percent: 91 },
+        { label: "Cognition & instruction comprehension", value: "84% · Good", percent: 84 },
+      ],
+      personality: "Personality: Dependable, attentive and cooperative",
+      analysisTitle: "AI detailed analysis excerpt",
+      analysis: "The candidate maintains natural eye contact and communicates fluently in Cantonese, with practical knowledge of blood-pressure monitoring and elderly transfers. Her AQ and EQ results indicate composure under unexpected household pressure, making her well suited to Hong Kong families caring for elderly people with limited mobility.",
+    },
     note: "Currently available to partner employment agencies via the admin console only; not open to individual users.",
   },
   about: {
@@ -2333,6 +2424,8 @@ const en: Messages = {
     eyebrow: "Complete operating guidelines",
     title: "Frequently Asked Questions",
     subtitle: "Covering agency onboarding, the pass-pack system, booking & refund rules and the AI video interview.",
+    filterLabel: "FAQ categories",
+    all: "All questions",
     cats: {
       account: "1. Accounts & B2B positioning",
       package: "2. Pass packs & pricing",

@@ -113,7 +113,13 @@ function WorkspaceBanner({ image, title, description }: { image: string; title: 
 }
 
 /** 服務預約主頁：套票 / 購票 / 預約 三分頁（需登入） */
-export default function BookingClient() {
+export default function BookingClient({
+  initialServiceKey = "",
+  initialTab = "book",
+}: {
+  initialServiceKey?: string;
+  initialTab?: BookingTab;
+}) {
   const { t, locale } = useLanguage();
   /** 日期格式化語言標籤（zh-HK / zh-CN / en） */
   const dateLocale = LOCALES.find((l) => l.key === locale)?.htmlLang ?? "zh-HK";
@@ -143,8 +149,8 @@ export default function BookingClient() {
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
   const [waSame, setWaSame] = useState(true);
-  const [serviceKey, setServiceKey] = useState<string>("");
-  const [tab, setTab] = useState<BookingTab>("book");
+  const [serviceKey, setServiceKey] = useState<string>(initialServiceKey);
+  const [tab, setTab] = useState<BookingTab>(initialTab);
   const [createdIv, setCreatedIv] = useState<{ token: string; link: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
