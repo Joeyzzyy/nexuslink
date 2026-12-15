@@ -66,6 +66,8 @@ export default function SiteFooter() {
             <Link href="/terms" className="text-[#94a3b8] transition-colors hover:text-white">{t.footer.legal.terms}</Link>
             <span>｜</span>
             <Link href="/disclaimer" className="text-[#94a3b8] transition-colors hover:text-white">{t.footer.legal.disclaimer}</Link>
+            <span>｜</span>
+            <Link href="/declaration" className="text-[#94a3b8] transition-colors hover:text-white">{t.footer.legal.declaration}</Link>
           </nav>
         </div>
       </div>

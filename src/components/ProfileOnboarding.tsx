@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { UploadCloud, Trash2 } from "lucide-react";
 import { Button, Field, Input } from "@/components/ui";
 import { useLanguage } from "@/lib/i18n";
@@ -23,6 +24,7 @@ export default function ProfileOnboarding({
   const [idCard, setIdCard] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const onPick = (f: File | null) => {
@@ -42,10 +44,15 @@ export default function ProfileOnboarding({
       setError(t.workspace.onboarding.idCardRequired);
       return;
     }
+    if (!agreed) {
+      setError(t.workspace.onboarding.declarationRequired);
+      return;
+    }
     setSubmitting(true);
     setError("");
     const form = new FormData(e.currentTarget);
     form.set("idCard", idCard);
+    form.set("acceptDeclaration", "1");
     try {
       const res = await fetch("/api/auth/complete-profile", { method: "POST", body: form });
       const data = await res.json();
@@ -117,13 +124,61 @@ export default function ProfileOnboarding({
             </label>
           </Field>
 
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e3e8f0] bg-[#f8f9fc] px-4 py-3.5 text-[12.5px] leading-[1.8] text-[#3d4763]">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => {
+                setAgreed(e.target.checked);
+                if (e.target.checked) setError("");
+              }}
+              className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[#35a07a]"
+            />
+            <span>
+              {t.workspace.onboarding.declarationIntro}{" "}
+              <Link
+                href="/declaration"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#2a8163] underline underline-offset-2 hover:text-[#35a07a]"
+              >
+                {t.workspace.onboarding.declarationLink}
+              </Link>
+              、
+              <Link
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#2a8163] underline underline-offset-2 hover:text-[#35a07a]"
+              >
+                {t.workspace.onboarding.declarationTerms}
+              </Link>
+              {" "}及{" "}
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#2a8163] underline underline-offset-2 hover:text-[#35a07a]"
+              >
+                {t.workspace.onboarding.declarationPrivacy}
+              </Link>
+              {t.workspace.onboarding.declarationOutro}
+            </span>
+          </label>
+
           {error && (
             <p className="rounded-xl bg-red-50 px-4 py-3 text-[13px] font-semibold text-red-600">
               {error}
             </p>
           )}
 
-          <Button type="submit" size="lg" loading={submitting} className="mt-2 w-full">
+          <Button
+            type="submit"
+            size="lg"
+            loading={submitting}
+            disabled={!agreed}
+            className="mt-2 w-full"
+          >
             {t.workspace.onboarding.submit}
           </Button>
         </form>

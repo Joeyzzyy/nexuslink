@@ -405,6 +405,60 @@ const yue = {
   },
   legal: {
     updated: "最後更新日期：2026 年 12 月",
+    declaration: {
+      title: "僱傭中心用戶登記及每次登入服務使用聲明",
+      subtitle: "傭易做 (snexuslink.com) ｜ 純 B2B 外傭後勤支援平台",
+      effective: "生效日期：2026 年 12 月",
+      scope: "適用對象：香港持牌僱傭中心及經核實之合作僱傭中心",
+      notice: "【重要提示】為保障貴僱傭中心及本平台雙方權益，凡首次登記開通工作台，以及每次登入「傭易做」（snexuslink.com）操作系統前，貴僱傭中心之授權職員均須仔細閱讀並勾選同意以下全部條款方可繼續使用服務。",
+      sections: [
+        {
+          heading: "一、 純 B2B 持牌僱傭中心資格確認",
+          lead: "",
+          bullets: [
+            "機構專用限制：本平台（傭易做 snexuslink.com）為純企業對企業（B2B）外籍家庭傭工（下稱「外傭」）後勤支援平台，僅限持有有效香港特別行政區《職業介紹所牌照》（Employment Agency Licence）的僱傭中心及經核實之合作僱傭中心使用，嚴禁個人僱主或非授權人士登入或代辦預約。",
+            "資格審批與違規處理：首次登記之僱傭中心須提交有效《職業介紹所牌照》及商業登記證作資格審批；如發現違規轉借賬戶、虛報資料或個人僱主冒充註冊，本平台有權即時凍結或終止相關賬戶，且已購買之套票餘額概不退還。",
+          ],
+        },
+        {
+          heading: "二、 個人資料合法授權與嚴格保密承諾",
+          lead: "",
+          bullets: [
+            "合法授權保證：貴僱傭中心保證並承諾，透過本平台（包括「AI 視像面試系統」）上傳、輸入或傳輸的所有外傭及僱主個人資料（包括但不限於護照副本、香港身份證、僱傭合約、健康報告、聯絡電話、住址及面試錄影），均已嚴格按照香港《個人資料（私隱）條例》（第486章）向相關資料當事人取得明確及合法之授權，允許將該等資料轉交予第三方後勤服務供應商作執行服務及系統處理之用。",
+            "數據隔離與彌償責任：本平台承諾所有僱傭中心數據均作獨立加密隔離，絕不向任何同行競爭對手或無關第三方披露或轉售；如因貴僱傭中心未獲當事人合法授權上傳資料而引致任何投訴、監管調查或法律索償，貴僱傭中心須承擔全部法律責任並就本平台蒙受之一切損失作出全額彌償。",
+          ],
+        },
+        {
+          heading: "三、 預付套票、預約時限及不退票（扣票）核心規則",
+          lead: "貴僱傭中心確認知悉並同意遵守以下營運、收費及扣票規則：",
+          bullets: [
+            "套票有效期（1年）：所有預付套票有效期為購買日起計一（1）年（12 個月），逾期未使用之餘額將自動作廢；已充值款項恕不設現金退款或跨僱傭中心轉讓。",
+            "提前預約時限（3日前）：所有後勤服務須於服務日期前至少三（3）個曆日透過工作台提交預約及齊全文件（如遇少於 3 日之緊急需求，須先經 WhatsApp 聯絡客服查詢當日檔期）。",
+            "接機指定時段：機場接送服務每日僅設上午 11:00 及下午 3:00 兩個指定集合接機時段。",
+            "惡劣天氣／航班延誤規則（3小時前通知）：如因惡劣天氣、航班延誤或取消導致外傭未能按原定時間抵港接受服務，貴僱傭中心必須於原定服務時間前至少三（3）小時通知本平台作出取消或改期；若少於 3 小時前通知或未有通知，系統將自動扣除該次服務之全額套票費用，未能作出退票。",
+            "一般改期、遲到及缺席規則：非天氣或航班原因之行程變動，須於服務日期前至少 3 天通知更改或取消；若少於 3 天前通知、外傭無故缺席（No-show）、遲到超過 15 分鐘，或因證件不全導致無法入境或體檢，本平台將扣除該次服務之全額套票費用，不設退票。",
+          ],
+        },
+        {
+          heading: "四、 服務執行細則及額外實報實銷費用",
+          lead: "",
+          bullets: [
+            "接機連陪同驗身（HK$550／次）：體檢完成後，專員會即時通知貴僱傭中心並協助代叫車輛（Call 車）將外傭安全送往指定地址，相關車費由貴僱傭中心或僱主承擔。",
+            "上門辦理離職交接（Settlement，HK$1,000／次）：服務費並不包含交通開支，專員陪同外傭前往指定地點所產生的公共交通或的士費用將憑單實報實銷。",
+            "培訓服務標準：「在職培訓」（HK$100／小時，4 小時起計）由經驗導師以該外傭熟悉之語言授課；「印尼護士上門培訓」（HK$500／小時起）由具備香港註冊護士資格之印尼籍護士親自上門指導。",
+          ],
+        },
+        {
+          heading: "五、 禁止私下交易（防跳單）與免責聲明",
+          lead: "",
+          bullets: [
+            "禁止私下交易承諾（防跳單）：在合作期間及終止合作後十二（12）個月內，貴僱傭中心不得繞過本平台，私下聯絡、招攬或聘用由本平台指派之外勤專員、陪診人員、宿舍管理員或培訓導師（包括印尼籍護士）提供同類服務。如有違反，本平台保留追究法律責任及索償之權利。",
+            "外勤服務及 AI 系統免責：對於外傭個人行為（包括但不限於中途擅自離隊、拒絕履約、隱瞞病歷或與僱主發生之勞資糾紛），本平台概不承擔任何法律或經濟賠償責任。「AI 視像面試系統」之雲端影片僅如實記錄應徵者作答當刻之表現，AI 生成之基本 CV、進階 CV（AQ、EQ、性格及認知分析）及評估報告均基於演算法推算並僅供篩選參考，貴僱傭中心須自行核實資歷並對最終聘用決定負全責。",
+          ],
+        },
+      ],
+      copyright: "© 2026 傭易做 (snexuslink.com) 版權所有",
+    },
     privacy: {
       title: "私隱政策",
       intro: "「傭易做」（由傭易做服務有限公司營運）承諾嚴格遵守香港特別行政區法例第 486 章《個人資料（私隱）條例》。",
@@ -491,7 +545,7 @@ const yue = {
     emailLabel: "機構查詢電郵",
     whatsappLabel: "即時通訊專線",
     hours: "客服服務時間：星期一至日 09:00 - 20:00",
-    legal: { privacy: "私隱政策", terms: "服務條款", disclaimer: "免責聲明" },
+    legal: { privacy: "私隱政策", terms: "服務條款", disclaimer: "免責聲明", declaration: "服務使用聲明" },
     rights: "版權所有。",
   },
   /** 登入後工作台（預約 / 面試 / 交流區）+ 資料補全 + 富文本編輯器文案 */
@@ -715,6 +769,12 @@ const yue = {
       idCardRemove: "移除名片",
       idCardTooLarge: "名片檔案超過 4 兆字節上限，請壓縮或截圖後再上傳",
       idCardRequired: "請上傳公司名片照片",
+      declarationIntro: "本人代表所屬持牌僱傭中心，已完整閱讀、明白並同意",
+      declarationLink: "《僱傭中心用戶登記及每次登入服務使用聲明》",
+      declarationTerms: "《服務條款》",
+      declarationPrivacy: "《私隱政策》",
+      declarationOutro: "，並確認遵守所有預約時限、扣票規則及私隱合規要求。",
+      declarationRequired: "請先閱讀並勾選同意服務使用聲明",
       submit: "提交並開始使用",
     },
     board: {
@@ -1065,6 +1125,7 @@ const yue = {
       FILE_TOO_LARGE: "檔案超過 4 兆字節上限，請壓縮或截圖後再上傳",
       BAD_FORMAT: "格式唔支援（只限圖片或可攜式檔案）",
       PROFILE_FIELDS_REQUIRED: "請填寫申請人姓名、公司名稱及勞工處登記編號",
+      DECLARATION_REQUIRED: "請先閱讀並勾選同意《僱傭中心用戶登記及每次登入服務使用聲明》",
       IDCARD_REQUIRED: "請上傳公司名片照片",
       IDCARD_BAD_FORMAT: "名片格式唔支援（只限圖片或可攜式檔案）",
       IDCARD_TOO_LARGE: "名片檔案超過 4 兆字節上限，請壓縮後再上傳",
@@ -1484,6 +1545,60 @@ const cmn: Messages = {
   },
   legal: {
     updated: "最后更新日期：2026 年 12 月",
+    declaration: {
+      title: "雇佣中心用户登记及每次登入服务使用声明",
+      subtitle: "傭易做 (snexuslink.com) ｜ 纯 B2B 外佣后勤支援平台",
+      effective: "生效日期：2026 年 12 月",
+      scope: "适用对象：香港持牌雇佣中心及经核实之合作雇佣中心",
+      notice: "【重要提示】为保障贵雇佣中心及本平台双方权益，凡首次登记开通工作台，以及每次登入「傭易做」（snexuslink.com）操作系统前，贵雇佣中心之授权职员均须仔细阅读并勾选同意以下全部条款方可继续使用服务。",
+      sections: [
+        {
+          heading: "一、 纯 B2B 持牌雇佣中心资格确认",
+          lead: "",
+          bullets: [
+            "机构专用限制：本平台（傭易做 snexuslink.com）为纯企业对企业（B2B）外籍家庭佣工（下称「外佣」）后勤支援平台，仅限持有有效香港特别行政区《职业介绍所牌照》（Employment Agency Licence）的雇佣中心及经核实之合作雇佣中心使用，严禁个人雇主或非授权人士登入或代办预约。",
+            "资格审批与违规处理：首次登记之雇佣中心须提交有效《职业介绍所牌照》及商业登记证作资格审批；如发现违规转借账户、虚报资料或个人雇主冒充注册，本平台有权即时冻结或终止相关账户，且已购买之套票余额概不退还。",
+          ],
+        },
+        {
+          heading: "二、 个人资料合法授权与严格保密承诺",
+          lead: "",
+          bullets: [
+            "合法授权保证：贵雇佣中心保证并承诺，透过本平台（包括「AI 视频面试系统」）上传、输入或传输的所有外佣及雇主个人资料（包括但不限于护照副本、香港身份证、雇佣合约、健康报告、联络电话、住址及面试录影），均已严格按照香港《个人资料（私隐）条例》（第486章）向相关数据当事人取得明确及合法之授权，允许将该等资料转交予第三方后勤服务供应商作执行服务及系统处理之用。",
+            "数据隔离与弥偿责任：本平台承诺所有雇佣中心数据均作独立加密隔离，绝不向任何同行竞争对手或无关第三方披露或转售；如因贵雇佣中心未获当事人合法授权上传资料而引致任何投诉、监管调查或法律索赔，贵雇佣中心须承担全部法律责任并就本平台蒙受之一切损失作出全额弥偿。",
+          ],
+        },
+        {
+          heading: "三、 预付套票、预约时限及不退票（扣票）核心规则",
+          lead: "贵雇佣中心确认知悉并同意遵守以下营运、收费及扣票规则：",
+          bullets: [
+            "套票有效期（1年）：所有预付套票有效期为购买日起计一（1）年（12 个月），逾期未使用之余额将自动作废；已充值款项恕不设现金退款或跨雇佣中心转让。",
+            "提前预约时限（3日前）：所有后勤服务须于服务日期前至少三（3）个日历日透过工作台提交预约及齐全文件（如遇少于 3 日之紧急需求，须先经 WhatsApp 联络客服查询当日档期）。",
+            "接机指定时段：机场接送服务每日仅设上午 11:00 及下午 3:00 两个指定集合接机时段。",
+            "恶劣天气／航班延误规则（3小时前通知）：如因恶劣天气、航班延误或取消导致外佣未能按原定时间抵港接受服务，贵雇佣中心必须于原定服务时间前至少三（3）小时通知本平台作出取消或改期；若少于 3 小时前通知或未有通知，系统将自动扣除该次服务之全额套票费用，未能作出退票。",
+            "一般改期、迟到及缺席规则：非天气或航班原因之行程变动，须于服务日期前至少 3 天通知更改或取消；若少于 3 天前通知、外佣无故缺席（No-show）、迟到超过 15 分钟，或因证件不全导致无法入境或体检，本平台将扣除该次服务之全额套票费用，不设退票。",
+          ],
+        },
+        {
+          heading: "四、 服务执行细则及额外实报实销费用",
+          lead: "",
+          bullets: [
+            "接机连陪同验身（HK$550／次）：体检完成后，专员会即时通知贵雇佣中心并协助代叫车辆（Call 车）将外佣安全送往指定地址，相关车费由贵雇佣中心或雇主承担。",
+            "上门办理离职交接（Settlement，HK$1,000／次）：服务费并不包含交通开支，专员陪同外佣前往指定地点所产生的公共交通或的士费用将凭单实报实销。",
+            "培训服务标准：「在职培训」（HK$100／小时，4 小时起计）由经验导师以该外佣熟悉之语言授课；「印尼护士上门培训」（HK$500／小时起）由具备香港注册护士资格之印尼籍护士亲自上门指导。",
+          ],
+        },
+        {
+          heading: "五、 禁止私下交易（防跳单）与免责声明",
+          lead: "",
+          bullets: [
+            "禁止私下交易承诺（防跳单）：在合作期间及终止合作后十二（12）个月内，贵雇佣中心不得绕过本平台，私下联络、招揽或聘用由本平台指派之外勤专员、陪诊人员、宿舍管理员或培训导师（包括印尼籍护士）提供同类服务。如有违反，本平台保留追究法律责任及索赔之权利。",
+            "外勤服务及 AI 系统免责：对于外佣个人行为（包括但不限于中途擅自离队、拒绝履约、隐瞒病历或与雇主发生之劳资纠纷），本平台概不承担任何法律或经济赔偿责任。「AI 视频面试系统」之云端影片仅如实记录应征者作答当刻之表现，AI 生成之基本 CV、进阶 CV（AQ、EQ、性格及认知分析）及评估报告均基于演算法推算并仅供筛选参考，贵雇佣中心须自行核实资历并对最终聘用决定负全责。",
+          ],
+        },
+      ],
+      copyright: "© 2026 傭易做 (snexuslink.com) 版权所有",
+    },
     privacy: {
       title: "私隐政策",
       intro: "「傭易做」（由 NexusLink Limited 营运）承诺严格遵守香港特别行政区法例第 486 章《个人资料（私隐）条例》。",
@@ -1570,7 +1685,7 @@ const cmn: Messages = {
     emailLabel: "机构查询邮箱",
     whatsappLabel: "WhatsApp 专线",
     hours: "客服服务时间：星期一至日 09:00 - 20:00",
-    legal: { privacy: "私隐政策", terms: "服务条款", disclaimer: "免责声明" },
+    legal: { privacy: "私隐政策", terms: "服务条款", disclaimer: "免责声明", declaration: "服务使用声明" },
     rights: "版权所有。",
   },
   /** 登录后工作台（预约 / 面试 / 交流区）+ 资料补全 + 富文本编辑器文案 */
@@ -1795,6 +1910,12 @@ const cmn: Messages = {
       idCardRemove: "移除名片",
       idCardTooLarge: "名片文件超过 4MB 上限，请压缩或截图后再上传",
       idCardRequired: "请上传公司名片照片",
+      declarationIntro: "本人代表所属持牌雇佣中心，已完整阅读、明白并同意",
+      declarationLink: "《雇佣中心用户登记及每次登入服务使用声明》",
+      declarationTerms: "《服务条款》",
+      declarationPrivacy: "《私隐政策》",
+      declarationOutro: "，并确认遵守所有预约时限、扣票规则及私隐合规要求。",
+      declarationRequired: "请先阅读并勾选同意服务使用声明",
       submit: "提交并开始使用",
     },
     board: {
@@ -2145,6 +2266,7 @@ const cmn: Messages = {
       FILE_TOO_LARGE: "文件超过 4MB 上限，请压缩或截图后再上传",
       BAD_FORMAT: "格式不支持（仅限 JPG/PNG/PDF）",
       PROFILE_FIELDS_REQUIRED: "请填写申请人姓名、公司名称及劳工处登记编号",
+      DECLARATION_REQUIRED: "请先阅读并勾选同意《雇佣中心用户登记及每次登入服务使用声明》",
       IDCARD_REQUIRED: "请上传公司名片照片",
       IDCARD_BAD_FORMAT: "名片格式不支持（仅限 JPG/PNG/PDF）",
       IDCARD_TOO_LARGE: "名片文件超过 4MB 上限，请压缩后再上传",
@@ -2571,6 +2693,60 @@ const en: Messages = {
   },
   legal: {
     updated: "Last updated: December 2026",
+    declaration: {
+      title: "Agency User Registration & Service Use Declaration",
+      subtitle: "NexusLink (snexuslink.com) | Pure B2B Domestic Helper Back-office Support Platform",
+      effective: "Effective date: December 2026",
+      scope: "Applies to: Licensed Hong Kong employment agencies and verified partner employment agencies",
+      notice: "[Important] To protect the rights and interests of your agency and this platform, authorised staff of your agency must carefully read and tick to agree to all the terms below before first registering to activate the workspace and before each login to operate the NexusLink (snexuslink.com) system.",
+      sections: [
+        {
+          heading: "1. Confirmation of Pure B2B Licensed Employment Agency Eligibility",
+          lead: "",
+          bullets: [
+            "Institutional use only: NexusLink (snexuslink.com) is a pure business-to-business (B2B) back-office support platform for foreign domestic helpers (\"helpers\") and may only be used by employment agencies holding a valid Employment Agency Licence issued by the Hong Kong Special Administrative Region and verified partner employment agencies. Individual employers or unauthorised persons are strictly prohibited from logging in or arranging bookings on their behalf.",
+            "Qualification review and breach handling: A newly registered employment agency must submit a valid Employment Agency Licence and Business Registration Certificate for qualification review. If an account is found to be lent or transferred, information is misrepresented, or an individual employer registers under false pretences, the platform may immediately freeze or terminate the relevant account, and any remaining pass balance purchased will not be refunded.",
+          ],
+        },
+        {
+          heading: "2. Lawful Authorisation and Strict Confidentiality of Personal Data",
+          lead: "",
+          bullets: [
+            "Lawful authorisation warranty: Your agency warrants and undertakes that all personal data of helpers and employers uploaded, entered or transmitted through this platform (including the AI Video Interview System)—including but not limited to passport copies, Hong Kong identity cards, employment contracts, health reports, contact numbers, addresses and interview recordings—has been obtained from the relevant data subjects with clear and lawful authorisation in strict compliance with the Personal Data (Privacy) Ordinance (Cap. 486) of Hong Kong, permitting transfer of such data to third-party back-office service providers for service execution and system processing.",
+            "Data isolation and indemnity: The platform undertakes that all employment agency data is independently encrypted and isolated and will never be disclosed or resold to any industry competitor or unrelated third party. If any complaint, regulatory investigation or legal claim arises because your agency uploaded data without lawful authorisation from the data subject, your agency shall bear all legal liability and fully indemnify the platform for all losses suffered.",
+          ],
+        },
+        {
+          heading: "3. Core Rules on Prepaid Passes, Booking Deadlines and Non-refundable Deductions",
+          lead: "Your agency acknowledges and agrees to comply with the following operational, fee and pass-deduction rules:",
+          bullets: [
+            "Pass validity (1 year): All prepaid passes are valid for one (1) year (12 months) from the date of purchase. Any unused balance will automatically expire; topped-up amounts are non-refundable in cash and non-transferable to another employment agency.",
+            "Advance booking deadline (3 days): All back-office services must be booked through the workspace at least three (3) calendar days before the service date with complete documents (for urgent requests made less than 3 days in advance, please contact our customer service via WhatsApp first to check same-day availability).",
+            "Designated airport pickup slots: Airport pickup service has only two designated pickup slots each day: 11:00 AM and 3:00 PM.",
+            "Severe weather / flight delay rules (3 hours' notice): If severe weather, flight delay or cancellation prevents the helper from arriving on schedule to receive the service, your agency must notify the platform at least three (3) hours before the original service time to cancel or reschedule. If notice is given less than 3 hours beforehand or no notice is given, the system will automatically deduct the full pass cost for that service with no refund.",
+            "General rescheduling, lateness and absence rules: For changes not caused by weather or flight, notification of change or cancellation must be given at least 3 days before the service date. If notice is given less than 3 days beforehand, the helper fails to appear without reason (No-show), arrives more than 15 minutes late, or cannot enter Hong Kong or undergo medical examination due to incomplete documents, the platform will deduct the full pass cost for that service with no refund.",
+          ],
+        },
+        {
+          heading: "4. Service Execution Details and Additional Reimbursable Expenses",
+          lead: "",
+          bullets: [
+            "Pickup with accompanied medical examination (HK$550 per time): After the medical examination is completed, our coordinator will notify your agency immediately and assist in arranging a vehicle (Call car) to safely send the helper to the designated address; the relevant transport fare shall be borne by your agency or the employer.",
+            "In-home settlement handover (HK$1,000 per time): The service fee does not include transport expenses. Public transport or taxi fares incurred by our coordinator accompanying the helper to the designated location will be reimbursed against receipts.",
+            "Training service standards: \"On-the-job training\" (HK$100 per hour, minimum 4 hours) is delivered by experienced trainers in a language familiar to the helper; \"Indonesian nurse in-home training\" (from HK$500 per hour) is conducted in person by an Indonesian nurse with Hong Kong registered nurse qualifications.",
+          ],
+        },
+        {
+          heading: "5. Prohibition of Private Transactions (Anti-bypass) and Disclaimer",
+          lead: "",
+          bullets: [
+            "Promise against private transactions (anti-bypass): During the cooperation period and for twelve (12) months after its termination, your agency shall not bypass this platform to privately contact, solicit or hire field coordinators, medical escorts, dormitory managers or training trainers (including Indonesian nurses) assigned by this platform to provide similar services. In case of breach, the platform reserves the right to pursue legal liability and claim compensation.",
+            "Field services and AI system disclaimer: The platform accepts no legal or financial liability whatsoever for the personal conduct of helpers (including but not limited to leaving the group without permission, refusing to perform, concealing medical history or labour disputes with employers). Cloud videos of the AI Video Interview System only truthfully record the candidate's performance at the time of answering; AI-generated basic CVs, advanced CVs (AQ, EQ, personality and cognitive analysis) and assessment reports are algorithm-based estimates for screening reference only, and your agency must verify qualifications itself and bear full responsibility for final hiring decisions.",
+          ],
+        },
+      ],
+      copyright: "© 2026 NexusLink (snexuslink.com). All rights reserved.",
+    },
     privacy: {
       title: "Privacy Policy",
       intro:
@@ -2663,7 +2839,7 @@ const en: Messages = {
     emailLabel: "Agency enquiries",
     whatsappLabel: "WhatsApp hotline",
     hours: "Customer service: Mon–Sun 09:00 - 20:00",
-    legal: { privacy: "Privacy Policy", terms: "Terms of Service", disclaimer: "Disclaimer" },
+    legal: { privacy: "Privacy Policy", terms: "Terms of Service", disclaimer: "Disclaimer", declaration: "Service Declaration" },
     rights: "All rights reserved.",
   },
   /** Logged-in workspace (booking / interview / board) + profile onboarding + rich-text editor */
@@ -2891,6 +3067,12 @@ const en: Messages = {
       idCardRemove: "Remove business card",
       idCardTooLarge: "Business card file exceeds the 4MB limit—please compress or screenshot it first",
       idCardRequired: "Please upload a business card photo",
+      declarationIntro: "On behalf of my licensed employment agency, I have read, understood and agree to the",
+      declarationLink: "Agency User Registration & Service Use Declaration",
+      declarationTerms: "Terms of Service",
+      declarationPrivacy: "Privacy Policy",
+      declarationOutro: ", and confirm compliance with all booking deadlines, pass-deduction rules and privacy requirements.",
+      declarationRequired: "Please read and agree to the Service Use Declaration first",
       submit: "Submit and get started",
     },
     board: {
@@ -3245,6 +3427,7 @@ const en: Messages = {
       FILE_TOO_LARGE: "File exceeds the 4MB limit—please compress or screenshot it first",
       BAD_FORMAT: "Unsupported format (JPG/PNG/PDF only)",
       PROFILE_FIELDS_REQUIRED: "Please fill in applicant name, company name and Labour Department registration number",
+      DECLARATION_REQUIRED: "Please read and agree to the Agency User Registration & Service Use Declaration first",
       IDCARD_REQUIRED: "Please upload an ID card photo",
       IDCARD_BAD_FORMAT: "Unsupported ID card format (JPG/PNG/PDF only)",
       IDCARD_TOO_LARGE: "ID card file exceeds the 4MB limit—please compress it first",

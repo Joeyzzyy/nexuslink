@@ -19,6 +19,10 @@ export default function LoginPageClient() {
             <strong>機構專用提示：</strong>本平台僅限<strong>香港持牌僱傭中心</strong>使用，
             <strong>恕不接受個人僱主註冊</strong>。首次開戶後需上傳有效《職業介紹所牌照》作資格核實。
             使用本平台即表示你已閱讀並同意
+            <Link href="/declaration" className="font-bold text-[#2a8163] underline underline-offset-2 hover:text-[#35a07a]">
+              《服務使用聲明》
+            </Link>
+            、
             <Link href="/terms" className="font-bold text-[#2a8163] underline underline-offset-2 hover:text-[#35a07a]">
               《服務條款》
             </Link>

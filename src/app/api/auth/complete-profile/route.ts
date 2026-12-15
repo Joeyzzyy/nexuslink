@@ -1,5 +1,6 @@
 import { getSessionCustomer } from "@/lib/booking/auth";
 import { getSupabase, STORAGE_BUCKET } from "@/lib/booking/db";
+import { DECLARATION_VERSION } from "@/lib/booking/declaration";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +13,8 @@ function sanitizeFilename(name: string): string {
 
 /**
  * POST /api/auth/complete-profile
- * multipart: applicantName + companyName + labourRegNo + idCard（圖片/PDF ≤4MB）
- * 註冊後進入功能前必須補全嘅資料；已補全亦可調用更新。
+ * multipart: applicantName + companyName + labourRegNo + idCard（圖片/PDF ≤4MB）+ acceptDeclaration=1
+ * 註冊後進入功能前必須補全嘅資料；提交審核前必須同意服務使用聲明。
  */
 export async function POST(request: Request) {
   const customer = await getSessionCustomer(request);
@@ -45,6 +46,13 @@ export async function POST(request: Request) {
     );
   }
 
+  if (get("acceptDeclaration") !== "1") {
+    return Response.json(
+      { error: "請先閱讀並勾選同意《僱傭中心用戶登記及每次登入服務使用聲明》", code: "DECLARATION_REQUIRED" },
+      { status: 400 }
+    );
+  }
+
   const idCard = form.get("idCard");
   if (!(idCard instanceof File) || idCard.size === 0) {
     return Response.json({ error: "請上傳公司名片照片", code: "IDCARD_REQUIRED" }, { status: 400 });
@@ -66,6 +74,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "上傳失敗，請稍後再試" }, { status: 500 });
   }
 
+  const submittedAt = new Date().toISOString();
   const { error: updErr } = await supabase
     .from("customers")
     .update({
@@ -76,7 +85,10 @@ export async function POST(request: Request) {
       // 提交後重新進入待審核，清除上次拒絕原因
       profile_status: "pending",
       profile_reject_reason: null,
-      profile_submitted_at: new Date().toISOString(),
+      profile_submitted_at: submittedAt,
+      // 記錄服務使用聲明同意時間及版本（見 supabase/customer-declaration.sql）
+      declaration_accepted_at: submittedAt,
+      declaration_version: DECLARATION_VERSION,
     })
     .eq("id", customer.id);
   if (updErr) {
