@@ -107,10 +107,10 @@ export function parseInterviewReport(raw: string, questionCount = Number.MAX_SAF
   try {
     value = JSON.parse(raw);
   } catch {
-    throw new Error("AI 沒有返回有效 JSON");
+    throw new Error("人工智能沒有返回有效 JSON");
   }
   const parsed = record(value);
-  if (Object.keys(parsed).length === 0) throw new Error("AI 報告不是有效物件");
+  if (Object.keys(parsed).length === 0) throw new Error("人工智能報告不是有效物件");
   const decisionRow = record(parsed.decision);
   const claimChecks = rows(parsed.claimChecks, 8).map((row) => ({
     claim: text(row.claim, 200),
@@ -179,15 +179,17 @@ export function parseInterviewReport(raw: string, questionCount = Number.MAX_SAF
 }
 
 function reportPrompt(): string {
-  return `你是外傭中介的資深面試評估顧問，負責把原始履歷與視頻面試的文字轉寫整理成雇主可直接用於決策的證據型報告。全部使用專業、精煉的繁體中文。
+  return `你是外傭中介的資深面試評估顧問，負責把原始履歷與視頻面試的文字轉寫整理成雇主可直接用於決策的證據型報告。所有供雇主閱讀的內容只使用專業、精煉的繁體中文。
 
 核心原則：
 1. 只能根據輸入資料判斷，不得補全、美化或猜測。每項重要判斷必須有具體依據；資料不足寫「未核實」，不能把未提及當成缺點或風險。
 2. 你只看到文字，不能評價外貌、表情、聲線、眼神或肢體語言，也不能作醫療診斷。不得根據國籍、宗教、婚姻或家庭狀況推断工作能力。
-3. 區分「一致」、「部分一致」、「明顯矛盾」及「未核實」。矛盾必須同時列出履歷與面試原文；單純缺少資料不算矛盾。
-4. 引用面試答案時使用真實 Q 編號，questionRefs 只能是輸入中存在的題號。resumeEvidence 與 interviewEvidence 應盡量逐字摘錄短句，不得虛構引文。
-5. 優點不可空泛寫「勤勞、善良」；必須指出哪段經驗或哪項回答支持。風險必須有明確證據、可能影響及可執行的核實動作。一般缺漏放入 verificationPlan，不要包裝成高風險。
-6. 不生成總分、匹配百分比或文件沒有規定的數字評級。結論要直接、具體，避免重複逐題覆述。
+3. 區分「一致」、「部分一致」、「明顯矛盾」及「未核實」。矛盾必須同時列出履歷與面試證據；單純缺少資料不算矛盾。
+4. 引用面試答案時，questionRefs 只能是輸入中存在的題號。resumeEvidence 與 interviewEvidence 應摘錄能支持判斷的關鍵短句，不得虛構證據。
+5. 原始履歷或面試答案即使是英文或其他語言，所有證據、引文及分析也必須準確翻譯成繁體中文。不得保留英文詞語或句子、不得中英對照、不得附加英文原文；姓名、地名及機構名如沒有可靠中文譯名，可保留原文，不得自行音譯。
+6. 中文敘述不得出現 priority、consider、caution、insufficient、high、medium、low、consistent、partial、contradiction、unverified、strong、adequate、limited、recommended、possible 等內部代碼。決策等級只可寫在指定 JSON 欄位；rationale 等中文內容應寫「優先推進」、「可考慮」、「暫緩推進」或「資料不足」。
+7. 優點不可空泛寫「勤勞、善良」；必須指出哪段經驗或哪項回答支持。風險必須有明確證據、可能影響及可執行的核實動作。一般缺漏放入 verificationPlan，不要包裝成高風險。
+8. 不生成總分、匹配百分比或文件沒有規定的數字評級。結論要直接、具體，避免重複逐題覆述。
 
 決策等級：
 - priority：關鍵經歷有一致證據，且沒有未解釋的重大矛盾，可優先推進。
@@ -213,8 +215,8 @@ confidence 是現有證據對結論的支持程度，不是工人的分數。
     {
       "claim": "4至8項最重要的履歷主張，例如年資、前僱主、照顧對象、職責、語言或可到崗安排",
       "status": "consistent | partial | contradiction | unverified",
-      "resumeEvidence": "履歷原文短引；沒有則寫未提供",
-      "interviewEvidence": "面試原文短引；沒有則寫未提供",
+      "resumeEvidence": "履歷關鍵短句的繁體中文譯文；沒有則寫未提供",
+      "interviewEvidence": "面試關鍵短句的繁體中文譯文；沒有則寫未提供",
       "questionRefs": [1],
       "analysis": "一致或不一致的具体原因"
     }
@@ -269,7 +271,7 @@ export async function generateReport(
   qaList: { question: string; answer: string }[]
 ): Promise<InterviewReport> {
   const provider = getInterviewLlmProvider();
-  if (!hasInterviewLlm() || provider === "none") return emptyReport("文本 AI 未配置，未生成報告。");
+  if (!hasInterviewLlm() || provider === "none") return emptyReport("人工智能文本服務未配置，未生成報告。");
   const isMiniMax = provider === "minimax" || provider === "openhubs";
   const model = isMiniMax
     ? process.env.INTERVIEW_REPORT_MODEL || "MiniMax-M4"
@@ -288,7 +290,7 @@ export async function generateReport(
     provider,
     model,
   });
-  const qa = qaList.map((item, index) => `Q${index + 1} ${item.question}\nA：${item.answer}`).join("\n\n");
+  const qa = qaList.map((item, index) => `第${index + 1}題：${item.question}\n回答：${item.answer}`).join("\n\n");
   const userPrompt = `工人姓名：${workerName}\n\n【原始履歷】\n${resumeText || "（無履歷文字）"}\n\n【面試問答】\n${qa}`;
   const raw = await callReportModel(reportPrompt(), userPrompt);
   try {

@@ -46,7 +46,7 @@ describe("interview decision report", () => {
   });
 
   it("rejects malformed JSON", () => {
-    expect(() => parseInterviewReport("not-json")).toThrow("AI 沒有返回有效 JSON");
-    expect(() => parseInterviewReport("[]")).toThrow("AI 報告不是有效物件");
+    expect(() => parseInterviewReport("not-json")).toThrow("人工智能沒有返回有效 JSON");
+    expect(() => parseInterviewReport("[]")).toThrow("人工智能報告不是有效物件");
   });
 });

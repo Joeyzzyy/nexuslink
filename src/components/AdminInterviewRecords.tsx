@@ -221,7 +221,7 @@ const PRIORITY_META = {
 
 function QuestionRefs({ refs }: { refs: number[] }) {
   if (refs.length === 0) return null;
-  return <div className="interview-report-refs">面試依據：{refs.map((ref) => `Q${ref}`).join("、")}</div>;
+  return <div className="interview-report-refs">面試依據：{refs.map((ref) => `第${ref}題`).join("、")}</div>;
 }
 
 function ReportSection({ title, children }: { title: string; children: React.ReactNode }) {
@@ -247,7 +247,6 @@ function InterviewReportContent({
           <Space wrap size={8}>
             <Tag color={DECISION_META[r.decision.level].color}>{DECISION_META[r.decision.level].label}</Tag>
             <Tag>結論置信度：{CONFIDENCE_LABELS[r.decision.confidence]}</Tag>
-            {r.model && <Tag color="geekblue">AI：{r.model}</Tag>}
           </Space>
           <Typography.Paragraph>{r.decision.rationale}</Typography.Paragraph>
           <Typography.Text type="secondary">置信度依據：{r.decision.confidenceReason}</Typography.Text>
@@ -1070,7 +1069,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                     className="interview-cv-result"
                     extra={
                       <Button size="small" onClick={() => printInterviewReport(`report-result-${iv.id}`)}>
-                        列印 / 保存 PDF
+                        列印／儲存文件
                       </Button>
                     }
                   >
@@ -1116,7 +1115,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                           {tr.cvDownload}
                         </Button>
                         <Button size="small" onClick={() => printInterviewReport(`cv-result-${iv.id}`)}>
-                          列印 / 保存 PDF
+                          列印／儲存文件
                         </Button>
                         </Space>
                       }
@@ -1262,7 +1261,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                     className="interview-cv-result"
                     extra={
                       <Button size="small" onClick={() => printInterviewReport(`assessments-result-${iv.id}`)}>
-                        列印 / 保存 PDF
+                        列印／儲存文件
                       </Button>
                     }
                   >
