@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Camera,
   CircleCheck,
   ImagePlus,
   Languages,
@@ -92,6 +93,14 @@ interface PhotoEntry {
   uploading: boolean;
 }
 
+/** 面試結尾合規聲明負載：手寫簽名 + 即時自拍路徑 + 明確勾選聲明 */
+interface AttestationPayload {
+  signaturePath: string;
+  selfiePath: string;
+  declarationAccepted: true;
+  lang: string;
+}
+
 type Phase =
   | { name: "loading" }
   | { name: "error"; message: string }
@@ -103,6 +112,7 @@ type Phase =
   | { name: "memoryWait" }
   | { name: "supplement" }
   | { name: "photos" }
+  | { name: "attestation" }
   | { name: "processing"; step: "upload" | "submit"; pct: number }
   | { name: "submitted" }
   | { name: "finished" };
@@ -241,6 +251,16 @@ export default function InterviewClient({ token }: { token: string }) {
   const perqBusyRef = useRef(false);
   const perqAutoStopRef = useRef(0);
   const supplementSaveRef = useRef(0);
+
+  // 面試結尾：手寫簽名、即時自拍與自願參與聲明
+  const [signatureInk, setSignatureInk] = useState(false);
+  const [selfie, setSelfie] = useState<{ blob: Blob; preview: string } | null>(null);
+  const [declarationChecked, setDeclarationChecked] = useState(false);
+  const signatureCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const signatureSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
+  const signatureDrawingRef = useRef(false);
+  const signatureLastRef = useRef<{ x: number; y: number } | null>(null);
+  const selfieVideoRef = useRef<HTMLVideoElement | null>(null);
 
   // 後台作答同步隊列：普通題錄完即刻前進，上傳/提交喺背景完成
   const queueRef = useRef<AnswerQueue | null>(null);
@@ -587,7 +607,7 @@ export default function InterviewClient({ token }: { token: string }) {
 
   // ---------- 設備檢查：鏡頭 + 咪高峰 ----------
   const attachStream = (stream: MediaStream) => {
-    for (const ref of [setupVideoRef, liveVideoRef]) {
+    for (const ref of [setupVideoRef, liveVideoRef, selfieVideoRef]) {
       if (ref.current) {
         ref.current.srcObject = stream;
         ref.current.muted = true;
@@ -599,12 +619,18 @@ export default function InterviewClient({ token }: { token: string }) {
   // 作答階段掛載後，畫中畫 video 元素係新節點，需重新綁定流（setup 階段綁定嘅係舊節點）
   useEffect(() => {
     if (
-      (phase.name === "question" || phase.name === "perq" || phase.name === "photos") &&
+      (phase.name === "question" || phase.name === "perq" || phase.name === "photos" || phase.name === "attestation") &&
       streamRef.current
     ) {
       attachStream(streamRef.current);
     }
-  }, [phase.name]);
+    // 重拍自拍時 video 元素會重新掛載，需要再次綁定鏡頭流
+    if (phase.name === "attestation" && !selfie && streamRef.current && selfieVideoRef.current) {
+      selfieVideoRef.current.srcObject = streamRef.current;
+      selfieVideoRef.current.muted = true;
+      void selfieVideoRef.current.play().catch(() => {});
+    }
+  }, [phase.name, selfie]);
 
   // 上傳堵頁：processing（上傳 + 提交）期間、或後台隊列有未同步作答時，攔截關閉/刷新/返回
   useEffect(() => {
@@ -805,8 +831,9 @@ export default function InterviewClient({ token }: { token: string }) {
       await persistFlow({ currentIndex: nextIndex, step: "photos" });
       return;
     }
-    await persistFlow({ currentIndex: nextIndex, step: "perq" });
-    await submitPerqSession();
+    // 所有必答題完成：先做結尾簽名、即時自拍及聲明，再提交面試
+    setPhase({ name: "attestation" });
+    await persistFlow({ currentIndex: nextIndex, step: "attestation" });
   };
 
   const advanceAfterAnswer = async (item: PerqItem) => {
@@ -1033,9 +1060,171 @@ export default function InterviewClient({ token }: { token: string }) {
     }
   };
 
-  /** 逐題模式最終提交：先等後台隊列同步完，再附上作品照片 → 觸發報告/CV 後台任務 */
-  const submitPerqSession = async () => {
+  // ---------- 面試結尾：手寫簽名 / 即時自拍 / 自願參與聲明 ----------
+  const initSignatureCanvas = useCallback(() => {
+    const canvas = signatureCanvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(240, Math.round(rect.width || 560));
+    const height = 180;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    signatureSizeRef.current = { width, height };
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+    ctx.strokeStyle = "#161b2e";
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+  }, []);
+
+  // 進入聲明階段：初始化白底簽名畫布；重入時清空簽名，避免空白畫布被誤當已簽
+  useEffect(() => {
+    if (phase.name !== "attestation") return;
+    const id = window.setTimeout(() => {
+      initSignatureCanvas();
+      signatureDrawingRef.current = false;
+      signatureLastRef.current = null;
+      setSignatureInk(false);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [phase.name, initSignatureCanvas]);
+
+  const signaturePoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+
+  const onSignatureDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = e.currentTarget;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    e.preventDefault();
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      /* 忽略不支援 pointer capture 的瀏覽器 */
+    }
+    const p = signaturePoint(e);
+    signatureDrawingRef.current = true;
+    signatureLastRef.current = p;
+    ctx.fillStyle = "#161b2e";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    if (!signatureInk) setSignatureInk(true);
+  };
+
+  const onSignatureMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!signatureDrawingRef.current) return;
+    const last = signatureLastRef.current;
+    const ctx = e.currentTarget.getContext("2d");
+    if (!last || !ctx) return;
+    e.preventDefault();
+    const p = signaturePoint(e);
+    ctx.strokeStyle = "#161b2e";
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    signatureLastRef.current = p;
+  };
+
+  const onSignatureUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!signatureDrawingRef.current) return;
+    signatureDrawingRef.current = false;
+    signatureLastRef.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* 忽略 */
+    }
+  };
+
+  const clearSignature = () => {
+    const canvas = signatureCanvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (canvas && ctx) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const { width, height } = signatureSizeRef.current;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width || 560, height || 180);
+      ctx.strokeStyle = "#161b2e";
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+    }
+    signatureDrawingRef.current = false;
+    signatureLastRef.current = null;
+    setSignatureInk(false);
+  };
+
+  /** 從實時鏡頭畫面截取自拍（不接受檔案上傳） */
+  const captureSelfie = async () => {
+    const video = selfieVideoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setError(t("attestationNeedSelfie"));
+      return;
+    }
+    const targetW = 720;
+    const targetH = 960;
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    let sx = 0;
+    let sy = 0;
+    let sw = vw;
+    let sh = vh;
+    if (vw / vh > targetW / targetH) {
+      sw = vh * (targetW / targetH);
+      sx = (vw - sw) / 2;
+    } else {
+      sh = vw / (targetW / targetH);
+      sy = (vh - sh) / 2;
+    }
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, targetW, targetH);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    if (!blob) {
+      setError(t("attestationUploadFailed"));
+      return;
+    }
+    if (selfie) URL.revokeObjectURL(selfie.preview);
+    setSelfie({ blob, preview: URL.createObjectURL(blob) });
+    setError("");
+  };
+
+  const retakeSelfie = () => {
+    if (selfie) URL.revokeObjectURL(selfie.preview);
+    setSelfie(null);
+    setError("");
+  };
+
+  /** 照片步驟完成後：進入簽名、自拍及聲明，而不是直接提交 */
+  const goToAttestation = async () => {
     if (busy) return;
+    setError("");
+    try {
+      await persistFlow({ step: "attestation" });
+      setPhase({ name: "attestation" });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "進度保存失敗");
+    }
+  };
+
+  /** 逐題模式最終提交：先等後台隊列同步完，再附上作品照片及結尾聲明 → 觸發報告/CV 後台任務 */
+  const submitPerqSession = async (attestation: AttestationPayload) => {
     setBusy(true);
     setError("");
     try {
@@ -1059,24 +1248,25 @@ export default function InterviewClient({ token }: { token: string }) {
       const res = await fetch(`/api/interview/${token}/session`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "per-question", photos }),
+        body: JSON.stringify({ mode: "per-question", photos, attestation }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "提交失敗");
       stopStream();
       setPhase({ name: "submitted" });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "提交失敗，請稍後再試");
+      const message = e instanceof Error ? e.message : "提交失敗，請稍後再試";
+      setError(message);
       if (flowStateRef.current.memory.timedOut) {
         restartMemoryTest();
-      } else if (info?.plan === "advanced") {
-        if (hasPortfolio) setPhase({ name: "photos" });
-        else setPhase({ name: "supplement" });
-      } else if (memoryItems.instruction && memoryItems.recall && flowStateRef.current.memory.status !== "completed") {
-        setPhase({ name: "memoryWait" });
-      } else {
+      } else if (info?.plan === "advanced" && flowStateRef.current.supplement.status !== "completed") {
+        setPhase({ name: "supplement" });
+      } else if (/必答題|延遲記憶|僱主|補充資料/.test(message)) {
         setPerqIndex(Math.max(0, perqList.length - 1));
         setPhase({ name: "perq" });
+      } else {
+        // 其他錯誤（上傳/網絡）：留在聲明頁讓用戶重試提交
+        setPhase({ name: "attestation" });
       }
     } finally {
       setBusy(false);
@@ -1139,8 +1329,7 @@ export default function InterviewClient({ token }: { token: string }) {
     });
 
   /** 完成面試：停止錄製 → 整段影片 + 音頻上傳 → 後端統一轉寫切分 → 生成報告 */
-  const submitSession = async () => {
-    if (busy) return;
+  const submitSession = async (attestation: AttestationPayload) => {
     setBusy(true);
     setError("");
     try {
@@ -1189,7 +1378,7 @@ export default function InterviewClient({ token }: { token: string }) {
       const res = await fetch(`/api/interview/${token}/session`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoPath: urlData.path, audioPath, events: eventsRef.current }),
+        body: JSON.stringify({ videoPath: urlData.path, audioPath, events: eventsRef.current, attestation }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "提交失敗");
@@ -1197,10 +1386,60 @@ export default function InterviewClient({ token }: { token: string }) {
       stopStream();
       // 已提交：AI 後台解析中，用戶可以即刻閂頁
       setPhase({ name: "submitted" });
-    } catch {
-      setError("提交失敗，請稍後再試");
-      setPhase({ name: "question" });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "提交失敗，請稍後再試");
+      setPhase({ name: "attestation" });
     } finally {
+      setBusy(false);
+    }
+  };
+
+  /** 提交面試結尾聲明：上傳簽名 PNG 及即時自拍 JPG，再按模式觸發最終提交 */
+  const submitAttestation = async () => {
+    if (busy) return;
+    if (!selfie) {
+      setError(t("attestationNeedSelfie"));
+      return;
+    }
+    if (!signatureInk || !signatureCanvasRef.current) {
+      setError(t("attestationNeedSign"));
+      return;
+    }
+    if (!declarationChecked) {
+      setError(t("attestationNeedConsent"));
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const canvas = signatureCanvasRef.current;
+      const signatureBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!signatureBlob || signatureBlob.size === 0) throw new Error(t("attestationUploadFailed"));
+      const uploadOne = async (key: "signature" | "selfie", blob: Blob): Promise<string> => {
+        const res = await fetch(`/api/interview/${token}/upload-url`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: "attestation",
+            attestationKey: key,
+            size: blob.size,
+            contentType: blob.type || (key === "signature" ? "image/png" : "image/jpeg"),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || t("attestationUploadFailed"));
+        await uploadWithProgress(data.signedUrl, blob, () => {});
+        return data.path as string;
+      };
+      const [signaturePath, selfiePath] = await Promise.all([
+        uploadOne("signature", signatureBlob),
+        uploadOne("selfie", selfie.blob),
+      ]);
+      const payload: AttestationPayload = { signaturePath, selfiePath, declarationAccepted: true, lang };
+      if (isPerq) await submitPerqSession(payload);
+      else await submitSession(payload);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("attestationUploadFailed"));
       setBusy(false);
     }
   };
@@ -1819,14 +2058,116 @@ export default function InterviewClient({ token }: { token: string }) {
           </p>
         )}
         <div className="mt-6 flex flex-col gap-2.5">
-          <button type="button" onClick={() => void submitPerqSession()} disabled={busy} className={BTN_PRIMARY}>
+          <button type="button" onClick={() => void goToAttestation()} disabled={busy} className={BTN_PRIMARY}>
             <Send size={15} aria-hidden="true" />
             {t("submitFinal")}
           </button>
-          <button type="button" onClick={() => void submitPerqSession()} disabled={busy} className={BTN_OUTLINE}>
+          <button type="button" onClick={() => void goToAttestation()} disabled={busy} className={BTN_OUTLINE}>
             {t("skipPhotos")}
           </button>
         </div>
+      </>
+    );
+  } else if (phase.name === "attestation") {
+    // 面試結尾：即時自拍 + 手寫簽名 + 自願參與及回答真實聲明（全部必填）
+    const canSubmit = Boolean(selfie) && signatureInk && declarationChecked && !busy;
+    body = (
+      <>
+        <LangSelector lang={lang} onChange={changeLang} label={t("langLabel")} />
+        <h1 className="text-[19px] font-bold text-[#161b2e]">{t("attestationTitle")}</h1>
+        <p className="mt-3 text-[13.5px] leading-[1.8] text-[#5d6b85]">{t("attestationDesc")}</p>
+
+        {/* 即時自拍：必須由實時鏡頭拍下，不提供檔案上傳 */}
+        <div className="mt-5">
+          <p className="text-[13px] font-bold text-[#161b2e]">{t("selfieTitle")}</p>
+          <div className="relative mt-2 overflow-hidden rounded-2xl border border-[#e6e9f2] bg-black">
+            {selfie ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={selfie.preview}
+                alt={t("selfieTitle")}
+                className="aspect-[3/4] max-h-[36vh] w-full object-cover"
+              />
+            ) : (
+              <video
+                ref={selfieVideoRef}
+                playsInline
+                muted
+                className="aspect-[3/4] max-h-[36vh] w-full -scale-x-100 object-cover"
+              />
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => (selfie ? retakeSelfie() : void captureSelfie())}
+            disabled={busy}
+            className={`${BTN_OUTLINE} mt-2.5 !py-2.5`}
+          >
+            <Camera size={15} aria-hidden="true" />
+            {selfie ? t("selfieRetake") : t("selfieCapture")}
+          </button>
+        </div>
+
+        {/* 手寫簽名 */}
+        <div className="mt-5">
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] font-bold text-[#161b2e]">{t("signatureTitle")}</p>
+            <button
+              type="button"
+              onClick={clearSignature}
+              disabled={busy || !signatureInk}
+              className="cursor-pointer text-[12px] font-semibold text-[#5d6b85] underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {t("signatureClear")}
+            </button>
+          </div>
+          <p className="mt-1 text-[12px] text-[#8b95ad]">{t("signatureHint")}</p>
+          <div className="mt-2 overflow-hidden rounded-2xl border border-dashed border-[#c8cfdd] bg-white">
+            <canvas
+              ref={signatureCanvasRef}
+              aria-label={t("signatureTitle")}
+              className="block h-[180px] w-full touch-none cursor-crosshair"
+              onPointerDown={onSignatureDown}
+              onPointerMove={onSignatureMove}
+              onPointerUp={onSignatureUp}
+              onPointerCancel={onSignatureUp}
+            />
+          </div>
+        </div>
+
+        {/* 自願參與及回答真實聲明 */}
+        <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e6e9f2] bg-[#f8f9fc] p-4">
+          <input
+            type="checkbox"
+            checked={declarationChecked}
+            onChange={(e) => setDeclarationChecked(e.target.checked)}
+            disabled={busy}
+            className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-[#35a07a]"
+          />
+          <span className="text-[13px] font-semibold leading-[1.8] text-[#3d4763]">
+            {t("declarationLabel")}
+          </span>
+        </label>
+
+        {error && (
+          <p className="mt-4 rounded-xl border border-[#f2caca] bg-[#fdf0f0] px-4 py-3 text-[13px] leading-[1.7] text-[#b03a3a]">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={() => void submitAttestation()}
+          disabled={!canSubmit}
+          className={`${BTN_PRIMARY} mt-6`}
+        >
+          {busy ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+          ) : (
+            <Send size={15} aria-hidden="true" />
+          )}
+          {t("submitFinal")}
+        </button>
       </>
     );
   } else {
@@ -1927,7 +2268,8 @@ export default function InterviewClient({ token }: { token: string }) {
                   setConfirmFinish(true);
                   return;
                 }
-                void submitSession();
+                setError("");
+                setPhase({ name: "attestation" });
               }}
               disabled={busy}
               className={`${BTN_PRIMARY} flex-1`}

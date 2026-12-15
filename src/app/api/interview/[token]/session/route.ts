@@ -17,6 +17,7 @@ import {
   missingRequiredRuntimeKeys,
   restoreFlowState,
 } from "@/lib/interview/flow";
+import { buildStoredAttestation, parseAttestationInput } from "@/lib/interview/attestation";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300; // 後台任務：整場音頻轉寫（可能 10+ 分鐘）+ 切分 + 報告
@@ -60,6 +61,7 @@ export async function POST(
     audioPath?: string;
     events?: { questionId?: string; at?: number }[];
     photos?: { kind?: string; label?: string; path?: string }[];
+    attestation?: unknown;
   };
   try {
     body = await request.json();
@@ -147,6 +149,30 @@ export async function POST(
     }
   }
 
+  // 面試結尾合規聲明：任何模式都必須具備手寫簽名、實時自拍及明確勾選聲明，
+  // 且兩個檔案需已實際上傳到本場面試的 attestation 目錄。
+  const attestationInput = parseAttestationInput(body.attestation, interview.id);
+  if (!attestationInput) {
+    return Response.json(
+      { error: "請先完成手寫簽名、即時自拍並確認自願參與聲明後再提交面試" },
+      { status: 400 }
+    );
+  }
+  const { data: attestationFiles, error: attestationListErr } = await supabase.storage
+    .from(INTERVIEW_BUCKET)
+    .list(`attestation/${interview.id}`, { limit: 20 });
+  if (attestationListErr) {
+    console.error("[interview] 聲明檔案檢查失敗:", attestationListErr);
+    return Response.json({ error: "聲明檔案檢查失敗，請重試" }, { status: 500 });
+  }
+  const uploadedNames = new Set((attestationFiles || []).map((f) => f.name));
+  const signatureName = attestationInput.signaturePath.split("/").pop() || "";
+  const selfieName = attestationInput.selfiePath.split("/").pop() || "";
+  if (!uploadedNames.has(signatureName) || !uploadedNames.has(selfieName)) {
+    return Response.json({ error: "簽名或自拍尚未上傳完成，請重試" }, { status: 409 });
+  }
+  const attestation = buildStoredAttestation(attestationInput);
+
   const photosPayload = photos.length > 0 ? photos : null;
   // 整場模式校驗後 videoPath 必存在；after() 閉包內 TS 無法收窄，先落本地常量
   const sessionVideoPath = videoPath ?? "";
@@ -154,7 +180,7 @@ export async function POST(
   // ---- 認領提交：第一句 update 成功先代表本請求獨佔後台任務 ----
   const { data: claimed, error: claimErr } = await supabase
     .from("interviews")
-    .update({ status: "processing" })
+    .update({ status: "processing", attestation })
     .eq("id", interview.id)
     .in("status", ["pending", "in_progress"])
     .select("id");

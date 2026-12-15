@@ -877,6 +877,16 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
           mode?: string | null;
           cv?: WorkerCvAny | null;
           photos?: { kind: string; label: string; path: string; url: string | null }[];
+          attestation?: {
+            signaturePath: string;
+            selfiePath: string;
+            signatureUrl: string | null;
+            selfieUrl: string | null;
+            declarationAccepted: boolean;
+            declarationVersion: string | null;
+            acceptedAt: string | null;
+            lang: string | null;
+          } | null;
           assessments?: AssessmentEntry[];
           generation_errors?: { stage?: string; message?: string }[];
         };
@@ -1387,6 +1397,49 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                         </figure>
                         );
                       })}
+                    </div>
+                  </Card>
+                )}
+                {/* 面試結尾：即時自拍 + 手寫簽名 + 自願參與及回答真實聲明 */}
+                {d.interview.attestation?.declarationAccepted && (
+                  <Card size="small" title="面試簽名及聲明" style={{ background: "#f6ffed" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                      <figure style={{ margin: 0, width: 160 }}>
+                        {d.interview.attestation.selfieUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={d.interview.attestation.selfieUrl}
+                            alt="面試即時自拍"
+                            style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 8, border: "1px solid #e6e9f2" }}
+                          />
+                        ) : (
+                          <div className="interview-photo-missing" style={{ width: "100%", height: 180, borderRadius: 8, background: "#eee" }}>
+                            自拍未能載入
+                          </div>
+                        )}
+                        <figcaption style={{ fontSize: 12, color: "#5d6b85", marginTop: 4 }}>即時自拍</figcaption>
+                      </figure>
+                      <figure style={{ margin: 0, flex: "1 1 240px", minWidth: 200 }}>
+                        {d.interview.attestation.signatureUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={d.interview.attestation.signatureUrl}
+                            alt="面試手寫簽名"
+                            style={{ width: "100%", height: 180, objectFit: "contain", background: "#fff", borderRadius: 8, border: "1px solid #e6e9f2" }}
+                          />
+                        ) : (
+                          <div className="interview-photo-missing" style={{ width: "100%", height: 180, borderRadius: 8, background: "#eee" }}>
+                            簽名未能載入
+                          </div>
+                        )}
+                        <figcaption style={{ fontSize: 12, color: "#5d6b85", marginTop: 4 }}>手寫簽名</figcaption>
+                      </figure>
+                    </div>
+                    <div style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.8, color: "#3d4763" }}>
+                      <div>聲明：面試者確認是自願決定錄製回答參與本次面試，所有回答內容均為真實。</div>
+                      {d.interview.attestation.acceptedAt && (
+                        <div>確認時間：{new Date(d.interview.attestation.acceptedAt).toLocaleString("zh-HK")}</div>
+                      )}
                     </div>
                   </Card>
                 )}

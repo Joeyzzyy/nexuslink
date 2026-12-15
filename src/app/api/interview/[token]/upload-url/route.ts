@@ -9,6 +9,11 @@ import {
   VIDEO_ACCEPT,
 } from "@/lib/interview/store";
 import { getMemoryRuntimeItems, restoreFlowState } from "@/lib/interview/flow";
+import {
+  attestationPath,
+  MAX_ATTESTATION_SIZE,
+  type AttestationKey,
+} from "@/lib/interview/attestation";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +32,7 @@ const RUNTIME_KEY_RE = /^[A-Za-z0-9-]{1,96}$/;
  *  - 整場錄製：{ kind: "session", size, contentType }
  *  - 逐題錄製：{ kind: "question", questionId, attempt?, size, contentType }
  *  - 作品照片：{ kind: "photo", photoKey, size, contentType }  photoKey: dish-1 / dish-2 / dish-3 / work-1 / work-2
+ *  - 面試結尾聲明：{ kind: "attestation", attestationKey: "signature" | "selfie", size, contentType }
  * 生成 Supabase 簽名上傳 URL（瀏覽器直傳，繞開 Vercel 4.5 兆字節 限制）。
  * contentType 支持視頻（webm/mp4）、audio/wav（客戶端提取嘅純音頻）及作品照片（jpeg/png）。
  */
@@ -49,6 +55,7 @@ export async function POST(
     runtimeKey?: string;
     attempt?: number;
     photoKey?: string;
+    attestationKey?: string;
     size?: number;
     contentType?: string;
   };
@@ -121,6 +128,16 @@ export async function POST(
     }
     const ext = baseType === "image/png" ? "png" : "jpg";
     path = `photos/${interview.id}/${body.photoKey}.${ext}`;
+  } else if (body.kind === "attestation") {
+    // 面試結尾聲明：手寫簽名 / 實時自拍（jpeg/png）；per-question 與 continuous 模式均適用
+    if (!isPhoto || (body.attestationKey !== "signature" && body.attestationKey !== "selfie")) {
+      return Response.json({ error: "缺少參數" }, { status: 400 });
+    }
+    if (body.size > MAX_ATTESTATION_SIZE) {
+      return Response.json({ error: "簽名或自拍超過 5 兆字節 上限" }, { status: 400 });
+    }
+    const ext = baseType === "image/png" ? "png" : "jpg";
+    path = attestationPath(interview.id, body.attestationKey as AttestationKey, ext);
   } else {
     return Response.json({ error: "缺少參數" }, { status: 400 });
   }

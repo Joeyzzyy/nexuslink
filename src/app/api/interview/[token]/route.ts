@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 const TOKEN_RE = /^[a-f0-9]{32}$/;
 const MAX_PATCH_BYTES = 16 * 1024;
 const LANGS: FlowLanguage[] = ["en", "id", "tl", "zh", "yue"];
-const STEPS: FlowStep[] = ["perq", "employerCount", "memoryWait", "supplement", "photos"];
+const STEPS: FlowStep[] = ["perq", "employerCount", "memoryWait", "supplement", "photos", "attestation"];
 
 async function findInterview(token: string) {
   if (!TOKEN_RE.test(token)) return null;

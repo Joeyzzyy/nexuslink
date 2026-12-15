@@ -11,7 +11,7 @@ export const MEMORY_TIMEOUT_SECONDS = 900;
 
 export type FlowPlan = "basic" | "advanced";
 export type FlowLanguage = "en" | "id" | "tl" | "zh" | "yue";
-export type FlowStep = "perq" | "employerCount" | "memoryWait" | "supplement" | "photos";
+export type FlowStep = "perq" | "employerCount" | "memoryWait" | "supplement" | "photos" | "attestation";
 export type MemoryStatus = "idle" | "waiting" | "ready" | "timeout" | "completed";
 
 export interface WorkerRubric {
@@ -308,7 +308,7 @@ export function restoreFlowState(value: unknown, nowMs = Date.now()): InterviewF
   if (!value || typeof value !== "object" || Array.isArray(value)) return initial;
   const raw = value as Record<string, unknown>;
   const languages: FlowLanguage[] = ["en", "id", "tl", "zh", "yue"];
-  const steps: FlowStep[] = ["perq", "employerCount", "memoryWait", "supplement", "photos"];
+  const steps: FlowStep[] = ["perq", "employerCount", "memoryWait", "supplement", "photos", "attestation"];
   const memoryRaw = raw.memory && typeof raw.memory === "object" && !Array.isArray(raw.memory)
     ? raw.memory as Record<string, unknown>
     : {};
