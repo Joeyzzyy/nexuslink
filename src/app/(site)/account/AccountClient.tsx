@@ -261,7 +261,9 @@ export default function AccountClient() {
 
   const rows: { channel: Channel; icon: typeof Mail; value: string | null }[] = [
     { channel: "email", icon: Mail, value: customer.email },
-    { channel: "phone", icon: Smartphone, value: customer.phone },
+    ...(customer.phone
+      ? [{ channel: "phone" as Channel, icon: Smartphone, value: customer.phone }]
+      : []),
   ];
 
   return (
@@ -315,19 +317,16 @@ export default function AccountClient() {
                     </p>
                   </div>
                   <Badge variant={bound ? "green" : "gray"}>{bound ? ta.bound : ta.notBound}</Badge>
-                  {channel === "phone" && !bound && (
-                    <Badge variant="gray">即將推出</Badge>
-                  )}
                   <div className="flex items-center gap-2">
-                    <Button
-                      variant={bound ? "outline" : "primary"}
-                      size="sm"
-                      disabled={channel === "phone" && !bound}
-                      title={channel === "phone" && !bound ? ta.smsComingSoon : undefined}
-                      onClick={() => setBindChannel(channel)}
-                    >
-                      {bound ? ta.change : ta.bind}
-                    </Button>
+                    {channel === "email" && (
+                      <Button
+                        variant={bound ? "outline" : "primary"}
+                        size="sm"
+                        onClick={() => setBindChannel(channel)}
+                      >
+                        {bound ? ta.change : ta.bind}
+                      </Button>
+                    )}
                     {bound && (
                       <Button
                         variant="danger"

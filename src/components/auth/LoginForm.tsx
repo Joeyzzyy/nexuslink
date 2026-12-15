@@ -1,17 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mail, Smartphone, ArrowLeft } from "lucide-react";
-import { Button, Field, Input, Tabs } from "@/components/ui";
+import { Mail, ArrowLeft } from "lucide-react";
+import { Button, Field, Input } from "@/components/ui";
 import { useLanguage } from "@/lib/i18n";
 import { apiErrorText } from "@/lib/i18n/api-errors";
 
-type Channel = "email" | "phone";
-
 /**
  * 登入 / 註冊表單（可嵌入彈窗或頁面）：
- * 電郵或手機短訊驗證碼，首次登入即自動開戶。
+ * 電郵驗證碼，首次登入即自動開戶。
  */
 export default function LoginForm({
   next,
@@ -24,7 +23,6 @@ export default function LoginForm({
   const router = useRouter();
   const { t } = useLanguage();
 
-  const [channel, setChannel] = useState<Channel>("email");
   const [identifier, setIdentifier] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"input" | "code">("input");
@@ -32,6 +30,7 @@ export default function LoginForm({
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState("");
   const [countdown, setCountdown] = useState(0);
+  const [agreed, setAgreed] = useState(true);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -39,23 +38,18 @@ export default function LoginForm({
     return () => clearTimeout(t);
   }, [countdown]);
 
-  const switchChannel = (c: Channel) => {
-    setChannel(c);
-    setStep("input");
-    setIdentifier("");
-    setCode("");
-    setDevCode("");
-    setError("");
-  };
-
   const sendCode = async () => {
+    if (!agreed) {
+      setError("請先閱讀並同意《服務使用聲明》");
+      return;
+    }
     setError("");
     setBusy(true);
     try {
       const res = await fetch("/api/auth/send-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channel, identifier }),
+        body: JSON.stringify({ channel: "email", identifier }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -73,13 +67,17 @@ export default function LoginForm({
   };
 
   const verify = async () => {
+    if (!agreed) {
+      setError("請先閱讀並同意《服務使用聲明》");
+      return;
+    }
     setError("");
     setBusy(true);
     try {
       const res = await fetch("/api/auth/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channel, identifier, code }),
+        body: JSON.stringify({ channel: "email", identifier, code }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -108,35 +106,15 @@ export default function LoginForm({
         else void verify();
       }}
     >
-      <Tabs
-        active={channel}
-        onChange={(k) => switchChannel(k as Channel)}
-        items={[
-          { key: "email", label: "電郵驗證碼", icon: <Mail size={14} aria-hidden="true" /> },
-          {
-            key: "phone",
-            label: "手機短訊（即將推出）",
-            icon: <Smartphone size={14} aria-hidden="true" />,
-            disabled: true,
-            disabledHint: "短訊登入即將開放，請先使用電郵登入",
-          },
-        ]}
-      />
-
-      <Field
-        label={channel === "email" ? "電郵地址" : "手機號碼"}
-        required
-        hint={channel === "phone" ? "香港號碼可直接輸入 8 位數字，系統自動補 +852" : undefined}
-      >
+      <Field label="電郵地址" required>
         <Input
-          type={channel === "email" ? "email" : "tel"}
-          inputMode={channel === "phone" ? "tel" : undefined}
+          type="email"
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
           disabled={step === "code"}
           required
-          placeholder={channel === "email" ? "請輸入電郵地址" : "9123 4567"}
-          icon={channel === "email" ? <Mail size={15} /> : <Smartphone size={15} />}
+          placeholder="請輸入電郵地址"
+          icon={<Mail size={15} />}
         />
       </Field>
 
@@ -161,9 +139,36 @@ export default function LoginForm({
         </>
       )}
 
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-[#f8f9fc] px-3.5 py-2.5 text-[12px] leading-[1.8] text-[#5d6b85]">
+        <input
+          type="checkbox"
+          checked={agreed}
+          onChange={(e) => {
+            setAgreed(e.target.checked);
+            setError("");
+          }}
+          className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer accent-[#35a07a]"
+        />
+        <span>
+          本人已閱讀並同意
+          <Link href="/declaration" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2a8163] underline underline-offset-2 hover:text-[#35a07a]">
+            《服務使用聲明》
+          </Link>
+          、
+          <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2a8163] underline underline-offset-2 hover:text-[#35a07a]">
+            《服務條款》
+          </Link>
+          及
+          <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2a8163] underline underline-offset-2 hover:text-[#35a07a]">
+            《私隱政策》
+          </Link>
+          。
+        </span>
+      </label>
+
       {error && <p className="text-[13px] font-medium text-red-600">{error}</p>}
 
-      <Button type="submit" size="lg" loading={busy} className="w-full">
+      <Button type="submit" size="lg" loading={busy} disabled={!agreed} className="w-full">
         {step === "input" ? "發送驗證碼" : "登入"}
       </Button>
 
@@ -180,11 +185,11 @@ export default function LoginForm({
             className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[#5d6b85] hover:text-[#161b2e]"
           >
             <ArrowLeft size={13} aria-hidden="true" />
-            換一個{channel === "email" ? "電郵" : "號碼"}
+            換一個電郵
           </button>
           <button
             type="button"
-            disabled={countdown > 0 || busy}
+            disabled={countdown > 0 || busy || !agreed}
             onClick={() => void sendCode()}
             className="cursor-pointer font-semibold text-[#35a07a] disabled:cursor-not-allowed disabled:text-[#8b95ad]"
           >

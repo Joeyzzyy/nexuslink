@@ -18,7 +18,7 @@ const yue = {
     account: "帳戶中心",
     logout: "登出",
     logoutTitle: "登出？",
-    logoutHint: "登出後需要重新驗證電郵或手機號才能再次登入。",
+    logoutHint: "登出後需要重新驗證電郵才能再次登入。",
     cancel: "取消",
     confirmLogout: "確定登出",
     openMenu: "打開菜單",
@@ -34,11 +34,11 @@ const yue = {
     subtitle: "專為香港持牌僱傭中心打造的一站式外傭後勤支援與人工智能視像面試平台。從機場接送、陪同驗身、短期住宿到上門培訓，網上 30 秒預約、專人實時跟進，助貴機構零壓力擴展業務。",
     ctaBook: "立即開通機構工作台",
     ctaServices: "瀏覽服務及收費",
-    trust: ["預付套票制・有效期 1 年", "訂單全程實時追蹤", "電郵／短訊雙通道極速登入", "專人對接・即時通訊即時匯報"],
+    trust: ["預付套票制・有效期 1 年", "訂單全程實時追蹤", "電郵驗證碼免密碼登入", "專人對接・即時通訊即時匯報"],
     highlights: [
       { title: "預付套票制", desc: "有效期 1 年・透明收費，餘額及單據隨時於工作台查閱。" },
       { title: "訂單全程實時追蹤", desc: "四階段進度實時更新，每個交接節點有跡可循。" },
-      { title: "雙通道極速登入", desc: "電郵／短訊 驗證碼免密碼開戶，機構數據嚴格隔離。" },
+      { title: "電郵極速登入", desc: "電郵驗證碼免密碼開戶，機構數據嚴格隔離。" },
       { title: "專人對接即時匯報", desc: "機場／體檢即時向貴公司報平安，即時通訊發送報告。" },
     ],
     syncStatus: "實時狀態同步",
@@ -131,7 +131,7 @@ const yue = {
     steps: [
       {
         title: "驗證碼註冊及核實",
-        desc: "輸入公司電郵或手提電話號碼接收驗證碼開戶，上傳《職業介紹所牌照》快速審批。",
+        desc: "輸入公司電郵接收驗證碼開戶，上傳《職業介紹所牌照》快速審批。",
       },
       {
         title: "購買預付套票",
@@ -281,7 +281,7 @@ const yue = {
         cat: "account",
         q: "開通機構賬戶需要什麼手續？審批需時多久？",
         a: [
-          "註冊流程簡便快捷：只需於網站輸入公司電郵或手提電話號碼接收驗證碼，即可建立基本賬戶。",
+          "註冊流程簡便快捷：只需於網站輸入公司電郵接收驗證碼，即可建立基本賬戶。",
           "為保障平台的純機構對機構性質，系統或專員會要求貴公司提供有效的《職業介紹所牌照》及商業登記證作資格核實，一般於 1 個工作天內完成審批。",
         ],
       },
@@ -289,7 +289,7 @@ const yue = {
         cat: "account",
         q: "一間僱傭中心可以開設多少個職員分賬戶？",
         a: [
-          "每個持牌機構賬戶均支援電郵及手機短訊雙通道登入，方便貴公司指定負責後勤或對接的職員登入工作台提交訂單及實時追蹤進度。",
+          "每個持牌機構賬戶均以電郵驗證碼登入，方便貴公司指定負責後勤或對接的職員登入工作台提交訂單及實時追蹤進度。",
           "如需為多位前線顧問開設獨立管理權限，歡迎聯絡客服專員進行配置。",
         ],
       },
@@ -1078,7 +1078,7 @@ const yue = {
       subtitle: "管理你的聯絡方式與賬戶設定",
       loginHint: "登入後即可管理你的聯絡方式與預約紀錄。",
       contactTitle: "聯絡方式",
-      contactDesc: "電郵與手機號均可用於驗證碼登入。賬戶必須至少保留一種聯絡方式，暫不支援註銷賬戶。",
+      contactDesc: "電郵可用於驗證碼登入。賬戶必須至少保留一種聯絡方式，暫不支援註銷賬戶。",
       email: "電郵",
       phone: "手機號",
       bound: "已綁定",
@@ -1086,7 +1086,6 @@ const yue = {
       change: "更換",
       bind: "綁定",
       unbind: "解綁",
-      smsComingSoon: "短訊驗證即將開放",
       keepOneHint: "賬戶必須至少保留一種聯絡方式",
       bookingsEntryTitle: "我的預約與套票",
       bookingsEntryDesc: "查看預約紀錄、套票餘額，發起新預約",
@@ -1158,7 +1157,7 @@ const cmn: Messages = {
     account: "账号中心",
     logout: "退出登录",
     logoutTitle: "退出登录？",
-    logoutHint: "退出后需要重新验证邮箱或手机号才能再次登录。",
+    logoutHint: "退出后需要重新验证邮箱才能再次登录。",
     cancel: "取消",
     confirmLogout: "确认退出",
     openMenu: "打开菜单",
@@ -1174,11 +1173,11 @@ const cmn: Messages = {
     subtitle: "专为香港持牌雇佣中心打造的一站式外佣后勤支援与 AI 视频面试平台。从机场接送、陪同验身、短期住宿到上门培训，网上 30 秒预约、专人实时跟进，助贵机构零压力扩展业务。",
     ctaBook: "立即开通机构工作台",
     ctaServices: "浏览服务及收费",
-    trust: ["预付套票制・有效期 1 年", "订单全程实时追踪", "邮箱／短信双通道极速登录", "专人对接・WhatsApp 即时汇报"],
+    trust: ["预付套票制・有效期 1 年", "订单全程实时追踪", "邮箱验证码免密码登录", "专人对接・WhatsApp 即时汇报"],
     highlights: [
       { title: "预付套票制", desc: "有效期 1 年・透明收费，余额及单据随时于工作台查阅。" },
       { title: "订单全程实时追踪", desc: "四阶段进度实时更新，每个交接节点有迹可循。" },
-      { title: "双通道极速登录", desc: "邮箱／SMS 验证码免密码开户，机构数据严格隔离。" },
+      { title: "邮箱极速登录", desc: "邮箱验证码免密码开户，机构数据严格隔离。" },
       { title: "专人对接即时汇报", desc: "机场／体检即时向贵公司报平安，WhatsApp 发送报告。" },
     ],
     syncStatus: "实时状态同步",
@@ -1271,7 +1270,7 @@ const cmn: Messages = {
     steps: [
       {
         title: "验证码注册及核实",
-        desc: "输入公司邮箱或手提电话号码接收验证码开户，上传《职业介绍所牌照》快速审批。",
+        desc: "输入公司邮箱接收验证码开户，上传《职业介绍所牌照》快速审批。",
       },
       {
         title: "购买预付套票",
@@ -1421,7 +1420,7 @@ const cmn: Messages = {
         cat: "account",
         q: "开通机构账户需要什么手续？审批需时多久？",
         a: [
-          "注册流程简便快捷：只需于网站输入公司邮箱或手提电话号码接收验证码，即可建立基本账户。",
+          "注册流程简便快捷：只需于网站输入公司邮箱接收验证码，即可建立基本账户。",
           "为保障平台的纯 B2B 性质，系统或专员会要求贵公司提供有效的《职业介绍所牌照》（Employment Agency Licence）及商业登记证作资格核实，一般于 1 个工作天内完成审批。",
         ],
       },
@@ -1429,7 +1428,7 @@ const cmn: Messages = {
         cat: "account",
         q: "一间雇佣中心可以开设多少个职员分账户？",
         a: [
-          "每个持牌机构账户均支援邮箱及手机短信双通道登录，方便贵公司指定负责后勤或对接的职员登录工作台提交订单及实时追踪进度。",
+          "每个持牌机构账户均以邮箱验证码登录，方便贵公司指定负责后勤或对接的职员登录工作台提交订单及实时追踪进度。",
           "如需为多位前线顾问开设独立管理权限，欢迎联络客服专员进行配置。",
         ],
       },
@@ -2219,7 +2218,7 @@ const cmn: Messages = {
       subtitle: "管理你的联系方式与账户设定",
       loginHint: "登录后即可管理你的联系方式与预约记录。",
       contactTitle: "联系方式",
-      contactDesc: "邮箱与手机号均可用于验证码登录。账户必须至少保留一种联系方式，暂不支持注销账户。",
+      contactDesc: "邮箱可用于验证码登录。账户必须至少保留一种联系方式，暂不支持注销账户。",
       email: "邮箱",
       phone: "手机号",
       bound: "已绑定",
@@ -2227,7 +2226,6 @@ const cmn: Messages = {
       change: "更换",
       bind: "绑定",
       unbind: "解绑",
-      smsComingSoon: "短信验证即将开放",
       keepOneHint: "账户必须至少保留一种联系方式",
       bookingsEntryTitle: "我的预约与套票",
       bookingsEntryDesc: "查看预约记录、套票余额，发起新预约",
@@ -2297,7 +2295,7 @@ const en: Messages = {
     account: "Account",
     logout: "Log out",
     logoutTitle: "Log out?",
-    logoutHint: "After logging out, you'll need to verify your email or phone number again to log back in.",
+    logoutHint: "After logging out, you'll need to verify your email again to log back in.",
     cancel: "Cancel",
     confirmLogout: "Confirm log out",
     openMenu: "Open menu",
@@ -2317,13 +2315,13 @@ const en: Messages = {
     trust: [
       "Prepaid pass packs · valid 1 year",
       "Real-time order tracking",
-      "Fast login via email or SMS",
+      "Fast login via email",
       "Dedicated coordinator · WhatsApp reports",
     ],
     highlights: [
       { title: "Prepaid pass packs", desc: "Valid for 1 year with transparent pricing. Check balances and receipts in your workspace anytime." },
       { title: "Real-time order tracking", desc: "Live updates across four stages, with a clear record of every handover." },
-      { title: "Fast dual-channel login", desc: "Passwordless email or SMS verification, with strictly isolated agency data." },
+      { title: "Fast email login", desc: "Passwordless email verification, with strictly isolated agency data." },
       { title: "Dedicated live reporting", desc: "Safe-arrival updates from airport and medical visits, with reports sent via WhatsApp." },
     ],
     syncStatus: "Live status sync",
@@ -2417,7 +2415,7 @@ const en: Messages = {
     steps: [
       {
         title: "Verify & register",
-        desc: "Register with a company email or SMS verification code, then upload your Employment Agency Licence for fast approval.",
+        desc: "Register with a company email verification code, then upload your Employment Agency Licence for fast approval.",
       },
       {
         title: "Buy prepaid pass packs",
@@ -2569,7 +2567,7 @@ const en: Messages = {
         cat: "account",
         q: "What does it take to open an agency account? How long does approval take?",
         a: [
-          "Registration is quick and easy: enter your company email or mobile number on the website, receive a verification code and your basic account is created.",
+          "Registration is quick and easy: enter your company email on the website, receive a verification code and your basic account is created.",
           "To safeguard the platform's pure B2B nature, our system or staff will ask for a valid Employment Agency Licence and Business Registration Certificate for verification. Approval is usually completed within 1 business day.",
         ],
       },
@@ -2577,7 +2575,7 @@ const en: Messages = {
         cat: "account",
         q: "How many staff sub-accounts can one agency open?",
         a: [
-          "Every licensed agency account supports both email and SMS login, so your designated back-office staff can sign in to submit orders and track progress in real time.",
+          "Every licensed agency account signs in with an email verification code, so your designated back-office staff can submit orders and track progress in real time.",
           "If you need separate management access for multiple front-line consultants, please contact our customer service team for configuration.",
         ],
       },
@@ -3380,7 +3378,7 @@ const en: Messages = {
       loginHint: "Log in to manage your contact methods and bookings.",
       contactTitle: "Contact methods",
       contactDesc:
-        "Both email and phone can be used for code login. Your account must keep at least one contact method; self-service account deletion isn't available yet.",
+        "Email is used for code login. Your account must keep at least one contact method; self-service account deletion isn't available yet.",
       email: "Email",
       phone: "Phone",
       bound: "Linked",
@@ -3388,7 +3386,6 @@ const en: Messages = {
       change: "Change",
       bind: "Link",
       unbind: "Unlink",
-      smsComingSoon: "SMS verification coming soon",
       keepOneHint: "Your account must keep at least one contact method",
       bookingsEntryTitle: "My bookings & passes",
       bookingsEntryDesc: "View bookings and pass balances, or make a new booking",

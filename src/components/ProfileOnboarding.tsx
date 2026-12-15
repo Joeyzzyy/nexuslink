@@ -24,7 +24,7 @@ export default function ProfileOnboarding({
   const [idCard, setIdCard] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [agreed, setAgreed] = useState(false);
+  const [agreed, setAgreed] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const onPick = (f: File | null) => {
