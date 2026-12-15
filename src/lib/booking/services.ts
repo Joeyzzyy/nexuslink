@@ -114,7 +114,7 @@ export const SERVICES: ServiceItem[] = [
     key: "pickup",
     label: "機場專人接送",
     description: "專員於指定時段（上午 11:00／下午 3:00）在香港國際機場接載外傭，安全送達指定僱傭中心或僱主地址。",
-    image: "/assets/工人接机.webp",
+    image: "/assets/airport-pickup.webp",
     includes: [
       "實時追蹤航班動態，專員於指定時段接機",
       "安全送達指定僱傭中心或僱主地址",
@@ -127,7 +127,7 @@ export const SERVICES: ServiceItem[] = [
     key: "combo",
     label: "接機連陪同驗身",
     description: "指定時段機場接載並陪同前往合作體檢中心，完成後協助代叫車輛送往指定地址，體檢報告經 即時通訊 直發貴公司。",
-    image: "/assets/验身接机.webp",
+    image: "/assets/pickup-medical-exam.webp",
     includes: [
       "指定時段機場接載並陪同前往合作體檢中心",
       "體檢完成後即時通知貴公司，並協助代叫車輛送往指定地址（車費自付）",
@@ -140,7 +140,7 @@ export const SERVICES: ServiceItem[] = [
     key: "settlement",
     label: "上門辦理離職交接",
     description: "專員準時上門協助辦理完約／離職交接，安全護送外傭離開並前往指定地點；陪同車費憑單實報實銷。",
-    image: "/assets/上门接走姐姐.webp",
+    image: "/assets/settlement-handover.webp",
     includes: [
       "專員準時上門協助辦理完約／離職交接",
       "安全護送外傭離開並前往指定地點",
@@ -167,7 +167,7 @@ export const SERVICES: ServiceItem[] = [
     key: "nurse-training",
     label: "印尼護士上門培訓",
     description: "由具備香港註冊護士資格的印尼籍護士親自上門，以母語一對一指導照顧長者、嬰幼兒或特殊護理。",
-    image: "/assets/印尼护士上门培训.webp",
+    image: "/assets/indonesian-nurse-training.webp",
     includes: [
       "由具備香港註冊護士資格的印尼籍護士親自上門",
       "母語一對一指導照顧長者、嬰幼兒或特殊護理",
@@ -189,7 +189,7 @@ export const SERVICES: ServiceItem[] = [
     key: "onjob-training",
     label: "在職培訓",
     description: "由經驗導師以該外傭熟悉的母語或語言授課，教授中式烹飪、家居清潔及電器使用，4 小時起計。",
-    image: "/assets/广东话训练.webp",
+    image: "/assets/in-hk-training.webp",
     includes: [
       "由經驗導師以該外傭熟悉的母語或語言授課",
       "教授中式烹飪技巧、家居清潔流程及電器使用",
