@@ -67,6 +67,17 @@ export const CORE_SECTIONS: QuestionSection[] = [
   { key: "adv-portfolio", label: { yue: "實務作品照片", zh: "实务作品照片", en: "Portfolio & Dish Photos", id: "Foto Portofolio & Masakan", tl: "Mga Larawan ng Gawain at Luto" } },
 ];
 
+/** Basic 50 題新劇本（basic cv questions.docx）章節；集中於此供 sectionLabel 查找標題。 */
+export const BASIC_SECTIONS: QuestionSection[] = [
+  { key: "basic-personal", label: { yue: "個人紀錄", zh: "个人纪录", en: "Personal Profile", id: "Profil Pribadi", tl: "Personal na Profile" } },
+  { key: "basic-language", label: { yue: "語文能力", zh: "语文能力", en: "Language Proficiency", id: "Kemampuan Bahasa", tl: "Kakayahan sa Wika" } },
+  { key: "basic-screening", label: { yue: "一般諮詢", zh: "一般咨询", en: "General Information Screening", id: "Penyaringan Informasi Umum", tl: "Pagsasala ng Pangkalahatang Impormasyon" } },
+  { key: "basic-workexp", label: { yue: "工作經驗", zh: "工作经验", en: "Work Experience & Competency", id: "Pengalaman Kerja & Kompetensi", tl: "Karanasan sa Trabaho" } },
+  { key: "basic-employer", label: { yue: "前僱主工作紀錄", zh: "前雇主工作纪录", en: "Previous Employer History", id: "Riwayat Majikan Sebelumnya", tl: "Kasaysayan ng Dating Amo" } },
+  { key: "basic-declaration", label: { yue: "聲明確認", zh: "声明确认", en: "Final Declaration", id: "Deklarasi Akhir", tl: "Pangwakas na Deklarasyon" } },
+];
+export const BASIC_SECTION_KEYS = BASIC_SECTIONS.map((s) => s.key);
+
 /** 全部章節（Basic 題庫 9 章 + Advanced v2 主體 11 章 + Advanced 8 章附加測試） */
 export const ALL_QUESTION_SECTIONS: QuestionSection[] = [
   ...QUESTION_SECTIONS,
@@ -131,7 +142,8 @@ export function sectionLabel(
   key: string,
   locale: "yue" | "cmn" | "zh" | "en" | "id" | "tl"
 ): string {
-  const section = ALL_QUESTION_SECTIONS.find((s) => s.key === key);
+  const section = ALL_QUESTION_SECTIONS.find((s) => s.key === key)
+    || BASIC_SECTIONS.find((s) => s.key === key);
   if (!section) return "其他問題";
   if (locale === "zh" || locale === "cmn") return section.label.zh;
   return section.label[locale] || section.label.yue || section.label.zh;

@@ -9,10 +9,10 @@
  * - rubric 隨種子寫入 interview_questions.rubric 列，AI 按完整標準自動評分
  */
 
-import { EMPLOYER_LOOP_TEMPLATE, type QuestionSection, type SharedQuestion } from "./shared-questions";
+import { EMPLOYER_LOOP_TEMPLATE, type SharedQuestion } from "./shared-questions";
 
 // 兼容僅從題庫文件載入章節定義的讀取方。
-export { ADVANCED_SECTIONS } from "./shared-questions";
+export { ADVANCED_SECTIONS, BASIC_SECTIONS, BASIC_SECTION_KEYS } from "./shared-questions";
 
 // ════════════════════════════════════════════════════════════════
 // 評分標準（rubric）類型
@@ -103,18 +103,8 @@ export const LOOP_SECTIONS: Record<string, LoopSectionDef> = {
 
 // ════════════════════════════════════════════════════════════════
 // Basic 50 題新劇本（basic cv questions.docx）
+// 章節定義 BASIC_SECTIONS / BASIC_SECTION_KEYS 位於 shared-questions.ts
 // ════════════════════════════════════════════════════════════════
-
-export const BASIC_SECTIONS: QuestionSection[] = [
-  { key: "basic-personal", label: { yue: "個人紀錄", zh: "个人纪录", en: "Personal Profile", id: "Profil Pribadi", tl: "Personal na Profile" } },
-  { key: "basic-language", label: { yue: "語文能力", zh: "语文能力", en: "Language Proficiency", id: "Kemampuan Bahasa", tl: "Kakayahan sa Wika" } },
-  { key: "basic-screening", label: { yue: "一般諮詢", zh: "一般咨询", en: "General Information Screening", id: "Penyaringan Informasi Umum", tl: "Pagsasala ng Pangkalahatang Impormasyon" } },
-  { key: "basic-workexp", label: { yue: "工作經驗", zh: "工作经验", en: "Work Experience & Competency", id: "Pengalaman Kerja & Kompetensi", tl: "Karanasan sa Trabaho" } },
-  { key: "basic-employer", label: { yue: "前僱主工作紀錄", zh: "前雇主工作纪录", en: "Previous Employer History", id: "Riwayat Majikan Sebelumnya", tl: "Kasaysayan ng Dating Amo" } },
-  { key: "basic-declaration", label: { yue: "聲明確認", zh: "声明确认", en: "Final Declaration", id: "Deklarasi Akhir", tl: "Pangwakas na Deklarasyon" } },
-];
-
-export const BASIC_SECTION_KEYS = BASIC_SECTIONS.map((s) => s.key);
 
 /** 迴圈數量題（Q41 之後、Q42 之前插入；與 Advanced 用同一原文） */
 export const BASIC_EMPLOYER_COUNT = LOOP_SECTIONS["basic-employer"].countText;

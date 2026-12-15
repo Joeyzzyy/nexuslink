@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BASIC50_QUESTIONS,
+  BASIC_SECTION_KEYS,
   ASSESSMENT_QUESTIONS,
   COMPREHENSIVE_ALL,
   DISC_QUESTIONS,
@@ -11,6 +12,7 @@ import {
   ADVANCED_SELECTABLE_SECTIONS,
   CORE70_QUESTIONS,
   REACTIVATED_SHARED_SECTION_KEYS,
+  sectionLabel,
 } from "./shared-questions";
 
 describe("docs question-bank compliance", () => {
@@ -35,6 +37,14 @@ describe("docs question-bank compliance", () => {
     expect(REACTIVATED_SHARED_SECTION_KEYS).toEqual([
       "skills", "language", "country", "preferences", "legal",
     ]);
+  });
+
+  it("resolves labels for every Basic section instead of falling back to 其他問題", () => {
+    expect(BASIC_SECTION_KEYS).toHaveLength(6);
+    for (const key of BASIC_SECTION_KEYS) {
+      expect(sectionLabel(key, "yue")).not.toBe("其他問題");
+      expect(sectionLabel(key, "zh")).not.toBe("其他問題");
+    }
   });
 
   it("contains all 48 binary items with complete criteria", () => {
