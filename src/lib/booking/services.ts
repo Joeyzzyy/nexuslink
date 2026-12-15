@@ -126,12 +126,12 @@ export const SERVICES: ServiceItem[] = [
   {
     key: "combo",
     label: "接機連陪同驗身",
-    description: "指定時段機場接載並陪同前往合作體檢中心，完成後協助代叫車輛送往指定地址，體檢報告經 WhatsApp 直發貴公司。",
+    description: "指定時段機場接載並陪同前往合作體檢中心，完成後協助代叫車輛送往指定地址，體檢報告經 即時通訊 直發貴公司。",
     image: "/assets/验身接机.webp",
     includes: [
       "指定時段機場接載並陪同前往合作體檢中心",
       "體檢完成後即時通知貴公司，並協助代叫車輛送往指定地址（車費自付）",
-      "體檢報告電子檔經 WhatsApp 直發貴公司跟進",
+      "體檢報告電子檔經 即時通訊 直發貴公司跟進",
     ],
     priceHkd: 550,
     fields: [...PICKUP_FIELDS, ...MEDICAL_FIELDS],

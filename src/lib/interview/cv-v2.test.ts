@@ -70,7 +70,7 @@ describe("Advanced CV v2 純解析", () => {
     const invalid = createEmptyWorkerCvV2("Mary", "ai");
     invalid.general12[0].status = "perhaps" as never;
     expect(() => parse(invalid)).toThrow(/yes\/no\/unknown/);
-    expect(() => parseWorkerCvV2("not json")).toThrow(/有效 JSON/);
+    expect(() => parseWorkerCvV2("not json")).toThrow(/有效資料物件/);
   });
 
   it("financial.burden 嚴格保留 Reasonable／High Debt／unknown", () => {
@@ -84,12 +84,12 @@ describe("Advanced CV v2 純解析", () => {
 });
 
 describe("Advanced CV v2 checkbox duties", () => {
-  it("把 AI 回傳的布林職責值規範成 Yes／No 文字", () => {
+  it("把人工智能回傳的布林職責值規範成中文", () => {
     const cv = parseWorkerCvV2(JSON.stringify({
       employers: [{ duties: { handWash: true, housework: false } }],
     }), "Mary");
-    expect(cv.employers[0].duties.handWash).toBe("Yes");
-    expect(cv.employers[0].duties.housework).toBe("No");
+    expect(cv.employers[0].duties.handWash).toBe("是");
+    expect(cv.employers[0].duties.housework).toBe("否");
   });
 });
 

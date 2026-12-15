@@ -1,6 +1,6 @@
 /**
  * 面試多語言支持（前後端共用）：
- * 5 種語言 — 英語 / 印尼語 / 菲律賓語 / 粵語 / 普通話
+ * 4 種語言 — 印尼語 / 菲律賓語 / 粵語 / 普通話
  * - ttsCode：Gemini TTS languageCode
  * - bcp47：瀏覽器 SpeechSynthesis 降級時用
  */
@@ -17,9 +17,8 @@ export interface LocaleDef {
 }
 
 export const LOCALES: LocaleDef[] = [
-  { key: "en", label: "English", ttsCode: "en-US", bcp47: "en-US", voice: "Kore" },
-  { key: "id", label: "Indonesia", ttsCode: "id-ID", bcp47: "id-ID", voice: "Kore" },
-  { key: "tl", label: "Filipino", ttsCode: "fil-PH", bcp47: "fil-PH", voice: "Kore" },
+  { key: "id", label: "印尼語", ttsCode: "id-ID", bcp47: "id-ID", voice: "Kore" },
+  { key: "tl", label: "菲律賓語", ttsCode: "fil-PH", bcp47: "fil-PH", voice: "Kore" },
   { key: "zh", label: "普通话", ttsCode: "cmn-CN", bcp47: "zh-CN", voice: "Kore" },
   // 粵語需要 gemini-3.8-flash-tts（2.5 preview 只有 24 語言，唔含粵語）
   { key: "yue", label: "廣東話", ttsCode: "yue-HK", bcp47: "zh-HK", voice: "Kore" },
@@ -38,12 +37,12 @@ export function tstr(template: string, vars: Record<string, string | number> = {
   return out;
 }
 
-/** 工人端面試頁 UI 文案（5 語）：設備檢查 → 全程一次連續錄製 → 自由上下題導航 → 結束統一提交 */
+/** 工人端面試頁 UI 文案（4 語）：設備檢查 → 全程一次連續錄製 → 自由上下題導航 → 結束統一提交 */
 export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
   en: {
     loading: "Loading…",
     reload: "Reload",
-    footer: "Powered by NEXUSLINK",
+    footer: "Powered by 傭易做",
     title: "Video Interview",
     hello: "Hello, {name}",
     welcome: "Welcome to this video interview. Please read the following before you start.",
@@ -75,7 +74,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     micPlay: "Play sample",
     micRecordingHint: "Speak now",
     setupStart: "Start Interview",
-    recOn: "REC",
+    recOn: "錄製中",
     answerHint: "Answer this question out loud. When you are done, tap Next to continue.",
     prevQuestion: "Previous",
     nextQuestion: "Next",
@@ -123,11 +122,11 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
   id: {
     loading: "Memuat…",
     reload: "Muat Ulang",
-    footer: "Didukung oleh NEXUSLINK",
+    footer: "Didukung oleh 傭易做",
     title: "Wawancara Video",
     hello: "Halo, {name}",
     welcome: "Selamat datang di wawancara video ini. Silakan baca hal berikut sebelum memulai.",
-    ruleCount: "Ada {n} pertanyaan. Jawab setiap pertanyaan dengan suara dalam Bahasa Indonesia, Inggris, Filipino atau Mandarin.",
+    ruleCount: "Ada {n} pertanyaan. Jawab setiap pertanyaan dengan suara dalam Bahasa Indonesia, Filipino atau Mandarin.",
     ruleRecord: "Kamera tetap menyala selama wawancara dan merekam semuanya dalam satu sesi — Anda mengirim sekali di akhir, bukan per pertanyaan.",
     ruleNav: "Anda dapat berpindah antar pertanyaan dengan tombol Sebelumnya / Berikutnya.",
     ruleEnv: "Pilih tempat yang tenang dan terang, lalu izinkan akses kamera & mikrofon.",
@@ -139,7 +138,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     progressOf: "Pertanyaan {x} / {n}",
     stepUpload: "Mengunggah video",
     stepSubmit: "Mengirim wawancara",
-    uploadBlockHint: "Video berukuran besar — unggahan dapat memakan waktu beberapa menit. JANGAN tutup atau muat ulang halaman ini sampai selesai. Setelah diunggah, AI akan menganalisis di latar belakang — tidak perlu menunggu di sini.",
+    uploadBlockHint: "Video berukuran besar — unggahan dapat memakan waktu beberapa menit. JANGAN tutup atau muat ulang halaman ini sampai selesai. Setelah diunggah, kecerdasan buatan akan menganalisis di latar belakang — tidak perlu menunggu di sini.",
     replayQuestion: "Putar ulang",
     langLabel: "Bahasa",
     setupTitle: "Periksa Kamera & Mikrofon",
@@ -155,7 +154,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     micPlay: "Putar contoh",
     micRecordingHint: "Silakan bicara",
     setupStart: "Mulai Wawancara",
-    recOn: "REC",
+    recOn: "錄製中",
     answerHint: "Jawab pertanyaan ini dengan suara. Setelah selesai, tekan Berikutnya untuk lanjut.",
     prevQuestion: "Sebelumnya",
     nextQuestion: "Berikutnya",
@@ -167,7 +166,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     sectionOf: "Bagian {x}/{s}: {name}",
     customSection: "Pertanyaan Tambahan",
     submitted: "Wawancara Terkirim",
-    submittedDesc: "Video Anda telah diunggah. AI sedang menganalisis di latar belakang — Anda dapat menutup halaman ini dengan aman. Buka kembali tautan ini nanti untuk melihat hasilnya.",
+    submittedDesc: "Video Anda telah diunggah. Kecerdasan buatan sedang menganalisis di latar belakang — Anda dapat menutup halaman ini dengan aman. Buka kembali tautan ini nanti untuk melihat hasilnya.",
     submittedRefresh: "Segarkan status",
     perqRule: "Satu pertanyaan dalam satu waktu: pertanyaan dibacakan untuk Anda, rekam jawaban Anda, lalu kami otomatis lanjut ke pertanyaan berikutnya.",
     ruleResume: "Kemajuan Anda tersimpan otomatis. Anda dapat keluar kapan saja — cukup buka kembali tautan ini untuk melanjutkan dari tempat terakhir.",
@@ -186,7 +185,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     queueFixRetry: "P{n}: unggahan gagal — ketuk untuk coba lagi",
     queueFixFirst: "Beberapa jawaban masih perlu diperbaiki. Silakan rekam ulang sebelum mengirim.",
     employerCountTitle: "Berapa total majikan atau kontrak kerja yang pernah Anda miliki?",
-    employerCountHint: "Pilih jumlah total majikan atau kontrak kerja sebelumnya. Kami akan menanyakannya satu per satu. Advanced mencatat hingga 4 majikan — jika lebih, hitung 4 yang terbaru atau paling utama.",
+    employerCountHint: "Pilih jumlah total majikan atau kontrak kerja sebelumnya. Kami akan menanyakannya satu per satu. Paket lanjutan mencatat hingga 4 majikan — jika lebih, hitung 4 yang terbaru atau paling utama.",
     employerBadge: "Majikan #{k}",
     photosTitle: "Foto Portofolio",
     photosDesc: "Unggah foto diri terbaru, 2–3 foto masakan, dan 1–2 foto pekerjaan sebelumnya. Bagian yang tidak tersedia boleh dikosongkan.",
@@ -203,11 +202,11 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
   tl: {
     loading: "Naglo-load…",
     reload: "I-load Muli",
-    footer: "Pinapagana ng NEXUSLINK",
+    footer: "Pinapagana ng 傭易做",
     title: "Video Interview",
     hello: "Kumusta, {name}",
     welcome: "Maligayang pagdating sa video interview na ito. Basahin muna ang mga sumusunod bago magsimula.",
-    ruleCount: "May {n} na tanong. Sagutin nang malakas ang bawat isa sa Filipino, English, Bahasa Indonesia o Mandarin.",
+    ruleCount: "May {n} na tanong. Sagutin nang malakas ang bawat isa sa Filipino, Bahasa Indonesia o Mandarin.",
     ruleRecord: "Mananatiling bukas ang camera sa buong interview at ito ay naka-record nang tuloy-tuloy — isang beses ka lang magsusumite sa dulo, hindi kada tanong.",
     ruleNav: "Maaari kang lumipat-lipat sa mga tanong gamit ang Nakaraan / Susunod.",
     ruleEnv: "Pumili ng tahimik at maliwanag na lugar, at payagan ang camera at microphone.",
@@ -219,7 +218,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     progressOf: "Tanong {x} / {n}",
     stepUpload: "Nag-a-upload ng video",
     stepSubmit: "Isinusumite ang interview",
-    uploadBlockHint: "Malaki ang video — maaaring tumagal ang ilang minuto ang pag-upload. HUWAG isara o i-refresh ang pahinang ito hanggang matapos. Kapag na-upload na, mag-a-analisa ang AI sa background — hindi na kailangang maghintay dito.",
+    uploadBlockHint: "Malaki ang video — maaaring tumagal ang ilang minuto ang pag-upload. HUWAG isara o i-refresh ang pahinang ito hanggang matapos. Kapag na-upload na, mag-a-analisa ang katalinuhang artipisyal sa background — hindi na kailangang maghintay dito.",
     replayQuestion: "I-play muli",
     langLabel: "Wika",
     setupTitle: "Suriin ang Camera at Microphone",
@@ -235,7 +234,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     micPlay: "I-play ang sample",
     micRecordingHint: "Magsalita ka na",
     setupStart: "Simulan ang Interview",
-    recOn: "REC",
+    recOn: "錄製中",
     answerHint: "Sagutin nang malakas ang tanong na ito. Kapag tapos ka na, pindutin ang Susunod para magpatuloy.",
     prevQuestion: "Nakaraan",
     nextQuestion: "Susunod",
@@ -247,7 +246,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     sectionOf: "Seksyon {x}/{s}: {name}",
     customSection: "Mga Karagdagang Tanong",
     submitted: "Naipasa na ang Interview",
-    submittedDesc: "Na-upload na ang video mo. Ina-analisa ito ng AI sa background — ligtas mo nang isara ang pahinang ito. Buksan ulit ang link na ito mamaya para tingnan ang resulta.",
+    submittedDesc: "Na-upload na ang video mo. Ina-analisa ito ng katalinuhang artipisyal sa background — ligtas mo nang isara ang pahinang ito. Buksan ulit ang link na ito mamaya para tingnan ang resulta.",
     submittedRefresh: "I-refresh ang status",
     perqRule: "Isang tanong sa isang pagkakataon: babasahin sa iyo ang tanong, i-record ang iyong sagot, at awtomatikong lilipat sa susunod na tanong.",
     ruleResume: "Awtomatikong nase-save ang iyong progress. Maaari kang umalis anumang oras — buksan lang muli ang link na ito upang magpatuloy kung saan ka tumigil.",
@@ -266,7 +265,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     queueFixRetry: "Q{n}: nabigo ang upload — i-tap para subukan ulit",
     queueFixFirst: "May mga sagot pa na kailangang ayusin. Paki-record ulit bago i-submit.",
     employerCountTitle: "Ilang dating amo o kontrata sa trabaho ang nagawa mo sa kabuuan?",
-    employerCountHint: "Piliin ang kabuuang bilang ng dating amo o kontrata sa trabaho. Itatanong namin ang bawat isa nang paisa-isa. Advanced: hanggang 4 employer — kung higit pa, piliin ang 4 pinakahuli o pinakapangunahin.",
+    employerCountHint: "Piliin ang kabuuang bilang ng dating amo o kontrata sa trabaho. Itatanong namin ang bawat isa nang paisa-isa. Ang kumpletong plano ay may hanggang 4 na dating amo — kung higit pa, piliin ang 4 pinakahuli o pinakapangunahin.",
     employerBadge: "Amo #{k}",
     photosTitle: "Mga Larawan ng Gawain",
     photosDesc: "Mag-upload ng bagong larawan ng aplikante, 2–3 larawan ng lutuin, at 1–2 larawan ng dating trabaho. Maaaring iwanang blanko ang wala.",
@@ -299,7 +298,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     progressOf: "第 {x} / {n} 题",
     stepUpload: "上传视频",
     stepSubmit: "提交面试",
-    uploadBlockHint: "视频较大，上传可能需要几分钟，完成前请勿关闭或刷新此页面。上传完成后 AI 会在后台自动解析，无需在此等待。",
+    uploadBlockHint: "视频较大，上传可能需要几分钟，完成前请勿关闭或刷新此页面。上传完成后人工智能会在后台自动解析，无需在此等待。",
     replayQuestion: "重播",
     langLabel: "语言",
     setupTitle: "摄像头与麦克风检测",
@@ -315,7 +314,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     micPlay: "播放试听",
     micRecordingHint: "请说话",
     setupStart: "开始面试",
-    recOn: "REC",
+    recOn: "錄製中",
     answerHint: "请大声回答本题，答完后点击「下一题」继续。",
     prevQuestion: "上一题",
     nextQuestion: "下一题",
@@ -327,7 +326,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     sectionOf: "系列 {x}/{s}：{name}",
     customSection: "附加问题",
     submitted: "面试已提交",
-    submittedDesc: "你的面试视频已上传，AI 正在后台解析结果，现在可以安全关闭页面；稍后重新打开此链接可查看结果。",
+    submittedDesc: "你的面试视频已上传，人工智能正在后台解析结果，现在可以安全关闭页面；稍后重新打开此链接可查看结果。",
     submittedRefresh: "刷新状态",
     perqRule: "逐题进行：系统会读出题目，你录制回答后自动进入下一题。",
     ruleResume: "作答进度会自动保存。你可以随时退出，之后重新打开此链接，从上次的位置继续作答。",
@@ -346,7 +345,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     queueFixRetry: "第 {n} 题：上传失败 — 点击重试",
     queueFixFirst: "还有作答未成功保存，请先重新录制后再提交。",
     employerCountTitle: "你一共有几位前雇主？",
-    employerCountHint: "请选择前雇主或工作合约的总数，之后我们会逐一询问。Advanced 最多记录 4 位前雇主——如超过 4 位，请按最近或最主要的 4 位计算。",
+    employerCountHint: "请选择前雇主或工作合约的总数，之后我们会逐一询问。进阶计划最多记录 4 位前雇主——如超过 4 位，请按最近或最主要的 4 位计算。",
     employerBadge: "第 {k} 位雇主",
     photosTitle: "作品照片",
     photosDesc: "请上传个人近照、2–3 张菜式照片，以及 1–2 张过往工作照片；没有的项目可留空。",
@@ -426,7 +425,7 @@ export const UI_STRINGS: Record<LocaleKey, Record<string, string>> = {
     queueFixRetry: "第 {n} 題：上傳失敗 — 撳一下重試",
     queueFixFirst: "有作答未成功保存，請先重新錄製再提交。",
     employerCountTitle: "你一共有幾多位前僱主？",
-    employerCountHint: "請選擇前僱主或者工作合約嘅總數，之後我哋會逐一詢問。Advanced 最多記錄 4 位前僱主——如果超過 4 位，請按最近或者最主要嘅 4 位計算。",
+    employerCountHint: "請選擇前僱主或者工作合約嘅總數，之後我哋會逐一詢問。進階計劃最多記錄 4 位前僱主——如果超過 4 位，請按最近或者最主要嘅 4 位計算。",
     employerBadge: "第 {k} 位僱主",
     photosTitle: "作品照片",
     photosDesc: "請上傳個人近照、2–3 張菜式照片，同埋 1–2 張過往工作照片；冇嘅項目可以留空。",

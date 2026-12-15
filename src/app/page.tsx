@@ -8,9 +8,9 @@ import SiteHeader from "@/components/brand/SiteHeader";
 import SiteFooter from "@/components/brand/SiteFooter";
 
 export const metadata: Metadata = {
-  title: "傭易做 NexusLink｜香港持牌僱傭中心一站式外傭後勤支援平台",
+  title: "傭易做｜香港持牌僱傭中心一站式外傭後勤支援平台",
   description:
-    "專為香港持牌僱傭中心打造的一站式外傭後勤支援與 AI 視像面試平台。從機場接送、陪同驗身、短期住宿到上門培訓，網上 30 秒預約、專人實時跟進。純 B2B 機構專用，恕不接受個人僱主。",
+    "專為香港持牌僱傭中心打造的一站式外傭後勤支援與人工智能視像面試平台。從機場接送、陪同驗身、短期住宿到上門培訓，網上 30 秒預約、專人實時跟進。純機構對機構專用，恕不接受個人僱主。",
 };
 
 export default function HomePage() {

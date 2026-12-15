@@ -52,16 +52,15 @@ import {
 type Question = WorkerQuestion;
 type PerqItem = FlowItem;
 
-/** 題目文本本地化：優先譯文；粵語缺失且原文非中文時提示聯絡負責人 */
+/** 題目文本本地化：優先所選語言；缺譯文時使用中文，不顯示英文原文。 */
 function localizedText(
   text: string,
   translations: Record<string, string> | null | undefined,
   lang: LocaleKey
 ): string {
-  const translated = translations?.[lang]?.trim();
+  const translated = translations?.[lang]?.trim() || translations?.yue?.trim() || translations?.zh?.trim();
   if (translated) return translated;
-  if (lang !== "yue") return text;
-  return /[\u3400-\u9fff]/.test(text) ? text : "呢條題目暫時未有粵語版本，請聯絡負責人。";
+  return /[\u3400-\u9fff]/.test(text) ? text : "呢條題目暫時未有中文版本，請聯絡負責人。";
 }
 
 const CHOICE_LABELS: Record<string, string> = { A: "甲", B: "乙", C: "丙", D: "丁" };
@@ -212,7 +211,7 @@ export default function InterviewClient({ token }: { token: string }) {
   const [info, setInfo] = useState<InterviewInfo | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [error, setError] = useState("");
-  /** AI 相關的非阻斷警告（轉寫/報告失敗等）：友善提示 + 詳情，供截圖診斷 */
+  /** 人工智能相關的非阻斷警告（轉寫／報告失敗等） */
   const [warning, setWarning] = useState("");
   const [lang, setLang] = useState<LocaleKey>(DEFAULT_LOCALE);
   const [playing, setPlaying] = useState(false);
@@ -379,7 +378,7 @@ export default function InterviewClient({ token }: { token: string }) {
     }
   }, [token]);
 
-  /** 首次/重新載入：按狀態決定階段（processing = 已提交，AI 後台解析中） */
+  /** 首次／重新載入：按狀態決定階段（已提交後由人工智能於後台解析） */
   const load = useCallback(async () => {
     const data = await fetchInfo();
     if (!data) return;
@@ -531,7 +530,7 @@ export default function InterviewClient({ token }: { token: string }) {
         playQuestion(base || null);
         return;
       }
-      const text = item.displayTrans[lang] || item.display;
+      const text = localizedText(item.display, item.displayTrans, lang);
       window.speechSynthesis?.cancel();
       const cacheKey = `${item.runtimeKey}:${lang}`;
       const cached = ttsCacheRef.current.get(cacheKey);
@@ -1545,7 +1544,7 @@ export default function InterviewClient({ token }: { token: string }) {
     body = (
       <>
         <LangSelector lang={lang} onChange={changeLang} label={t("langLabel")} />
-        {/* 大畫面預覽（錄製中顯示 REC 徽標） */}
+        {/* 大畫面預覽（錄製中顯示狀態徽標） */}
         <div className="relative mb-4 overflow-hidden rounded-2xl border border-[#e6e9f2] bg-black">
           <video ref={liveVideoRef} playsInline muted className="aspect-[3/4] max-h-[40vh] w-full object-cover" />
           {recording && (
@@ -1611,8 +1610,8 @@ export default function InterviewClient({ token }: { token: string }) {
 
         {recallActive && memoryTiming?.status === "timeout" && (
           <div className="mt-3 rounded-xl border border-[#f0d79a] bg-[#fdf6e3] px-4 py-3 text-[12.5px] leading-[1.7] text-[#8a6d1a]">
-            <p>The 15-minute window has expired. Restart the complete memory test to produce a valid result.</p>
-            <button type="button" onClick={restartMemoryTest} className={`${BTN_OUTLINE} mt-3`}>Restart memory test</button>
+            <p>十五分鐘時限已過，請重新完成整個記憶測試，方可取得有效結果。</p>
+            <button type="button" onClick={restartMemoryTest} className={`${BTN_OUTLINE} mt-3`}>重新開始記憶測試</button>
           </div>
         )}
 
@@ -1628,10 +1627,10 @@ export default function InterviewClient({ token }: { token: string }) {
                 className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e6e9f2] bg-white px-4 py-3.5 text-left transition-colors hover:border-[#35a07a]/50 hover:bg-[#e9f5f0] disabled:opacity-60"
               >
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e9f5f0] text-[12px] font-bold text-[#2a8163]">
-                  {(lang === "yue" && CHOICE_LABELS[opt.key]) || opt.key}
+                  {CHOICE_LABELS[opt.key] || opt.key}
                 </span>
                 <span className="text-[14px] leading-[1.7] text-[#3d4763]">
-                  {opt.text?.[lang] || opt.text?.en || opt.text?.zh || ""}
+                  {opt.text?.[lang] || opt.text?.yue || opt.text?.zh || "未有中文選項"}
                 </span>
               </button>
             ))}

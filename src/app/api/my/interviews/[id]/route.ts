@@ -65,6 +65,15 @@ export async function GET(
     .eq("interview_id", id)
     .order("created_at", { ascending: true });
 
+  const questionIds = [...new Set((answers || []).map((answer) => answer.question_id).filter(Boolean))] as string[];
+  const { data: questionRows } = questionIds.length > 0
+    ? await supabase.from("interview_questions").select("id, translations").in("id", questionIds)
+    : { data: [] };
+  const questionDisplay = new Map((questionRows || []).map((question) => {
+    const translations = (question.translations || {}) as Record<string, string>;
+    return [question.id as string, translations.yue || translations.zh || "中文題目未有提供"] as const;
+  }));
+
   // 批量生成視頻/音頻段/簡歷/照片 signed URL（1 小時）
   const photos = storedPhotos(interview.photos);
   const paths = [...new Set([
@@ -97,6 +106,7 @@ export async function GET(
     },
     answers: (answers || []).map((a) => ({
       ...a,
+      question_display: questionDisplay.get(a.question_id) || "中文題目未有提供",
       video_url: a.video_path ? urlMap.get(a.video_path) || null : null,
       audio_url: a.audio_path ? urlMap.get(a.audio_path) || null : null,
     })),

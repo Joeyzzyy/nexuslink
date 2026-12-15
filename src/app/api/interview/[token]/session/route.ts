@@ -23,6 +23,13 @@ export const maxDuration = 300; // 後台任務：整場音頻轉寫（可能 10
 // Gemini API 封鎖香港區域，函數跑新加坡節點繞開（其他區域無影響）
 export const preferredRegion = "sin1";
 
+const MODULE_LABELS: Record<string, string> = {
+  M1: "模組一・記憶力",
+  M2: "模組二・實用智能",
+  M3: "模組三・情緒智能",
+  M4: "模組四・逆境應對",
+};
+
 /**
  * POST /api/interview/[token]/session
  * 整場錄製（continuous）：body: { videoPath, audioPath?, events? }
@@ -136,7 +143,7 @@ export async function POST(
       return Response.json({ error: "延遲記憶已超過 15 分鐘時間窗，請重新完成記憶測試" }, { status: 409 });
     }
     if (plan === "advanced" && state.supplement.status !== "completed") {
-      return Response.json({ error: "請先完成 CV 模板補充資料" }, { status: 409 });
+      return Response.json({ error: "請先完成履歷模板補充資料" }, { status: 409 });
     }
   }
 
@@ -167,7 +174,7 @@ export async function POST(
     const supa = getSupabase();
     if (!supa) return;
     const generationErrors: { stage: string; message: string }[] = [];
-    const errorText = (reason: unknown) => reason instanceof Error ? reason.message.slice(0, 500) : String(reason).slice(0, 500);
+    const errorText = (reason: unknown) => toUserMessage(reason).slice(0, 500);
     const finishFailed = async (reason: unknown) => {
       console.error("[interview] 後台解析整體失敗（以 fallback 標記完成）:", reason);
       generationErrors.push({ stage: "finalization", message: errorText(reason) });
@@ -233,7 +240,7 @@ export async function POST(
           .map((a) => {
             if (a.section === "disc") return `性格分析：${a.label}`;
             if (a.section === "aptitude") {
-              return `${a.title}：${(a.modules || []).map((m) => `${m.key} ${m.total}/${m.max}`).join("；")}`;
+              return `${a.title}：${(a.modules || []).map((m) => `${MODULE_LABELS[m.key] || "其他模組"} ${m.total}/${m.max}`).join("；")}`;
             }
             return `${a.title}：${a.total}/${a.max} 分（${a.tierLabel}）`;
           })
@@ -258,7 +265,7 @@ export async function POST(
         }
         // 未配置文本 AI 時 generateReport 直接降級（唔拋錯），都要記錄供重新生成
         if (report.generatedBy === "none" && !generationErrors.some((e) => e.stage === "report")) {
-          generationErrors.push({ stage: "report", message: "文本 AI 未配置，未生成報告" });
+          generationErrors.push({ stage: "report", message: "人工智能文本服務未配置，未生成報告" });
         }
 
         let cv: unknown = null;

@@ -35,7 +35,7 @@ export const QUESTION_SECTIONS: QuestionSection[] = [
  */
 export const ADVANCED_SECTIONS: QuestionSection[] = [
   { key: "basic-info", required: true, label: { yue: "基本資料", zh: "基本资料", en: "Basic Information", id: "Informasi Dasar", tl: "Pangunahing Impormasyon" } },
-  { key: "personality", label: { yue: "DISC 性格測試", zh: "DISC 性格测试", en: "DISC Personality Test", id: "Tes Kepribadian DISC", tl: "Pagsusuri ng Personalidad na DISC" } },
+  { key: "personality", label: { yue: "性格測試", zh: "性格测试", en: "性格測試", id: "Tes Kepribadian", tl: "Pagsusuri ng Personalidad" } },
   { key: "aptitude", label: { yue: "綜合能力測試", zh: "综合能力测试", en: "Comprehensive Aptitude Test", id: "Tes Aptitud Komprehensif", tl: "Komprehensibong Pagsusuri ng Aptitude" } },
   { key: "elderly-care", label: { yue: "長者照顧", zh: "长者照顾", en: "Elderly Care", id: "Perawatan Lansia", tl: "Pag-aalaga sa Matatanda" } },
   { key: "pet-care", label: { yue: "寵物照顧測試", zh: "宠物照顾测试", en: "Pet Care Test", id: "Tes Perawatan Hewan Peliharaan", tl: "Pagsusuri sa Pag-aalaga ng Alagang Hayop" } },
@@ -81,9 +81,9 @@ export function sectionLabel(
   locale: "yue" | "cmn" | "zh" | "en" | "id" | "tl"
 ): string {
   const section = ALL_QUESTION_SECTIONS.find((s) => s.key === key);
-  if (!section) return key;
+  if (!section) return "其他問題";
   if (locale === "zh" || locale === "cmn") return section.label.zh;
-  return section.label[locale] || section.label.en;
+  return section.label[locale] || section.label.yue || section.label.zh;
 }
 
 export interface SharedQuestion {

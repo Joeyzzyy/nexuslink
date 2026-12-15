@@ -70,7 +70,7 @@ export default function ServicesSection() {
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <h3 className="text-lg font-bold text-[#0f172a]">{copy.label}</h3>
                       <p className="shrink-0 text-xl font-bold text-[#0d9488]">
-                        HK${service.priceHkd.toLocaleString()}
+                        港幣{service.priceHkd.toLocaleString()}
                         <span className="text-xs font-normal text-[#64748b]">
                           {service.priceUnit ? t.services.units[service.priceUnit] : t.services.perTime}
                         </span>

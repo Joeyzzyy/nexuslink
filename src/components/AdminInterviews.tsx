@@ -111,7 +111,7 @@ export default function AdminInterviews({
   const [newQ, setNewQ] = useState({ question: "", focus: "" });
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [form] = Form.useForm<{ maidNo?: string; workerName: string; resumeText?: string; plan?: string; sections?: string[] }>();
-  // 簡歷必填（文件或文字至少一種）：basic（核實 CV）冇簡歷 AI 無法做匹配分析；advanced（自製 CV）可選
+  // 基本計劃須提供檔案或文字履歷；進階計劃可按作答生成履歷
   const workerNameValue = Form.useWatch("workerName", form);
   const resumeTextValue = Form.useWatch("resumeText", form);
   const planValue = Form.useWatch("plan", form);
@@ -158,16 +158,16 @@ export default function AdminInterviews({
     }
     const custom = byCat.get("custom");
     byCat.delete("custom");
-    for (const [key, items] of byCat) ordered.push({ key, label: key, items }); // 未知分類原樣展示
+    for (const [key, items] of byCat) ordered.push({ key, label: "其他問題", items });
     if (custom?.length) ordered.push({ key: "custom", label: tq.customGroup, items: custom });
     return ordered;
   }, [questions, locale, tq.customGroup]);
 
-  /** 以彈窗展示錯誤/警告詳情（含上游返回原文，方便截圖診斷） */
+  /** 錯誤及警告統一顯示中文，避免上游英文原文直接出現在介面。 */
   const showDetailModal = (type: "error" | "warning", title: string, detail: string) => {
     const content = (
       <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-all text-[12px] leading-[1.7]">
-        {detail}
+        {/[A-Za-z]/.test(detail) ? "生成服務暫時未能完成，請稍後再試；如果持續出現，請聯絡管理員。" : detail}
       </pre>
     );
     if (type === "error") modal.error({ title, content, width: 560 });
@@ -324,7 +324,7 @@ export default function AdminInterviews({
                         </Button>,
                         <Popconfirm
                           key="d"
-                          title={tq.deleteTitle(q.question)}
+                          title={tq.deleteTitle(q.translations?.yue || q.translations?.zh || "呢條題目")}
                           okText={tq.deleteOk}
                           cancelText={tm.cancel}
                           okButtonProps={{ loading: deletingId === q.id }}

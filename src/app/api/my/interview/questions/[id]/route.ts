@@ -33,7 +33,7 @@ export async function PUT(
     .maybeSingle();
   if (target && !target.customer_id) {
     if (target.category === "basic-info" || String(target.category || "").startsWith("adv-")) {
-      return Response.json({ error: "Advanced 主體及基本資料為必做，不能停用" }, { status: 400 });
+      return Response.json({ error: "進階計劃主體及基本資料為必做，不能停用" }, { status: 400 });
     }
     if (typeof body.active !== "boolean" || Object.keys(body).some((key) => key !== "active")) {
       return Response.json({ error: "公共題目只能為自己的模板啟用或停用" }, { status: 400 });

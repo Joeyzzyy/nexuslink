@@ -23,6 +23,7 @@ interface InterviewItem {
 interface Answer {
   id: string;
   question_text: string;
+  question_display?: string;
   attempt: number;
   video_path?: string | null;
   video_url: string | null;
@@ -156,10 +157,39 @@ type AssessmentMetadataSource = {
   updatedAt?: string;
 };
 
-function metadataText(value: unknown): string {
-  if (value == null) return String(value);
-  if (["string", "number", "boolean"].includes(typeof value)) return String(value);
-  try { return JSON.stringify(value); } catch { return String(value); }
+const ASSESSMENT_METADATA_LABELS: Record<string, string> = {
+  candidate: "應徵者",
+  nationality: "國籍",
+  language: "面試語言",
+  interviewDate: "面試日期",
+  interviewer: "面試評估員",
+  petType: "寵物種類",
+  generatedBy: "生成方式",
+  createdAt: "生成時間",
+  updatedAt: "更新時間",
+};
+const LANGUAGE_LABELS: Record<string, string> = { yue: "粵語", zh: "普通話", id: "印尼語", tl: "菲律賓語", en: "英語" };
+const METADATA_VALUE_LABELS: Record<string, string> = {
+  ai: "人工智能",
+  none: "未生成",
+  Filipino: "菲律賓",
+  Indonesian: "印尼",
+  dog: "狗",
+  cat: "貓",
+  both: "皆有",
+};
+
+function metadataText(key: string, value: unknown): string {
+  if (value == null || value === "") return "未提供";
+  if (key === "language") return LANGUAGE_LABELS[String(value)] || "其他語言";
+  if ((key === "interviewDate" || key === "createdAt" || key === "updatedAt") && !Number.isNaN(Date.parse(String(value)))) {
+    return new Date(String(value)).toLocaleString("zh-HK");
+  }
+  if (["string", "number", "boolean"].includes(typeof value)) {
+    const text = String(value);
+    return METADATA_VALUE_LABELS[text] || text;
+  }
+  return "已記錄";
 }
 
 function AssessmentMetadataView({ source }: { source: AssessmentMetadataSource }) {
@@ -169,15 +199,16 @@ function AssessmentMetadataView({ source }: { source: AssessmentMetadataSource }
       Object.entries(nested).forEach(([key, value]) => values.set(key, value));
     }
   }
-  for (const key of ["generatedBy", "provider", "model", "createdAt", "updatedAt"] as const) {
+  for (const key of ["generatedBy", "createdAt", "updatedAt"] as const) {
     if (source[key] != null && source[key] !== "") values.set(key, source[key]);
   }
-  if (values.size === 0) return null;
+  const entries = [...values.entries()].filter(([key]) => ASSESSMENT_METADATA_LABELS[key]);
+  if (entries.length === 0) return null;
   return (
     <div className="interview-assessment-metadata">
-      <strong>評分元數據</strong>
-      {[...values.entries()].map(([key, value]) => (
-        <div key={key}><span>{key}</span>：{metadataText(value)}</div>
+      <strong>評分資料</strong>
+      {entries.map(([key, value]) => (
+        <div key={key}><span>{ASSESSMENT_METADATA_LABELS[key]}</span>：{metadataText(key, value)}</div>
       ))}
     </div>
   );
@@ -466,7 +497,7 @@ const yesNoText = (value: YesNoUnknown) => value === "yes" ? "是" : value === "
 const riskText = (value: "low" | "high" | "unknown") =>
   value === "high" ? "高風險" : value === "low" ? "低風險" : "未知";
 const burdenText = (value: "Reasonable" | "High Debt" | "unknown") =>
-  value === "Reasonable" ? "負擔合理 Reasonable" : value === "High Debt" ? "負擔重／需還債 High Debt" : "未知";
+  value === "Reasonable" ? "負擔合理" : value === "High Debt" ? "負擔重／需還債" : "未知";
 const parentHealthText = (value: "healthy" | "deceased" | "unknown") =>
   value === "healthy" ? "健全" : value === "deceased" ? "已故" : "未知";
 const childGenderText = (value: "male" | "female" | "other" | "unknown") =>
@@ -477,32 +508,32 @@ const EMPLOYER_DUTY_LABELS: [keyof WorkerCvV2["employers"][number]["duties"], st
   ["disabled", "照顧傷殘"], ["housework", "一般家務"], ["handWash", "手洗衣服"],
   ["shareRoom", "共用房間"], ["pets", "照顧寵物"], ["marketing", "街市買餸"],
   ["carWash", "洗車"], ["cooking", "烹飪"], ["driving", "駕駛"],
-  ["other", "其他"], ["detail", "職責補充／原文"],
+  ["other", "其他"], ["detail", "職責補充"],
 ];
 
 /** 新版 CV v2 → 完整純文本；所有空白與 unknown 均明確保留。 */
 function newCvV2ToText(cv: WorkerCvV2, s: Record<string, string>): string {
   const name = cv.fullName || "未提供";
   const lines: string[] = [name, "=".repeat(Math.max(name.length, 8)), ""];
-  lines.push(`傭工編號 Maid No.：${textOrMissing(cv.maidNo)}`);
-  lines.push(`面試日期 Interview Date：${textOrMissing(cv.interviewDate)}`, "");
+  lines.push(`傭工編號：${textOrMissing(cv.maidNo)}`);
+  lines.push(`面試日期：${textOrMissing(cv.interviewDate)}`, "");
   const field = (label: string, value: string) => lines.push(`${label}：${textOrMissing(value)}`);
 
   lines.push(s.personalData, "-".repeat(20));
-  field("姓名 Name", cv.fullName);
-  field("國籍 Nationality", cv.personalData.nationality);
-  field("生日 Date of Birth", cv.DOB);
-  field("年齡 Age", cv.personalData.age);
-  field("傭工類型 Type", cv.personalData.helperType);
-  field("宗教 Religion", cv.personalData.religion);
-  field("婚姻狀況 Marital", cv.personalData.maritalStatus);
-  field("身高 Height", cv.personalData.height);
-  field("體重 Weight", cv.personalData.weight);
-  field("學歷 Education", cv.personalData.education);
-  field("廣東話 Cantonese", cv.personalData.languages.cantonese);
-  field("英語 English", cv.personalData.languages.english);
-  field("普通話 Mandarin", cv.personalData.languages.mandarin);
-  field("其他語言 Other languages", cv.personalData.languages.other);
+  field("姓名", cv.fullName);
+  field("國籍", cv.personalData.nationality);
+  field("生日", cv.DOB);
+  field("年齡", cv.personalData.age);
+  field("傭工類型", cv.personalData.helperType);
+  field("宗教", cv.personalData.religion);
+  field("婚姻狀況", cv.personalData.maritalStatus);
+  field("身高", cv.personalData.height);
+  field("體重", cv.personalData.weight);
+  field("學歷", cv.personalData.education);
+  field("廣東話", cv.personalData.languages.cantonese);
+  field("英語", cv.personalData.languages.english);
+  field("普通話", cv.personalData.languages.mandarin);
+  field("其他語言", cv.personalData.languages.other);
   lines.push("");
 
   const f = cv.family;
@@ -618,25 +649,25 @@ function CvV2Content({ cv, s }: { cv: WorkerCvV2; s: Record<string, string> }) {
   return (
     <div className="interview-cv-v2">
       <div className="interview-cv-grid interview-cv-meta">
-        <CvField label="傭工編號 Maid No." value={cv.maidNo} />
-        <CvField label="面試日期 Interview Date" value={cv.interviewDate} />
+        <CvField label="傭工編號" value={cv.maidNo} />
+        <CvField label="面試日期" value={cv.interviewDate} />
       </div>
 
       <CvSection title={s.personalData}>
         <div className="interview-cv-grid">
-          <CvField label="姓名 Name" value={cv.fullName} />
-          <CvField label="國籍 Nationality" value={cv.personalData.nationality} />
-          <CvField label="生日 Date of Birth" value={cv.DOB} />
-          <CvField label="年齡 Age" value={cv.personalData.age} />
-          <CvField label="傭工類型 Type" value={cv.personalData.helperType} />
-          <CvField label="宗教 Religion" value={cv.personalData.religion} />
-          <CvField label="婚姻狀況 Marital" value={cv.personalData.maritalStatus} />
-          <CvField label="身高 Height" value={cv.personalData.height} />
-          <CvField label="體重 Weight" value={cv.personalData.weight} />
-          <CvField label="學歷 Education" value={cv.personalData.education} />
-          <CvField label="廣東話 Cantonese" value={cv.personalData.languages.cantonese} />
-          <CvField label="英語 English" value={cv.personalData.languages.english} />
-          <CvField label="普通話 Mandarin" value={cv.personalData.languages.mandarin} />
+          <CvField label="姓名" value={cv.fullName} />
+          <CvField label="國籍" value={cv.personalData.nationality} />
+          <CvField label="生日" value={cv.DOB} />
+          <CvField label="年齡" value={cv.personalData.age} />
+          <CvField label="傭工類型" value={cv.personalData.helperType} />
+          <CvField label="宗教" value={cv.personalData.religion} />
+          <CvField label="婚姻狀況" value={cv.personalData.maritalStatus} />
+          <CvField label="身高" value={cv.personalData.height} />
+          <CvField label="體重" value={cv.personalData.weight} />
+          <CvField label="學歷" value={cv.personalData.education} />
+          <CvField label="廣東話" value={cv.personalData.languages.cantonese} />
+          <CvField label="英語" value={cv.personalData.languages.english} />
+          <CvField label="普通話" value={cv.personalData.languages.mandarin} />
           <CvField label="其他語言" value={cv.personalData.languages.other} />
         </div>
       </CvSection>
@@ -719,7 +750,7 @@ function CvV2Content({ cv, s }: { cv: WorkerCvV2; s: Record<string, string> }) {
               <CvField label="離職原因" value={employer.reasonLeft} />
             </div>
             <div className="interview-cv-subblock">
-              <strong>具體職責 Duties Done</strong>
+              <strong>具體職責</strong>
               <div className="interview-cv-grid">
                 {EMPLOYER_DUTY_LABELS.map(([key, label]) => <CvField key={key} label={label} value={employer.duties[key]} />)}
               </div>
@@ -731,7 +762,7 @@ function CvV2Content({ cv, s }: { cv: WorkerCvV2; s: Record<string, string> }) {
       <CvSection title={s.general12}>
         <div className="interview-cv-table-wrap">
           <table className="interview-cv-table">
-            <thead><tr><th>#</th><th>諮詢項目</th><th>Yes／No</th><th>補充答案</th></tr></thead>
+            <thead><tr><th>#</th><th>諮詢項目</th><th>是／否</th><th>補充答案</th></tr></thead>
             <tbody>{cv.general12.map((row, index) => (
               <tr key={row.key}><td>{index + 1}</td><td>{row.question}</td><td><CvStatus value={row.status} /></td><td>{textOrMissing(row.answer)}</td></tr>
             ))}</tbody>
@@ -742,7 +773,7 @@ function CvV2Content({ cv, s }: { cv: WorkerCvV2; s: Record<string, string> }) {
       <CvSection title={s.health}>
         <div className="interview-cv-table-wrap">
           <table className="interview-cv-table">
-            <thead><tr><th>健康查核維度</th><th>Yes／No</th><th>提問、詳細說明與紀錄</th></tr></thead>
+            <thead><tr><th>健康查核維度</th><th>是／否</th><th>提問、詳細說明與紀錄</th></tr></thead>
             <tbody>{cv.health.map((row) => (
               <tr key={row.key}><td>{row.dimension}</td><td><CvStatus value={row.status} /></td><td>{textOrMissing(row.detail)}</td></tr>
             ))}</tbody>
@@ -761,7 +792,7 @@ function CvV2Content({ cv, s }: { cv: WorkerCvV2; s: Record<string, string> }) {
       <CvSection title={s.security}>
         <div className="interview-cv-table-wrap">
           <table className="interview-cv-table">
-            <thead><tr><th>審查維度</th><th>Yes／No</th><th>核實／詳情</th></tr></thead>
+            <thead><tr><th>審查維度</th><th>是／否</th><th>核實／詳情</th></tr></thead>
             <tbody>{cv.security.map((row) => (
               <tr key={row.key}><td>{row.dimension}</td><td><CvStatus value={row.status} /></td><td>{textOrMissing(row.detail)}</td></tr>
             ))}</tbody>
@@ -816,6 +847,12 @@ const STATUS_COLOR: Record<string, string> = {
   in_progress: "gold",
   processing: "processing",
   completed: "green",
+};
+const GENERATION_STAGE_LABELS: Record<string, string> = {
+  assessments: "能力與性格評分",
+  report: "履歷匹配報告",
+  cv: "履歷",
+  finalization: "完成面試",
 };
 
 /** 面試記錄（獨立 tab）：列表 + 展開詳情（報告/作答/視頻）+ 整場刪除 */
@@ -1043,7 +1080,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                   <Card size="small" title={tr.generationWarning} style={{ background: "#fff1f0" }}>
                     <ul style={{ margin: 0, paddingInlineStart: 18 }}>
                       {d.interview.generation_errors.map((error, index) => (
-                        <li key={index}>{error.stage}: {error.message}</li>
+                        <li key={index}>{GENERATION_STAGE_LABELS[error.stage || ""] || "報告生成"}：{error.message}</li>
                       ))}
                     </ul>
                   </Card>
@@ -1108,8 +1145,10 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                             const a = document.createElement("a");
                             a.href = URL.createObjectURL(blob);
                             a.download = `${cv.fullName || iv.worker_name}-履歷.txt`;
+                            document.body.appendChild(a);
                             a.click();
-                            URL.revokeObjectURL(a.href);
+                            a.remove();
+                            window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
                           }}
                         >
                           {tr.cvDownload}
@@ -1359,7 +1398,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                       <List.Item>
                         <Space direction="vertical" style={{ width: "100%" }}>
                           <Space wrap>
-                            <strong>{a.question_text}</strong>
+                            <strong>{a.question_display || "中文題目未有提供"}</strong>
                             <Tag color={a.passed == null ? "blue" : a.passed ? "green" : "red"}>
                               {tr.attempt(a.attempt)} · {a.passed == null ? tr.answered : a.passed ? tr.passed : tr.failed}
                             </Tag>

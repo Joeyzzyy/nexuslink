@@ -75,7 +75,7 @@ type RubricRow = {
 async function llmScoreSectionOnce(
   items: { question: string; promptYue?: string; answer: string; rubric: RubricRow }[]
 ): Promise<{ scores: { score: number; note: string }[]; sectionNote: string }> {
-  if (!hasLlm()) throw new Error("AI 未配置，未能評分");
+  if (!hasLlm()) throw new Error("人工智能服務未配置，未能評分");
   const lines = items
     .map((it, i) => {
       const pass = it.rubric.passCriteria || (it.rubric.passKeys || []).join("；");
@@ -170,7 +170,7 @@ export async function generateAssessments(interviewId: string): Promise<Assessme
     nationality: String(supplement.nationality || ""),
     language: String(flow.lang || ""),
     interviewDate: String(interviewMeta?.created_at || ""),
-    interviewer: "AI Interview Assistant",
+    interviewer: "人工智能面試評估員",
     petType: String(supplement.petType || ""),
   };
 
@@ -240,7 +240,7 @@ export async function generateAssessments(interviewId: string): Promise<Assessme
     try {
       const { scores, sectionNote } = await llmScoreSection(rows);
       const items: ScoredItem[] = rows.map((r, i) => ({
-        question: r.question,
+        question: r.promptYue || "中文題目未有提供",
         answer: r.answer,
         score: scores[i]?.score ?? 0,
         max: 1,
@@ -271,7 +271,7 @@ export async function generateAssessments(interviewId: string): Promise<Assessme
         tierLabel: "評分失敗",
         note: "評分生成失敗，請重試；以下 0 分不是實際評分。",
         metadata,
-        items: rows.map((r) => ({ question: r.question, answer: r.answer, score: 0, max: 1, note: "未評分" })),
+        items: rows.map((r) => ({ question: r.promptYue || "中文題目未有提供", answer: r.answer, score: 0, max: 1, note: "未評分" })),
       });
     }
   }
@@ -283,7 +283,7 @@ export async function generateAssessments(interviewId: string): Promise<Assessme
     try {
       const { scores, sectionNote } = await llmScoreSection(scaleRows);
       const items: ScoredItem[] = scaleRows.map((r, i) => ({
-        question: r.question,
+        question: r.promptYue || "中文題目未有提供",
         answer: r.answer,
         score: scores[i]?.score ?? 1,
         max: 5,
@@ -316,7 +316,7 @@ export async function generateAssessments(interviewId: string): Promise<Assessme
         tierLabel: "評分失敗",
         note: "評分生成失敗，請重試；以下分數不是實際評分。",
         metadata,
-        items: scaleRows.map((r) => ({ question: r.question, answer: r.answer, score: 0, max: 5, note: "未評分" })),
+        items: scaleRows.map((r) => ({ question: r.promptYue || "中文題目未有提供", answer: r.answer, score: 0, max: 5, note: "未評分" })),
       });
     }
   }
@@ -345,7 +345,7 @@ export async function generateAssessments(interviewId: string): Promise<Assessme
       counts,
       dominant: leaders.join("/"),
       secondary: secondaryTypes.join("/"),
-      label: profile?.label || (leaders.length > 1 ? `並列：${leaders.join(" / ")}` : "未完成 DISC"),
+      label: profile?.label || (leaders.length > 1 ? `並列：${leaders.map((key) => DISC_PROFILES[key]?.label || key).join("、")}` : "未完成性格測試"),
       description: profile?.description || "",
       note: [unanswered > 0 ? `${unanswered} 題未作答` : "", tieNote].filter(Boolean).join("；") || undefined,
     });

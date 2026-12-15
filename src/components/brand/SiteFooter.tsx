@@ -36,7 +36,7 @@ export default function SiteFooter() {
               return (
                 <p key={service.key} className="text-[#94a3b8]">
                   {item.label}
-                  <span className="ml-1.5 text-[#64748b]">HK${service.priceHkd.toLocaleString()}{unit}</span>
+                  <span className="ml-1.5 text-[#64748b]">港幣{service.priceHkd.toLocaleString()}{unit}</span>
                 </p>
               );
             })}
@@ -46,7 +46,7 @@ export default function SiteFooter() {
             <p className="mb-1 text-sm font-bold text-white">{t.footer.contact}</p>
             <p className="text-[#94a3b8]">
               {t.footer.emailLabel}：
-              <a href={`mailto:${contact.email}`} className="text-[#2dd4bf] hover:underline">{contact.email}</a>
+              <a href={`mailto:${contact.email}`} className="text-[#2dd4bf] hover:underline">發送查詢電郵</a>
             </p>
             <p className="text-[#94a3b8]">
               {t.footer.whatsappLabel}：
@@ -60,7 +60,7 @@ export default function SiteFooter() {
 
         <div className="flex flex-col items-center justify-between gap-4 pt-6 text-xs text-[#64748b] sm:flex-row">
           <p>© {new Date().getFullYear()} {brandName(locale)}. {t.footer.rights}</p>
-          <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <nav aria-label="法律文件" className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <Link href="/privacy" className="text-[#94a3b8] transition-colors hover:text-white">{t.footer.legal.privacy}</Link>
             <span>｜</span>
             <Link href="/terms" className="text-[#94a3b8] transition-colors hover:text-white">{t.footer.legal.terms}</Link>

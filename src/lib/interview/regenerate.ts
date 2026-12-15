@@ -3,9 +3,17 @@ import { generateReport } from "./ai";
 import { generateCvV2, type TemplateSupplement } from "./cv-v2";
 import { restoreFlowState } from "./flow";
 import { generateAssessments } from "./scoring";
+import { toUserMessage } from "./ai-errors";
+
+const MODULE_LABELS: Record<string, string> = {
+  M1: "模組一・記憶力",
+  M2: "模組二・實用智能",
+  M3: "模組三・情緒智能",
+  M4: "模組四・逆境應對",
+};
 
 function errorText(reason: unknown): string {
-  return (reason instanceof Error ? reason.message : String(reason)).slice(0, 500);
+  return toUserMessage(reason).slice(0, 500);
 }
 
 /** Regenerate all post-interview outputs without changing the original answers or completion date. */
@@ -47,9 +55,9 @@ export async function regenerateInterviewOutputs(interviewId: string, customerId
     report = await generateReport(interview.worker_name, interview.resume_text || "", qaList);
     if (report.generatedBy === "none") generationErrors.push({ stage: "report", message: report.summary });
     const summary = assessments.map((entry) => {
-      if ("counts" in entry) return `DISC 性格：${entry.label}`;
+      if ("counts" in entry) return `性格分析：${entry.label}`;
       if (entry.section === "aptitude") {
-        return `${entry.title}：${(entry.modules || []).map((m) => `${m.key} ${m.total}/${m.max}`).join("；")}`;
+        return `${entry.title}：${(entry.modules || []).map((m) => `${MODULE_LABELS[m.key] || "其他模組"} ${m.total}/${m.max}`).join("；")}`;
       }
       return `${entry.title}：${entry.total}/${entry.max} 分（${entry.tierLabel}）`;
     }).filter(Boolean).join("；");
@@ -73,7 +81,7 @@ export async function regenerateInterviewOutputs(interviewId: string, customerId
       const state = restoreFlowState(interview.flow_state);
       cv = await generateCvV2(interview.worker_name, qaList, {
         supplement: (state.supplement.data || {}) as TemplateSupplement,
-        maidNo: interview.maid_no || `INT-${interview.id.slice(0, 8).toUpperCase()}`,
+        maidNo: interview.maid_no || `傭工-${interview.id.slice(0, 8).toUpperCase()}`,
         interviewDate: String(interview.created_at).slice(0, 10),
         photos: interview.photos || [],
       });

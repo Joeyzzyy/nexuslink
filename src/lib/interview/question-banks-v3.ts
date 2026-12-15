@@ -359,7 +359,7 @@ export const ASSESSMENT_SECTION_TITLES: Record<string, { zh: string; en: string 
   "pet-care": { zh: "照顧寵物", en: "Pet Care" },
   "housework-cooking": { zh: "香港標準家務與烹飪", en: "Housekeeping & Cooking" },
   aptitude: { zh: "綜合能力測試（M1–M4）", en: "Comprehensive Aptitude (M1–M4)" },
-  personality: { zh: "DISC 性格測試", en: "DISC Personality Test" },
+  personality: { zh: "性格測試", en: "性格測試" },
   // 僅供舊面試 / 舊評分結果讀取；新章節不再使用 comprehensive。
   comprehensive: { zh: "綜合能力及性格測試", en: "Comprehensive Ability & Personality" },
 };
