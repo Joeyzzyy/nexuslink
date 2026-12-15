@@ -6,6 +6,7 @@ import {
   ADVANCED_SELECTABLE_SECTION_KEYS,
   ADVANCED_SELECTABLE_SECTIONS,
   ADVANCED_SELECTION_VERSION,
+  BASIC_RESUME_SECTION_KEY,
   CORE_SECTIONS,
 } from "./shared-questions";
 import { filterQuestionsForInterview, type Question } from "./store";
@@ -74,5 +75,32 @@ describe("Advanced optional-category selection", () => {
     expect(categories.has("basic-info")).toBe(false);
     for (const key of ADVANCED_SELECTABLE_SECTION_KEYS) expect(categories.has(key)).toBe(true);
     expect(selected.at(-1)?.category).toBeNull();
+  });
+
+  it("optionally includes the Basic CV verification questions in Advanced", () => {
+    const withBasicQuestions: Question[] = [
+      ...allQuestions,
+      makeQuestion("basic-personal", 200),
+      makeQuestion("basic-screening", 201),
+    ];
+    const withoutOption = filterQuestionsForInterview(
+      { plan: "advanced", sections: [ADVANCED_SELECTION_VERSION, "adv-personal"] },
+      withBasicQuestions
+    );
+    expect(withoutOption.some((q) => q.category?.startsWith("basic-"))).toBe(false);
+
+    const withOption = filterQuestionsForInterview(
+      {
+        plan: "advanced",
+        sections: [ADVANCED_SELECTION_VERSION, "adv-personal", BASIC_RESUME_SECTION_KEY],
+      },
+      withBasicQuestions
+    );
+    const categories = new Set(withOption.map((q) => q.category));
+    expect(categories.has("adv-personal")).toBe(true);
+    expect(categories.has("basic-personal")).toBe(true);
+    expect(categories.has("basic-screening")).toBe(true);
+    // 舊版 basic-info 不屬於現行 Basic 50 題，不會被一併帶入
+    expect(categories.has("basic-info")).toBe(false);
   });
 });

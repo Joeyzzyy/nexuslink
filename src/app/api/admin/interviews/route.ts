@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import { getSupabase } from "@/lib/booking/db";
 import { adminUnauthorized, isAdminRequest } from "@/lib/booking/admin-auth";
 import { getAnswerCountsByInterview } from "@/lib/interview/store";
+import { TEST_INTERVIEW_MARKER } from "@/lib/interview/test-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   if (!supabase) return Response.json({ error: "數據庫未配置" }, { status: 503 });
   const { data, error } = await supabase
     .from("interviews")
-    .select("id, token, worker_name, status, report, created_at, completed_at")
+    .select("id, token, worker_name, status, report, plan, sections, created_at, completed_at")
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) return Response.json({ error: "讀取失敗" }, { status: 500 });
@@ -44,9 +45,32 @@ export async function POST(request: Request) {
   }
 
   const maidNo = String(form.get("maidNo") || "").trim().slice(0, 80);
-  const workerName = String(form.get("workerName") || "").trim();
+  const testMode = String(form.get("testMode") || "") === "1";
+  const workerName = String(form.get("workerName") || "").trim() || (testMode ? "流程測試" : "");
   if (!workerName) {
     return Response.json({ error: "請填寫工人姓名" }, { status: 400 });
+  }
+  // 快速測試面試：只出 2 題基本題，略過履歷要求，但仍保留簽名／自拍／聲明提交校驗
+  if (testMode) {
+    const token = randomBytes(16).toString("hex");
+    const { data, error } = await supabase
+      .from("interviews")
+      .insert({
+        token,
+        maid_no: maidNo || null,
+        worker_name: workerName,
+        resume_text: "測試模式：專用快速測試面試",
+        plan: "basic",
+        sections: [TEST_INTERVIEW_MARKER],
+        mode: "per-question",
+      })
+      .select("id, token")
+      .single();
+    if (error || !data) {
+      console.error("[interview] 創建測試面試失敗:", error);
+      return Response.json({ error: "創建失敗" }, { status: 500 });
+    }
+    return Response.json({ token: data.token, id: data.id }, { status: 201 });
   }
   let resumeText = String(form.get("resumeText") || "").trim();
   const resumeFile = form.get("resume");

@@ -137,13 +137,30 @@ export const ADVANCED_SELECTABLE_SECTIONS: QuestionSection[] = ADVANCED_SELECTAB
   return section;
 });
 export const ADVANCED_SELECTABLE_SECTION_KEYS: string[] = ADVANCED_SELECTABLE_SECTIONS.map((s) => s.key);
+
+/**
+ * 進階面試可另選「基本核實履歷」：一併加入 Basic 50 題（basic-* 六章）。
+ * 獨立於 23 個可選分類以外，避免改變現有分類數目及舊面試出題規則。
+ */
+export const BASIC_RESUME_SECTION_KEY = "basic-resume";
+export const BASIC_RESUME_SECTION: QuestionSection = {
+  key: BASIC_RESUME_SECTION_KEY,
+  label: {
+    yue: "基本核實履歷題目（Basic 50 題）",
+    zh: "基本核实履历题目（Basic 50 题）",
+    en: "Basic CV Verification Questions (Basic 50)",
+    id: "Pertanyaan Verifikasi CV Dasar (Basic 50)",
+    tl: "Mga Tanong sa Beripikasyon ng Basic CV (Basic 50)",
+  },
+};
 export const ADVANCED_SELECTABLE_SECTION_KEY_SET = new Set<string>(ADVANCED_SELECTABLE_SECTION_KEYS);
 export function sectionLabel(
   key: string,
   locale: "yue" | "cmn" | "zh" | "en" | "id" | "tl"
 ): string {
   const section = ALL_QUESTION_SECTIONS.find((s) => s.key === key)
-    || BASIC_SECTIONS.find((s) => s.key === key);
+    || BASIC_SECTIONS.find((s) => s.key === key)
+    || (key === BASIC_RESUME_SECTION_KEY ? BASIC_RESUME_SECTION : undefined);
   if (!section) return "其他問題";
   if (locale === "zh" || locale === "cmn") return section.label.zh;
   return section.label[locale] || section.label.yue || section.label.zh;

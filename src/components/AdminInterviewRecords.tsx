@@ -8,6 +8,7 @@ import VideoWithCover from "@/components/common/VideoWithCover";
 import { useLanguage } from "@/lib/i18n";
 import type { WorkerCvV2, YesNoUnknown } from "@/lib/interview/cv-v2";
 import type { InterviewReport as Report } from "@/lib/interview/report";
+import { isTestInterview } from "@/lib/interview/test-mode";
 
 interface InterviewItem {
   id: string;
@@ -18,6 +19,8 @@ interface InterviewItem {
   created_at: string;
   /** 已落庫作答題數（pending/in_progress 由列表 API 提供） */
   answeredCount?: number;
+  /** 章節 key；包含 test-mode 代表快速測試面試 */
+  sections?: string[] | null;
 }
 
 interface Answer {
@@ -991,7 +994,17 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
   /* eslint-enable react-hooks/exhaustive-deps, react-hooks/set-state-in-effect */
 
   const columns: ColumnsType<InterviewItem> = [
-    { title: tr.colWorker, dataIndex: "worker_name", width: 150, render: (v) => <strong>{v}</strong> },
+    {
+      title: tr.colWorker,
+      dataIndex: "worker_name",
+      width: 170,
+      render: (v, iv) => (
+        <Space size={6}>
+          <strong>{v}</strong>
+          {isTestInterview(iv.sections) && <Tag color="orange">{tr.testTag}</Tag>}
+        </Space>
+      ),
+    },
     {
       title: tr.colStatus,
       dataIndex: "status",

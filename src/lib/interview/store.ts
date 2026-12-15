@@ -5,9 +5,11 @@ import {
   ADVANCED_SELECTABLE_SECTION_KEY_SET,
   ADVANCED_SELECTABLE_SECTIONS,
   ADVANCED_SELECTION_VERSION,
+  BASIC_RESUME_SECTION_KEY,
   CORE_SECTIONS,
 } from "@/lib/interview/shared-questions";
 import { BASIC_SECTION_KEYS, BASIC_SECTIONS, LOOP_SECTIONS } from "@/lib/interview/question-banks-v3";
+import { isTestInterview, selectTestQuestions } from "@/lib/interview/test-mode";
 import {
   buildInterviewFlow,
   createLoopDefinitions,
@@ -119,6 +121,7 @@ const MODULAR_FLOW_CATEGORY_ORDER = new Map(
 );
 const LEGACY_ADVANCED_KEY_SET = new Set(ADVANCED_SECTION_KEYS);
 const CORE_CATEGORY_SET = new Set(CORE_SECTIONS.map((s) => s.key));
+const BASIC_CATEGORY_SET = new Set(BASIC_SECTION_KEYS);
 
 function sortForInterviewFlow<T extends { category?: string | null; sort_order: number; id: string }>(
   questions: T[],
@@ -151,8 +154,13 @@ export function filterQuestionsForInterview(
         picked.add("aptitude");
         picked.add("personality");
       }
+      const includeBasicResume = rawSections.includes(BASIC_RESUME_SECTION_KEY);
       return sortForInterviewFlow(
-        all.filter((q) => !q.category || picked.has(q.category)),
+        all.filter((q) =>
+          !q.category ||
+          picked.has(q.category) ||
+          (includeBasicResume && BASIC_CATEGORY_SET.has(q.category || ""))
+        ),
         MODULAR_FLOW_CATEGORY_ORDER
       );
     }
@@ -182,6 +190,8 @@ export function filterQuestionsForInterview(
 
 export async function getQuestionsForInterview(interview: Interview): Promise<Question[]> {
   const all = await getActiveQuestionsForOwner(interview.customer_id);
+  // 快速測試面試：只取 2 條常規題，其他面試完全不受影響
+  if (isTestInterview(interview.sections)) return selectTestQuestions(all);
   return filterQuestionsForInterview(interview, all);
 }
 

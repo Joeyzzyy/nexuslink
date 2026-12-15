@@ -4,7 +4,9 @@ import { getSupabase } from "@/lib/booking/db";
 import {
   ADVANCED_SELECTABLE_SECTION_KEY_SET,
   ADVANCED_SELECTION_VERSION,
+  BASIC_RESUME_SECTION_KEY,
 } from "@/lib/interview/shared-questions";
+import { TEST_INTERVIEW_MARKER } from "@/lib/interview/test-mode";
 import { getActiveSubscription } from "@/lib/interview/plans";
 import { getAnswerCountsByInterview } from "@/lib/interview/store";
 
@@ -67,13 +69,14 @@ export async function POST(request: Request) {
   }
 
   const maidNo = String(form.get("maidNo") || "").trim().slice(0, 80);
-  const workerName = String(form.get("workerName") || "").trim();
+  const testMode = String(form.get("testMode") || "") === "1";
+  const workerName = String(form.get("workerName") || "").trim() || (testMode ? "流程測試" : "");
   if (!workerName) {
     return Response.json({ error: "請填寫工人姓名" }, { status: 400 });
   }
 
-  // 計劃類型：advanced 需 advanced 訂閱
-  const plan = form.get("plan") === "advanced" ? "advanced" : "basic";
+  // 計劃類型：advanced 需 advanced 訂閱；快速測試一律走 Basic 兩題流程
+  const plan = !testMode && form.get("plan") === "advanced" ? "advanced" : "basic";
   if (plan === "advanced" && subscription.plan !== "advanced") {
     return Response.json(
       { error: "自製履歷面試需要進階計劃（每月港幣 399 元），請升級訂閱", code: "PLAN_UPGRADE_REQUIRED" },
@@ -81,15 +84,17 @@ export async function POST(request: Request) {
     );
   }
 
-  // Advanced 23 個分類全部可選；版本標記用來區分「新面試全部不選」與舊面試的空數組。
+  // Advanced 23 個分類全部可選，另可加選「基本核實履歷」；版本標記用來區分「全部不選」與舊面試空數組。
   let sections: string[] | null = null;
-  if (plan === "advanced") {
+  if (testMode) {
+    sections = [TEST_INTERVIEW_MARKER];
+  } else if (plan === "advanced") {
     const raw = String(form.get("sections") || "");
     const picked = [...new Set(
       raw
         .split(",")
         .map((s) => s.trim())
-        .filter((s) => ADVANCED_SELECTABLE_SECTION_KEY_SET.has(s))
+        .filter((s) => ADVANCED_SELECTABLE_SECTION_KEY_SET.has(s) || s === BASIC_RESUME_SECTION_KEY)
     )];
     sections = [ADVANCED_SELECTION_VERSION, ...picked];
   }
@@ -98,7 +103,7 @@ export async function POST(request: Request) {
   const resumeFile = form.get("resume");
   const hasResumeFile = resumeFile instanceof File && resumeFile.size > 0;
   // 簡歷必填：basic（核實 CV）冇簡歷無法做匹配分析；advanced（自製 CV）由問答生成 CV，簡歷可選
-  if (plan === "basic" && !hasResumeFile && !resumeText) {
+  if (!testMode && plan === "basic" && !hasResumeFile && !resumeText) {
     return Response.json(
       { error: "請上傳工人履歷（可攜式檔案或純文字檔）或貼上履歷文字，未有履歷不能發起核實履歷面試" },
       { status: 400 }
@@ -144,7 +149,7 @@ export async function POST(request: Request) {
       token,
       maid_no: maidNo || null,
       worker_name: workerName,
-      resume_text: resumeText || null,
+      resume_text: resumeText || (testMode ? "測試模式：專用快速測試面試" : null),
       resume_file_path: resumeFilePath,
       customer_id: customer.id,
       plan,

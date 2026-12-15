@@ -29,6 +29,7 @@ import { useLanguage } from "@/lib/i18n";
 import {
   ADVANCED_SELECTABLE_SECTIONS,
   ALL_QUESTION_SECTIONS,
+  BASIC_RESUME_SECTION_KEY,
   QUESTION_SECTIONS,
   sectionLabel,
 } from "@/lib/interview/shared-questions";
@@ -86,6 +87,7 @@ export default function AdminInterviews({
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [testCreating, setTestCreating] = useState(false);
   const [addingQ, setAddingQ] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [audioBusy, setAudioBusy] = useState<string | null>(null);
@@ -254,6 +256,39 @@ export default function AdminInterviews({
       }
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  /** 建立 2 題快速測試連結：略過履歷要求，但仍走簽名／即時自拍／聲明完整流程 */
+  const createQuickTest = async () => {
+    setTestCreating(true);
+    try {
+      const fd = new FormData();
+      fd.set("workerName", (workerNameValue || "").trim() || "流程測試");
+      fd.set("testMode", "1");
+      fd.set("plan", "basic");
+      const res = await fetch(`${apiBase}/interviews`, { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        message.error(data.error || tcr.failed);
+        return;
+      }
+      const link = `${window.location.origin}/interview/${data.token}`;
+      await navigator.clipboard.writeText(link).catch(() => {});
+      if (onCreated) {
+        onCreated({ token: data.token, link });
+        return;
+      }
+      modal.success({
+        title: tcr.linkModalTitle,
+        content: (
+          <Typography.Paragraph copyable style={{ wordBreak: "break-all" }}>
+            {link}
+          </Typography.Paragraph>
+        ),
+      });
+    } finally {
+      setTestCreating(false);
     }
   };
 
@@ -456,10 +491,16 @@ export default function AdminInterviews({
             >
               <Checkbox.Group
                 className="grid grid-cols-2 gap-y-2"
-                options={ADVANCED_SELECTABLE_SECTIONS.map((s) => ({
-                  label: sectionLabel(s.key, locale),
-                  value: s.key,
-                }))}
+                options={[
+                  ...ADVANCED_SELECTABLE_SECTIONS.map((s) => ({
+                    label: sectionLabel(s.key, locale),
+                    value: s.key,
+                  })),
+                  {
+                    label: sectionLabel(BASIC_RESUME_SECTION_KEY, locale),
+                    value: BASIC_RESUME_SECTION_KEY,
+                  },
+                ]}
               />
             </Form.Item>
           )}
@@ -481,15 +522,28 @@ export default function AdminInterviews({
           <Form.Item name="resumeText" label={tcr.resumeTextLabel}>
             <Input.TextArea rows={4} placeholder={effectivePlan === "advanced" ? tcr.resumeOptional : tcr.resumeTextPlaceholder} />
           </Form.Item>
-          <Button
-            type="primary"
-            htmlType="submit"
-            icon={<LinkOutlined />}
-            loading={creating}
-            disabled={!canCreate}
-          >
-            {tcr.generateLink}
-          </Button>
+          <Space wrap>
+            <Button
+              type="primary"
+              htmlType="submit"
+              icon={<LinkOutlined />}
+              loading={creating}
+              disabled={!canCreate}
+            >
+              {tcr.generateLink}
+            </Button>
+            <Button
+              htmlType="button"
+              icon={<LinkOutlined />}
+              loading={testCreating}
+              onClick={() => void createQuickTest()}
+            >
+              {tcr.testLinkButton}
+            </Button>
+          </Space>
+          <Typography.Text type="secondary" style={{ display: "block", marginTop: 8, fontSize: 12 }}>
+            {tcr.testLinkHint}
+          </Typography.Text>
           {!canCreate && (
             <Typography.Text type="secondary" style={{ display: "block", marginTop: 8, fontSize: 12 }}>
               {tcr.hint}
