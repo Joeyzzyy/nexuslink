@@ -74,13 +74,22 @@ export async function GET(
     return [question.id as string, translations.yue || translations.zh || "中文題目未有提供"] as const;
   }));
 
-  // 批量生成視頻/音頻段/簡歷/照片 signed URL（1 小時）
+  // 面試結尾聲明：手寫簽名 / 即時自拍（storage 路徑）
+  const rawAttestation = interview.attestation && typeof interview.attestation === "object" && !Array.isArray(interview.attestation)
+    ? interview.attestation as Record<string, unknown>
+    : null;
+  const attestationSignaturePath = typeof rawAttestation?.signaturePath === "string" ? rawAttestation.signaturePath : "";
+  const attestationSelfiePath = typeof rawAttestation?.selfiePath === "string" ? rawAttestation.selfiePath : "";
+
+  // 批量生成視頻/音頻段/簡歷/照片/聲明 signed URL（1 小時）
   const photos = storedPhotos(interview.photos);
   const paths = [...new Set([
     ...(answers || []).map((a) => a.video_path).filter(Boolean),
     ...(answers || []).map((a) => a.audio_path).filter(Boolean),
     interview.resume_file_path,
     ...photos.map((photo) => photo.path),
+    attestationSignaturePath,
+    attestationSelfiePath,
   ].filter(Boolean) as string[])];
   const urlMap = new Map<string, string>();
   if (paths.length > 0) {
@@ -103,6 +112,16 @@ export async function GET(
         path: photo.path,
         url: photo.path ? urlMap.get(photo.path) || null : photo.legacyUrl,
       })),
+      attestation: rawAttestation ? {
+        signaturePath: attestationSignaturePath,
+        selfiePath: attestationSelfiePath,
+        signatureUrl: attestationSignaturePath ? urlMap.get(attestationSignaturePath) || null : null,
+        selfieUrl: attestationSelfiePath ? urlMap.get(attestationSelfiePath) || null : null,
+        declarationAccepted: rawAttestation.declarationAccepted === true,
+        declarationVersion: typeof rawAttestation.declarationVersion === "string" ? rawAttestation.declarationVersion : null,
+        acceptedAt: typeof rawAttestation.acceptedAt === "string" ? rawAttestation.acceptedAt : null,
+        lang: typeof rawAttestation.lang === "string" ? rawAttestation.lang : null,
+      } : null,
     },
     answers: (answers || []).map((a) => ({
       ...a,
@@ -137,6 +156,10 @@ export async function DELETE(
     .from(INTERVIEW_BUCKET)
     .list(`videos/${id}`, { limit: 100 });
   const paths = (files || []).map((f) => `videos/${id}/${f.name}`);
+  const { data: attestationFiles } = await supabase.storage
+    .from(INTERVIEW_BUCKET)
+    .list(`attestation/${id}`, { limit: 20 });
+  for (const f of attestationFiles || []) paths.push(`attestation/${id}/${f.name}`);
   if (interview.resume_file_path) paths.push(interview.resume_file_path);
   if (paths.length > 0) {
     const { error: rmErr } = await supabase.storage.from(INTERVIEW_BUCKET).remove(paths);
