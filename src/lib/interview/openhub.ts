@@ -107,8 +107,12 @@ function stripJsonFence(text: string): string {
   return match ? match[1].trim() : noThink;
 }
 
-async function openhubsChat(messages: ChatMessage[], label: string): Promise<string> {
-  const model = chatModel();
+async function openhubsChat(
+  messages: ChatMessage[],
+  label: string,
+  options: { model?: string; reasoningEffort?: "low" | "medium" | "high" | "xhigh" | "max" } = {}
+): Promise<string> {
+  const model = options.model || chatModel();
   let res: Response;
   try {
     res = await fetchWithTimeout(openAiUrl("/chat/completions"), {
@@ -117,7 +121,7 @@ async function openhubsChat(messages: ChatMessage[], label: string): Promise<str
         Authorization: `Bearer ${getKey()}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ model, messages, temperature: 0.2 }),
+      body: JSON.stringify({ model, messages, temperature: 0.2, ...(options.reasoningEffort ? { reasoning_effort: options.reasoningEffort } : {}) }),
     });
   } catch (e) {
     throw networkError(label, e, model);
@@ -127,13 +131,18 @@ async function openhubsChat(messages: ChatMessage[], label: string): Promise<str
 }
 
 /** 文本 → JSON 字串；去掉推理段/代碼圍欄，格式錯誤時做一次修復往返。 */
-export async function openhubsChatJson(systemPrompt: string, userPrompt: string): Promise<string> {
+export async function openhubsChatJson(
+  systemPrompt: string,
+  userPrompt: string,
+  options: { model?: string; reasoningEffort?: "low" | "medium" | "high" | "xhigh" | "max" } = {}
+): Promise<string> {
   const content = await openhubsChat(
     [
       { role: "system", content: systemPrompt },
       { role: "user", content: `${userPrompt}\n\n只輸出 JSON。` },
     ],
-    "OpenHubs（文本分析）"
+    "OpenHubs（文本分析）",
+    options
   );
   const cleaned = stripJsonFence(content || "{}");
   try {
@@ -149,7 +158,8 @@ export async function openhubsChatJson(systemPrompt: string, userPrompt: string)
         content: `以下係一段格式錯誤嘅 JSON。請修正為合法 JSON，保持內容唔變，只輸出修正後嘅 JSON，唔好加任何解釋。\n\n${cleaned}`,
       },
     ],
-    "OpenHubs（JSON 修復）"
+    "OpenHubs（JSON 修復）",
+    options
   );
   return stripJsonFence(repaired || cleaned);
 }

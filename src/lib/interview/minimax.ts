@@ -4,7 +4,7 @@
  * 環境變量：
  * - MINIMAX_API_KEY      （必需，設置即啟用 MiniMax 優先路線）
  * - MINIMAX_BASE_URL     （默認 https://api.minimax.io）
- * - MINIMAX_TEXT_MODEL   （默認 MiniMax-M2，文本分析 / 翻譯）
+ * - MINIMAX_TEXT_MODEL   （默認 MiniMax-M2.5，文本分析 / 翻譯）
  * - MINIMAX_VISION_MODEL （默認 MiniMax-M3，護照 OCR 等圖像識別）
  * - MINIMAX_TTS_MODEL    （默認 speech-2.8-turbo）
  * - MINIMAX_TTS_VOICE    （默認 English_expressive_narrator）
@@ -54,7 +54,12 @@ type ChatMessage =
     };
 
 /** OpenAI 兼容 chat/completions 共用調用 */
-async function minimaxChat(messages: ChatMessage[], model: string, label: string): Promise<string> {
+async function minimaxChat(
+  messages: ChatMessage[],
+  model: string,
+  label: string,
+  reasoningEffort?: "low" | "medium" | "high" | "xhigh" | "max"
+): Promise<string> {
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}/v1/chat/completions`, {
@@ -64,7 +69,7 @@ async function minimaxChat(messages: ChatMessage[], model: string, label: string
         "Content-Type": "application/json",
       },
       // reasoning_split：思考過程獨立返回（M2/M3 推理模型），content 保持乾淨
-      body: JSON.stringify({ model, messages, temperature: 0.2, reasoning_split: true }),
+      body: JSON.stringify({ model, messages, temperature: 0.2, reasoning_split: true, ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) }),
     });
   } catch (e) {
     throw networkError(label, e, model);
@@ -80,14 +85,20 @@ async function minimaxChat(messages: ChatMessage[], model: string, label: string
  * M2/M3 偶爾喺字串值入面放未轉義引號 → JSON.parse 失敗；呢種情況做一次「修復往返」：
  * 將壞 JSON 俾返模型叫佢輸出合法 JSON（仍失敗就原樣返回，由調用方按現有邏輯報錯）。
  */
-export async function minimaxChatJson(systemPrompt: string, userPrompt: string): Promise<string> {
+export async function minimaxChatJson(
+  systemPrompt: string,
+  userPrompt: string,
+  options: { model?: string; reasoningEffort?: "low" | "medium" | "high" | "xhigh" | "max" } = {}
+): Promise<string> {
+  const model = options.model || TEXT_MODEL;
   const content = await minimaxChat(
     [
       { role: "system", content: systemPrompt },
       { role: "user", content: `${userPrompt}\n\n只輸出 JSON。` },
     ],
-    TEXT_MODEL,
-    "MiniMax（文本分析）"
+    model,
+    "MiniMax（文本分析）",
+    options.reasoningEffort
   );
   const cleaned = stripJsonFence(content || "{}");
   try {
@@ -103,8 +114,9 @@ export async function minimaxChatJson(systemPrompt: string, userPrompt: string):
         content: `以下係一段格式錯誤嘅 JSON（常見問題：字串值入面有未轉義嘅雙引號）。請修正為合法 JSON，保持內容唔變，只輸出修正後嘅 JSON，唔好加任何解釋。\n\n${cleaned}`,
       },
     ],
-    TEXT_MODEL,
-    "MiniMax（JSON 修復）"
+    model,
+    "MiniMax（JSON 修復）",
+    options.reasoningEffort
   );
   return stripJsonFence(repaired || cleaned);
 }

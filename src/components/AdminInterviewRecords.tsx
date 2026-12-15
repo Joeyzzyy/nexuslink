@@ -7,6 +7,7 @@ import type { ColumnsType } from "antd/es/table";
 import VideoWithCover from "@/components/common/VideoWithCover";
 import { useLanguage } from "@/lib/i18n";
 import type { WorkerCvV2, YesNoUnknown } from "@/lib/interview/cv-v2";
+import type { InterviewReport as Report } from "@/lib/interview/report";
 
 interface InterviewItem {
   id: string;
@@ -31,16 +32,6 @@ interface Answer {
   transcript: string | null;
   passed: boolean | null;
   feedback: string | null;
-}
-
-interface Report {
-  score?: number | null;
-  summary: string;
-  strengths: string[];
-  concerns: string[];
-  resumeMatch: string;
-  recommendation: string;
-  generatedBy: "ai" | "none";
 }
 
 /** Advanced（自製 CV）生成的結構化 CV */
@@ -189,6 +180,186 @@ function AssessmentMetadataView({ source }: { source: AssessmentMetadataSource }
         <div key={key}><span>{key}</span>：{metadataText(value)}</div>
       ))}
     </div>
+  );
+}
+
+const DECISION_META: Record<NonNullable<Report["decision"]>["level"], { label: string; color: string }> = {
+  priority: { label: "優先推進", color: "green" },
+  consider: { label: "可考慮・常規核實", color: "blue" },
+  caution: { label: "暫緩推進・先核實風險", color: "red" },
+  insufficient: { label: "資料不足・暫不判斷", color: "default" },
+};
+const CONFIDENCE_LABELS = { high: "高", medium: "中", low: "低" } as const;
+const CLAIM_STATUS_META = {
+  consistent: { label: "一致", color: "green" },
+  partial: { label: "部分一致", color: "gold" },
+  contradiction: { label: "明顯矛盾", color: "red" },
+  unverified: { label: "未核實", color: "default" },
+} as const;
+const COMPETENCY_META = {
+  strong: { label: "證據充分", color: "green" },
+  adequate: { label: "基本具備", color: "blue" },
+  limited: { label: "證據偏弱", color: "orange" },
+  unverified: { label: "未核實", color: "default" },
+} as const;
+const ROLE_FIT_META = {
+  recommended: { label: "適配", color: "green" },
+  possible: { label: "可考慮", color: "blue" },
+  caution: { label: "謹慎", color: "red" },
+  unverified: { label: "未核實", color: "default" },
+} as const;
+const RISK_META = {
+  high: { label: "高風險", color: "red" },
+  medium: { label: "中風險", color: "orange" },
+  low: { label: "提示", color: "default" },
+} as const;
+const PRIORITY_META = {
+  high: { label: "高優先", color: "red" },
+  medium: { label: "中優先", color: "gold" },
+  low: { label: "常規", color: "default" },
+} as const;
+
+function QuestionRefs({ refs }: { refs: number[] }) {
+  if (refs.length === 0) return null;
+  return <div className="interview-report-refs">面試依據：{refs.map((ref) => `Q${ref}`).join("、")}</div>;
+}
+
+function ReportSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="interview-report-section">
+      <Typography.Title level={5}>{title}</Typography.Title>
+      {children}
+    </section>
+  );
+}
+
+function InterviewReportContent({
+  report: r,
+  labels,
+}: {
+  report: Report;
+  labels: { strengths: string; concerns: string; resumeMatch: string; recommendation: string };
+}) {
+  return (
+    <>
+      {r.decision && (
+        <div className="interview-report-decision">
+          <Space wrap size={8}>
+            <Tag color={DECISION_META[r.decision.level].color}>{DECISION_META[r.decision.level].label}</Tag>
+            <Tag>結論置信度：{CONFIDENCE_LABELS[r.decision.confidence]}</Tag>
+            {r.model && <Tag color="geekblue">AI：{r.model}</Tag>}
+          </Space>
+          <Typography.Paragraph>{r.decision.rationale}</Typography.Paragraph>
+          <Typography.Text type="secondary">置信度依據：{r.decision.confidenceReason}</Typography.Text>
+        </div>
+      )}
+      <Typography.Paragraph className="interview-cv-preline">{r.summary}</Typography.Paragraph>
+
+      {r.claimChecks?.length > 0 && (
+        <ReportSection title="履歷核實矩陣">
+          <div className="interview-cv-table-wrap">
+            <table className="interview-cv-table interview-report-claim-table">
+              <thead><tr><th>關鍵主張</th><th>結論</th><th>履歷證據</th><th>面試證據</th><th>分析</th></tr></thead>
+              <tbody>{r.claimChecks.map((claim, index) => (
+                <tr key={index}>
+                  <td>{claim.claim}</td>
+                  <td><Tag color={CLAIM_STATUS_META[claim.status].color}>{CLAIM_STATUS_META[claim.status].label}</Tag></td>
+                  <td>{claim.resumeEvidence || "未提供"}</td>
+                  <td>{claim.interviewEvidence || "未提供"}<QuestionRefs refs={claim.questionRefs} /></td>
+                  <td>{claim.analysis}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </ReportSection>
+      )}
+
+      {r.competencies?.length > 0 && (
+        <ReportSection title="五維能力證據">
+          <div className="interview-report-competency-grid">
+            {r.competencies.map((item) => (
+              <div className="interview-report-competency" key={item.label}>
+                <Space wrap size={6}>
+                  <strong>{item.label}</strong>
+                  <Tag color={COMPETENCY_META[item.level].color}>{COMPETENCY_META[item.level].label}</Tag>
+                </Space>
+                <p>{item.evidence || "未提供足夠證據"}</p>
+                <QuestionRefs refs={item.questionRefs} />
+              </div>
+            ))}
+          </div>
+        </ReportSection>
+      )}
+
+      {r.roleFit?.length > 0 && (
+        <ReportSection title="崗位適配建議">
+          <div className="interview-report-role-list">
+            {r.roleFit.map((role) => (
+              <div className="interview-report-role" key={role.label}>
+                <Space wrap size={6}>
+                  <strong>{role.label}</strong>
+                  <Tag color={ROLE_FIT_META[role.level].color}>{ROLE_FIT_META[role.level].label}</Tag>
+                </Space>
+                <span>{role.reason || "未提供足夠證據"}</span>
+                <QuestionRefs refs={role.questionRefs} />
+              </div>
+            ))}
+          </div>
+        </ReportSection>
+      )}
+
+      {r.strengths?.length > 0 && (
+        <ReportSection title={labels.strengths}>
+          <ul>{r.strengths.map((item, index) => <li key={index}>{item}</li>)}</ul>
+        </ReportSection>
+      )}
+      {r.concerns?.length > 0 && (
+        <ReportSection title={labels.concerns}>
+          <ul>{r.concerns.map((item, index) => <li key={index}>{item}</li>)}</ul>
+        </ReportSection>
+      )}
+
+      {r.riskFlags?.length > 0 && (
+        <ReportSection title="風險與應對">
+          <div className="interview-report-risks">
+            {r.riskFlags.map((risk, index) => (
+              <div className={`interview-report-risk ${risk.level}`} key={index}>
+                <Space wrap size={6}>
+                  <Tag color={RISK_META[risk.level].color}>{RISK_META[risk.level].label}</Tag>
+                  <strong>{risk.title}</strong>
+                </Space>
+                <p><strong>證據：</strong>{risk.evidence}</p>
+                <QuestionRefs refs={risk.questionRefs} />
+                <p><strong>實際影響：</strong>{risk.impact}</p>
+                <p><strong>建議動作：</strong>{risk.action}</p>
+              </div>
+            ))}
+          </div>
+        </ReportSection>
+      )}
+
+      {r.resumeMatch && <ReportSection title={labels.resumeMatch}><p>{r.resumeMatch}</p></ReportSection>}
+      {r.recommendation && <ReportSection title={labels.recommendation}><p>{r.recommendation}</p></ReportSection>}
+
+      {r.verificationPlan?.length > 0 && (
+        <ReportSection title="聘用前核實計劃">
+          <ol className="interview-report-verification">
+            {r.verificationPlan.map((item, index) => (
+              <li key={index}>
+                <Tag color={PRIORITY_META[item.priority].color}>{PRIORITY_META[item.priority].label}</Tag>
+                <strong>{item.item}</strong>
+                <div>{item.method}</div>
+              </li>
+            ))}
+          </ol>
+        </ReportSection>
+      )}
+      {r.employerQuestions?.length > 0 && (
+        <ReportSection title="第二輪面試必問題">
+          <ol>{r.employerQuestions.map((question, index) => <li key={index}>{question}</li>)}</ol>
+        </ReportSection>
+      )}
+    </>
   );
 }
 
@@ -613,17 +784,21 @@ function CvV2Content({ cv, s }: { cv: WorkerCvV2; s: Record<string, string> }) {
   );
 }
 
-function printInterviewCv(id: string) {
-  const target = document.getElementById(`cv-result-${id}`);
+function printInterviewReport(targetId: string) {
+  const target = document.getElementById(targetId);
   if (!target) return;
+  const printTarget = target.cloneNode(true) as HTMLElement;
+  printTarget.removeAttribute("id");
+  printTarget.dataset.printTarget = targetId;
+  printTarget.classList.add("cv-print-active");
+  document.body.appendChild(printTarget);
   let cleaned = false;
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
-    target.classList.remove("cv-print-active");
+    printTarget.remove();
     window.removeEventListener("afterprint", cleanup);
   };
-  target.classList.add("cv-print-active");
   window.addEventListener("afterprint", cleanup, { once: true });
   window.print();
   // 某些瀏覽器不派發 afterprint；打印快照此時已建立。
@@ -887,22 +1062,27 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                   </div>
                 )}
                 {r && (
-                  <Card size="small" title={r.score == null ? tr.reportTitlePlain : tr.reportTitle(r.score)} style={{ background: "#fffbe6" }}>
-                    <Typography.Paragraph>{r.summary}</Typography.Paragraph>
-                    {r.strengths?.length > 0 && (
-                      <>
-                        <strong>{tr.strengths}</strong>
-                        <ul>{r.strengths.map((s, i) => <li key={i}>{s}</li>)}</ul>
-                      </>
-                    )}
-                    {r.concerns?.length > 0 && (
-                      <>
-                        <strong>{tr.concerns}</strong>
-                        <ul>{r.concerns.map((s, i) => <li key={i}>{s}</li>)}</ul>
-                      </>
-                    )}
-                    {r.resumeMatch && <p><strong>{tr.resumeMatch}</strong>{r.resumeMatch}</p>}
-                    {r.recommendation && <p><strong>{tr.recommendation}</strong>{r.recommendation}</p>}
+                  <Card
+                    id={`report-result-${iv.id}`}
+                    size="small"
+                    title={r.score == null ? tr.reportTitlePlain : tr.reportTitle(r.score)}
+                    style={{ background: "#fffbe6" }}
+                    className="interview-cv-result"
+                    extra={
+                      <Button size="small" onClick={() => printInterviewReport(`report-result-${iv.id}`)}>
+                        列印 / 保存 PDF
+                      </Button>
+                    }
+                  >
+                    <InterviewReportContent
+                      report={r}
+                      labels={{
+                        strengths: tr.strengths,
+                        concerns: tr.concerns,
+                        resumeMatch: tr.resumeMatch,
+                        recommendation: tr.recommendation,
+                      }}
+                    />
                   </Card>
                 )}
                 <div id={`cv-result-${iv.id}`} className="interview-cv-result">
@@ -935,7 +1115,7 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                         >
                           {tr.cvDownload}
                         </Button>
-                        <Button size="small" onClick={() => printInterviewCv(iv.id)}>
+                        <Button size="small" onClick={() => printInterviewReport(`cv-result-${iv.id}`)}>
                           列印 / 保存 PDF
                         </Button>
                         </Space>
@@ -1074,7 +1254,18 @@ export default function AdminInterviewRecords({ apiBase = "/api/admin" }: { apiB
                 )}
                 {/* 人工智能評分（評分表測試章節 + 性格分析） */}
                 {d.interview.assessments && d.interview.assessments.length > 0 && (
-                  <Card size="small" title={tr.assessTitle} style={{ background: "#fffbe6" }}>
+                  <Card
+                    id={`assessments-result-${iv.id}`}
+                    size="small"
+                    title={tr.assessTitle}
+                    style={{ background: "#fffbe6" }}
+                    className="interview-cv-result"
+                    extra={
+                      <Button size="small" onClick={() => printInterviewReport(`assessments-result-${iv.id}`)}>
+                        列印 / 保存 PDF
+                      </Button>
+                    }
+                  >
                     {d.interview.assessments.map((a, ai) =>
                       a.section === "disc" ? (
                         <div key={`disc-${ai}`} style={{ marginBottom: 12 }}>

@@ -12,6 +12,11 @@ type Env = Record<string, string | undefined>;
 
 export type InterviewLlmProvider = "openhubs" | "minimax" | "gemini" | "none";
 
+export interface LlmCallOptions {
+  model?: string;
+  reasoningEffort?: "low" | "medium" | "high" | "xhigh" | "max";
+}
+
 export function getInterviewLlmProvider(env: Env = process.env): InterviewLlmProvider {
   if (isOpenhubsSelected(env)) return "openhubs";
   if (env.MINIMAX_API_KEY) return "minimax";
@@ -34,10 +39,10 @@ function stripJsonFence(text: string): string {
   return match ? match[1].trim() : noThink;
 }
 
-async function geminiChatJson(systemPrompt: string, userPrompt: string): Promise<string> {
+async function geminiChatJson(systemPrompt: string, userPrompt: string, modelOverride?: string): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw missingKeyError("Gemini");
-  const model = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+  const model = modelOverride || process.env.GEMINI_MODEL || "gemini-3.6-flash";
   const base = (
     process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/models"
   ).replace(/\/+$/, "");
@@ -71,10 +76,10 @@ async function geminiChatJson(systemPrompt: string, userPrompt: string): Promise
 }
 
 /** 統一 chat JSON 字串接口；不對 OpenHubs 失敗做隱式跨 provider 回落。 */
-export async function llmJson(systemPrompt: string, userPrompt: string): Promise<string> {
+export async function llmJson(systemPrompt: string, userPrompt: string, options: LlmCallOptions = {}): Promise<string> {
   const provider = getInterviewLlmProvider();
-  if (provider === "openhubs") return openhubsChatJson(systemPrompt, userPrompt);
-  if (provider === "minimax") return minimaxChatJson(systemPrompt, userPrompt);
-  if (provider === "gemini") return geminiChatJson(systemPrompt, userPrompt);
+  if (provider === "openhubs") return openhubsChatJson(systemPrompt, userPrompt, options);
+  if (provider === "minimax") return minimaxChatJson(systemPrompt, userPrompt, options);
+  if (provider === "gemini") return geminiChatJson(systemPrompt, userPrompt, options.model);
   throw missingKeyError("MiniMax / Gemini（文本分析）");
 }

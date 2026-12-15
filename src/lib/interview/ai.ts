@@ -212,54 +212,8 @@ export async function segmentAnswers(
   }
 }
 
-export interface InterviewReport {
-  /** 舊紀錄可有 1–10 分；新紀錄不再產生 docs 沒有規定的總分。 */
-  score: number | null;
-  summary: string;
-  strengths: string[];
-  concerns: string[];
-  resumeMatch: string;
-  recommendation: string;
-  generatedBy: "ai" | "none";
-}
-
-/** 整體報告：簡歷 × 全部問答逐字稿 → 匹配分析（不產生 docs 以外的總分） */
-export async function generateReport(
-  workerName: string,
-  resumeText: string,
-  qaList: { question: string; answer: string }[]
-): Promise<InterviewReport> {
-  if (!hasLlm()) {
-    return {
-      score: null,
-      summary: "文本 AI 未配置，未生成報告。",
-      strengths: [],
-      concerns: [],
-      resumeMatch: "",
-      recommendation: "",
-      generatedBy: "none",
-    };
-  }
-  const qa = qaList.map((q, i) => `Q${i + 1} ${q.question}\nA：${q.answer}`).join("\n\n");
-  const raw = await llmJson(
-    "你係外傭中介嘅面試分析師。根據工人簡歷同視頻面試逐字稿，評估工人回答與簡歷嘅匹配性；唔好生成任何總分或文件沒有規定嘅評級。只輸出 JSON：{\"summary\": string(100字內總評), \"strengths\": string[](優點，最多5點), \"concerns\": string[](疑點/前後矛盾/與簡歷不符之處，最多5點), \"resumeMatch\": string(回答與簡歷匹配度分析，150字內), \"recommendation\": string(資料核實及後續跟進建議，50字內)}。全部用繁體中文。",
-    `工人姓名：${workerName}\n\n【簡歷】\n${resumeText || "（無簡歷文字）"}\n\n【面試問答】\n${qa}`
-  );
-  try {
-    const parsed = JSON.parse(raw);
-    return {
-      score: null,
-      summary: String(parsed.summary || ""),
-      strengths: Array.isArray(parsed.strengths) ? parsed.strengths.map(String) : [],
-      concerns: Array.isArray(parsed.concerns) ? parsed.concerns.map(String) : [],
-      resumeMatch: String(parsed.resumeMatch || ""),
-      recommendation: String(parsed.recommendation || ""),
-      generatedBy: "ai",
-    };
-  } catch {
-    throw parseError("MiniMax / Gemini（報告生成）", raw);
-  }
-}
+export { generateReport } from "./report";
+export type { InterviewReport } from "./report";
 
 /** Advanced（自製 履歷）生成的結構化 履歷；欄位值全部為面試作答提取/整理的文字 */
 export interface WorkerCv {

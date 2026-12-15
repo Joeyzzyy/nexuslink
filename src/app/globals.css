@@ -339,6 +339,84 @@ html {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+.interview-report-section {
+  margin-top: 18px;
+}
+.interview-report-section > h5 {
+  margin: 0 0 8px !important;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #ddd5a8;
+}
+.interview-report-decision {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-left: 4px solid #b79a28;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.78);
+}
+.interview-report-decision p {
+  margin: 10px 0 4px;
+}
+.interview-report-refs {
+  margin-top: 4px;
+  color: #75809a;
+  font-size: 11px;
+  font-weight: 500;
+}
+.interview-report-claim-table {
+  min-width: 900px;
+  font-size: 12px;
+}
+.interview-report-competency-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .interview-report-competency-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.interview-report-competency,
+.interview-report-role,
+.interview-report-risk {
+  padding: 10px 12px;
+  border: 1px solid #e1d9b8;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.66);
+}
+.interview-report-competency p,
+.interview-report-risk p {
+  margin: 7px 0 0;
+}
+.interview-report-role-list,
+.interview-report-risks {
+  display: grid;
+  gap: 8px;
+}
+.interview-report-role > span {
+  display: block;
+  margin-top: 6px;
+}
+.interview-report-risk.high {
+  border-left: 4px solid #cf3f45;
+}
+.interview-report-risk.medium {
+  border-left: 4px solid #d88a24;
+}
+.interview-report-risk.low {
+  border-left: 4px solid #a3a9b8;
+}
+.interview-report-verification {
+  padding-inline-start: 22px;
+}
+.interview-report-verification > li {
+  margin-bottom: 10px;
+  padding-left: 4px;
+}
+.interview-report-verification > li > div {
+  margin-top: 4px;
+}
 .interview-assessment-metadata {
   margin-top: 6px;
   padding: 6px 8px;
@@ -390,7 +468,8 @@ html {
     display: none !important;
   }
   .cv-print-active > .ant-card,
-  .cv-print-active .ant-card {
+  .cv-print-active .ant-card,
+  .cv-print-active.ant-card {
     margin: 0 0 10px !important;
     border: 0 !important;
     box-shadow: none !important;
@@ -411,13 +490,18 @@ html {
   .cv-print-active .interview-cv-section {
     margin-top: 10px;
   }
-  .cv-print-active .interview-cv-section > h5 {
+  .cv-print-active .interview-cv-section > h5,
+  .cv-print-active .interview-report-section > h5 {
     break-after: avoid;
     page-break-after: avoid;
   }
   .cv-print-active .interview-cv-employer,
   .cv-print-active tr,
+  .cv-print-active li,
   .cv-print-active figure,
+  .cv-print-active .interview-report-competency,
+  .cv-print-active .interview-report-role,
+  .cv-print-active .interview-report-risk,
   .cv-print-active .interview-assessment-metadata {
     break-inside: avoid;
     page-break-inside: avoid;
@@ -434,6 +518,19 @@ html {
     background: #eee !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+  .cv-print-active .interview-report-claim-table {
+    min-width: 0 !important;
+    font-size: 8pt;
+  }
+  .cv-print-active .interview-report-competency-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cv-print-active .interview-report-competency,
+  .cv-print-active .interview-report-role,
+  .cv-print-active .interview-report-risk,
+  .cv-print-active .interview-report-decision {
+    background: #fff !important;
   }
   .cv-print-active .interview-cv-unknown {
     color: #555 !important;
