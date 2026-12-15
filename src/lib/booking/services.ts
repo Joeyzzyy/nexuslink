@@ -211,7 +211,7 @@ export const SERVICES: ServiceItem[] = [
     key: "boarding",
     label: "外傭短期宿舍",
     description: "安全整潔的獨立床位及完善生活設施，專人管理日常秩序及門禁安全，適合剛抵港等待入屋或離職過渡期間入住。",
-    image: "/assets/工人宿舍.webp",
+    image: "/assets/short-term-dormitory.webp",
     includes: [
       "環境整潔衛生，獨立床位及完善生活設施",
       "專人管理日常秩序及門禁安全",
