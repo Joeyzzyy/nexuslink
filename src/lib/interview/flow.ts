@@ -428,9 +428,12 @@ export function deriveResumeStateFromAnswers(options: {
   if (firstUnanswered >= 0) {
     return { ...base, currentIndex: firstUnanswered, employerCount, step };
   }
-  // 常規題全部已答：advanced 進入補充資料/照片；basic 由客戶端路由到記憶等待或提交。
+  // 常規題全部已答：advanced 進入補充資料；只有包含作品照片分類時才恢復到照片步驟。
   if (plan === "advanced") {
-    step = base.supplement.status === "completed" ? "photos" : "supplement";
+    const hasPortfolio = questions.some((q) => q.category === "adv-portfolio");
+    step = base.supplement.status === "completed"
+      ? hasPortfolio ? "photos" : "perq"
+      : "supplement";
   }
   return { ...base, currentIndex: items.length, employerCount, step };
 }

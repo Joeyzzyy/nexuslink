@@ -26,13 +26,16 @@ import {
 } from "@ant-design/icons";
 import type { UploadFile } from "antd";
 import { useLanguage } from "@/lib/i18n";
-import { ADVANCED_SECTIONS, ALL_QUESTION_SECTIONS, QUESTION_SECTIONS, sectionLabel } from "@/lib/interview/shared-questions";
+import {
+  ADVANCED_SELECTABLE_SECTIONS,
+  ALL_QUESTION_SECTIONS,
+  QUESTION_SECTIONS,
+  sectionLabel,
+} from "@/lib/interview/shared-questions";
 import { BASIC_SECTIONS } from "@/lib/interview/question-banks-v3";
 
-const OPTIONAL_ADVANCED_SECTIONS = ADVANCED_SECTIONS.filter((s) => !s.required);
-const REQUIRED_ADVANCED_SECTIONS = ADVANCED_SECTIONS.filter((s) => s.required);
 const QUESTION_GROUP_SECTIONS = [...BASIC_SECTIONS, ...ALL_QUESTION_SECTIONS];
-/** 舊版 9 類公共題庫已停用且不再參與面試，避免與新版「個人紀錄」等章節重複顯示。 */
+/** 隱藏已停用的舊版公共題，避免與現用章節重複顯示；重新啟用的可選分類不受影響。 */
 const LEGACY_SHARED_SECTION_KEYS = new Set(QUESTION_SECTIONS.map((s) => s.key));
 
 interface Question {
@@ -263,7 +266,7 @@ export default function AdminInterviews({
       fd.set("resumeText", values.resumeText || "");
       fd.set("plan", effectivePlan);
       if (effectivePlan === "advanced") {
-        // 可選模組允許全部不選；basic-info 等必做章節由服務端強制帶入。
+        // 全部分類均可選，亦允許全部不選；服務端會保存格式版本標記。
         // 防御：Form 值異常（非數組）時視為空選擇，避免 .join 崩潰
         fd.set("sections", (Array.isArray(values.sections) ? values.sections : []).join(","));
       }
@@ -448,21 +451,12 @@ export default function AdminInterviews({
             <Form.Item
               name="sections"
               label={tcr.sectionsLabel}
-              initialValue={OPTIONAL_ADVANCED_SECTIONS.map((s) => s.key)}
-              extra={
-                <span className="block">
-                  <span className="mb-2 mt-1 flex flex-wrap gap-2">
-                    {REQUIRED_ADVANCED_SECTIONS.map((s) => (
-                      <Tag key={s.key} color="green">{sectionLabel(s.key, locale)}（{tcr.requiredTag}）</Tag>
-                    ))}
-                  </span>
-                  <span className="block text-[12.5px] leading-[1.7] text-[#8b95ad]">{tcr.sectionsHint}</span>
-                </span>
-              }
+              initialValue={ADVANCED_SELECTABLE_SECTIONS.map((s) => s.key)}
+              extra={<span className="block text-[12.5px] leading-[1.7] text-[#8b95ad]">{tcr.sectionsHint}</span>}
             >
               <Checkbox.Group
                 className="grid grid-cols-2 gap-y-2"
-                options={OPTIONAL_ADVANCED_SECTIONS.map((s) => ({
+                options={ADVANCED_SELECTABLE_SECTIONS.map((s) => ({
                   label: sectionLabel(s.key, locale),
                   value: s.key,
                 }))}

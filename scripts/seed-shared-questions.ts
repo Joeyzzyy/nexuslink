@@ -1,11 +1,11 @@
 /**
- * 公共題庫種子腳本：舊 Basic 72 題封存 + Basic50 / Core70 + Advanced 現行附加題庫
+ * 公共題庫種子腳本：舊 Basic 72 題（保留 5 個可選分類）+ Basic50 / Core70 + Advanced 附加題庫
  *
  * 用法：
  *   npm run seed:questions                    # 插入缺失題目 + 為缺譯文/音頻嘅題目生成資產
  *   npm run seed:questions -- --force         # 全部重新生成 5 語譯文 + TTS 音頻
  *   npm run seed:questions -- --limit 3       # 只處理前 3 題（試跑用）
- *   npm run seed:questions -- --set advanced  # 只種 Advanced 必做 8 題 + 7 個可選模組（共 83 題）
+ *   npm run seed:questions -- --set advanced  # 只種 basic-info（舊面試兼容）+ elderly-care 共 16 題
  *   npm run seed:questions -- --set core70    # 只種 Advanced v2 主體審查表題庫（11 章節 70 題）
  *   npm run seed:questions -- --force --lang yue        # 只重新生成粵語音頻
  *   npm run seed:questions -- --force --lang zh,yue     # 只重新生成普通話 + 粵語
@@ -69,7 +69,12 @@ async function main() {
 
   const { getSupabase } = await import("../src/lib/booking/db");
   const { generateQuestionAssets } = await import("../src/lib/interview/tts");
-  const { SHARED_QUESTIONS, ADVANCED_QUESTIONS, CORE70_QUESTIONS } = await import("../src/lib/interview/shared-questions");
+  const {
+    SHARED_QUESTIONS,
+    ADVANCED_QUESTIONS,
+    CORE70_QUESTIONS,
+    REACTIVATED_SHARED_SECTION_KEY_SET,
+  } = await import("../src/lib/interview/shared-questions");
   const {
     BASIC50_QUESTIONS,
     ASSESSMENT_QUESTIONS,
@@ -88,8 +93,8 @@ async function main() {
     : [];
   type SeedItem = { section: string; question: string; rubric?: Record<string, unknown>; active?: boolean };
   const ALL_SEED: SeedItem[] = [
-    // v3 起舊 Basic 9 章僅封存，不能因種子更新 active 而重新上線。
-    ...SHARED_SET.map((q) => ({ ...q, active: false })),
+    // 只有《可選分類》仍使用的 5 章恢復啟用；行政資料及其餘重複舊章節繼續封存。
+    ...SHARED_SET.map((q) => ({ ...q, active: REACTIVATED_SHARED_SECTION_KEY_SET.has(q.section) })),
     ...CORE_SET,
     ...BASIC_V3_SET,
     ...ASSESS_SET,
@@ -105,7 +110,7 @@ async function main() {
   const queue = LIMIT > 0 ? ALL_SEED.slice(0, LIMIT) : ALL_SEED;
   const langNote = LANG_FILTER?.length ? `，限 ${TARGET_LANGS.join("/")} 語音頻` : "";
   console.log(
-    `公共題庫種子：共 ${queue.length} 題（Basic舊封存 ${SHARED_SET.length} + Core70 ${CORE_SET.length} + Basic50 ${BASIC_V3_SET.length} + 評分/能力/DISC ${ASSESS_SET.length} + Advanced基本資料及長者 ${ADVANCED_SET.length}）${FORCE ? "（強制重新生成）" : ""}${langNote}\n`
+    `公共題庫種子：共 ${queue.length} 題（舊公共題 ${SHARED_SET.length} + Core70 ${CORE_SET.length} + Basic50 ${BASIC_V3_SET.length} + 評分/能力/DISC ${ASSESS_SET.length} + Advanced基本資料及長者 ${ADVANCED_SET.length}）${FORCE ? "（強制重新生成）" : ""}${langNote}\n`
   );
 
   // 已有公共題按「章節|題目原文」索引；只有 comprehensive 允許跨章節遷移，

@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
-  ADVANCED_SECTIONS,
   BASIC50_QUESTIONS,
   ASSESSMENT_QUESTIONS,
   COMPREHENSIVE_ALL,
   DISC_QUESTIONS,
   LOOP_SECTIONS,
 } from "./question-banks-v3";
-import { CORE70_QUESTIONS } from "./shared-questions";
+import {
+  ADVANCED_SELECTABLE_SECTION_KEYS,
+  ADVANCED_SELECTABLE_SECTIONS,
+  CORE70_QUESTIONS,
+  REACTIVATED_SHARED_SECTION_KEYS,
+} from "./shared-questions";
 
 describe("docs question-bank compliance", () => {
   it("keeps the original Basic and Advanced numbered scripts", () => {
@@ -18,19 +22,18 @@ describe("docs question-bank compliance", () => {
     expect(LOOP_SECTIONS["adv-employer"].templates).toHaveLength(6);
   });
 
-  it("has one mandatory section and seven independently selectable modules", () => {
-    expect(ADVANCED_SECTIONS).toHaveLength(8);
-    expect(ADVANCED_SECTIONS.filter((section) => section.required).map((section) => section.key)).toEqual([
-      "basic-info",
+  it("provides the 23 client-requested categories with no mandatory section", () => {
+    expect(ADVANCED_SELECTABLE_SECTIONS).toHaveLength(23);
+    expect(new Set(ADVANCED_SELECTABLE_SECTION_KEYS).size).toBe(23);
+    expect(ADVANCED_SELECTABLE_SECTIONS.every((section) => !section.required)).toBe(true);
+    expect(ADVANCED_SELECTABLE_SECTION_KEYS).toEqual([
+      "adv-personal", "adv-family", "skills", "adv-willingness", "language", "country",
+      "adv-general", "adv-employer", "preferences", "legal", "adv-health", "adv-financial",
+      "personality", "aptitude", "elderly-care", "pet-care", "housework-cooking",
+      "child-care", "infant-care", "adv-social", "adv-security", "adv-hobbies", "adv-portfolio",
     ]);
-    expect(ADVANCED_SECTIONS.filter((section) => !section.required).map((section) => section.key)).toEqual([
-      "personality",
-      "aptitude",
-      "elderly-care",
-      "pet-care",
-      "housework-cooking",
-      "child-care",
-      "infant-care",
+    expect(REACTIVATED_SHARED_SECTION_KEYS).toEqual([
+      "skills", "language", "country", "preferences", "legal",
     ]);
   });
 

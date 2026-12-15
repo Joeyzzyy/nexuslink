@@ -3,8 +3,8 @@ import { getSupabase } from "@/lib/booking/db";
 /**
  * AI 面試月費訂閱（subscriptions 表，Stripe subscription 驅動）。
  *
- * - Basic（核實 CV）：HK$199/月 —— 現有 72 題 CV 核實面試
- * - Advanced（自製 CV）：HK$399/月 —— 自選 8 個測試章節 + 作答生成 CV
+ * - Basic（核實 CV）：HK$199/月 —— Basic 50 題 CV 核實面試
+ * - Advanced（自製 CV）：HK$399/月 —— 23 個分類自由組合 + 作答生成 CV
  * - 狀態同步：/api/stripe/webhook 監聽 customer.subscription.* 事件
  */
 

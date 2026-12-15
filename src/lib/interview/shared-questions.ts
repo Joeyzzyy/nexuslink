@@ -28,14 +28,14 @@ export const QUESTION_SECTIONS: QuestionSection[] = [
 ];
 
 /**
- * Advanced Plan 附加題庫：basic-info 必做，另有 7 個獨立可選模組。
+ * Advanced 附加題庫目錄。
+ * `required` 只供舊版面試兼容；新版可選分類見 ADVANCED_SELECTABLE_SECTIONS。
  * - personality：10 題 DISC；aptitude：M1–M4（題目見 question-banks-v3.ts）
- * - 其餘 5 個照顧/家務模組各自獨立，不再使用 comprehensive 作為新章節。
- * 與 QUESTION_SECTIONS 同構；required 供建立面試流程強制帶入必做章節。
+ * - 其餘照顧/家務模組各自獨立，不再使用 comprehensive 作為新章節。
  */
 export const ADVANCED_SECTIONS: QuestionSection[] = [
   { key: "basic-info", required: true, label: { yue: "基本資料", zh: "基本资料", en: "Basic Information", id: "Informasi Dasar", tl: "Pangunahing Impormasyon" } },
-  { key: "personality", label: { yue: "性格測試", zh: "性格测试", en: "性格測試", id: "Tes Kepribadian", tl: "Pagsusuri ng Personalidad" } },
+  { key: "personality", label: { yue: "DISC 性格測試", zh: "DISC 性格测试", en: "DISC Personality Test", id: "Tes Kepribadian DISC", tl: "Pagsusuri ng Personalidad na DISC" } },
   { key: "aptitude", label: { yue: "綜合能力測試", zh: "综合能力测试", en: "Comprehensive Aptitude Test", id: "Tes Aptitud Komprehensif", tl: "Komprehensibong Pagsusuri ng Aptitude" } },
   { key: "elderly-care", label: { yue: "長者照顧", zh: "长者照顾", en: "Elderly Care", id: "Perawatan Lansia", tl: "Pag-aalaga sa Matatanda" } },
   { key: "pet-care", label: { yue: "寵物照顧測試", zh: "宠物照顾测试", en: "Pet Care Test", id: "Tes Perawatan Hewan Peliharaan", tl: "Pagsusuri sa Pag-aalaga ng Alagang Hayop" } },
@@ -52,15 +52,15 @@ export const ADVANCED_SECTIONS: QuestionSection[] = [
 // - Q70 作品照片走面試後獨立上傳步驟（photos 列），此處僅為口頭引導題
 // ════════════════════════════════════════════════════════════════
 
-/** Advanced v2 主體章節（70 題，必做）；與 ADVANCED_SECTIONS（8 章附加測試）並存 */
+/** Advanced v2 主體章節（70 題）；舊面試必做，新版可按所選分類單獨載入 */
 export const CORE_SECTIONS: QuestionSection[] = [
-  { key: "adv-personal", label: { yue: "個人紀錄", zh: "个人纪录", en: "Personal Data", id: "Data Pribadi", tl: "Personal na Datos" } },
+  { key: "adv-personal", label: { yue: "個人資料", zh: "个人资料", en: "Personal Information", id: "Informasi Pribadi", tl: "Personal na Impormasyon" } },
   { key: "adv-family", label: { yue: "家庭背景及思鄉風險", zh: "家庭背景及思乡风险", en: "Family Background & Home Sick Risk", id: "Latar Belakang Keluarga & Risiko Homesick", tl: "Background ng Pamilya at Risiko ng Homesick" } },
   { key: "adv-financial", label: { yue: "財政規劃與薪金分配", zh: "财政规划与薪金分配", en: "Financial Planning & Remittance", id: "Perencanaan Keuangan & Kiriman Uang", tl: "Pagpaplano ng Pinansya at Padala" } },
-  { key: "adv-willingness", label: { yue: "工作經驗與意向", zh: "工作经验与意向", en: "Working Experience & Priorities", id: "Pengalaman Kerja & Prioritas", tl: "Karanasan sa Trabaho at Prioridad" } },
-  { key: "adv-employer", label: { yue: "前僱主工作紀錄", zh: "前雇主工作纪录", en: "Last Employer Records", id: "Catatan Pekerjaan Majikan Terdahulu", tl: "Mga Rekord ng Dating Amo" } },
+  { key: "adv-willingness", label: { yue: "工作意願", zh: "工作意愿", en: "Work Experience & Willingness", id: "Pengalaman dan Kesediaan Bekerja", tl: "Karanasan at Kahandaang Magtrabaho" } },
+  { key: "adv-employer", label: { yue: "僱傭歷史", zh: "雇佣历史", en: "Employment History", id: "Riwayat Pekerjaan", tl: "Kasaysayan ng Trabaho" } },
   { key: "adv-general", label: { yue: "一般諮詢", zh: "一般咨询", en: "General Information", id: "Informasi Umum", tl: "Pangkalahatang Impormasyon" } },
-  { key: "adv-health", label: { yue: "身體與心智健康查核", zh: "身体与心智健康查核", en: "Physical & Mental Health", id: "Pemeriksaan Kesehatan Fisik & Mental", tl: "Pagsusuri ng Pisikal at Mental na Kalusugan" } },
+  { key: "adv-health", label: { yue: "身體與精神需要查核", zh: "身体与精神需要查核", en: "Physical & Mental Health Check", id: "Pemeriksaan Kesehatan Fisik & Mental", tl: "Pagsusuri ng Pisikal at Mental na Kalusugan" } },
   { key: "adv-social", label: { yue: "社交媒體與手機使用規矩", zh: "社交媒体与手机使用规矩", en: "Social Media & Phone Usage Rules", id: "Aturan Media Sosial & Penggunaan HP", tl: "Mga Patakaran sa Social Media at Paggamit ng Telepono" } },
   { key: "adv-security", label: { yue: "安全背景與誠信審查", zh: "安全背景与诚信审查", en: "Security & Legal Background", id: "Pemeriksaan Keamanan & Integritas", tl: "Pagsusuri ng Seguridad at Katapatan" } },
   { key: "adv-hobbies", label: { yue: "個人興趣與嗜好", zh: "个人兴趣与嗜好", en: "Hobbies & Interests", id: "Hobi & Minat", tl: "Mga Hilig at Interes" } },
@@ -74,8 +74,59 @@ export const ALL_QUESTION_SECTIONS: QuestionSection[] = [
   ...ADVANCED_SECTIONS,
 ];
 
-/** Advanced basic-info 必做章節 + 7 個可選模組的 key 集合（advanced plan 出題過濾用）。 */
+/** 舊版 Advanced 章節 key 集合，供舊面試取題兼容。 */
 export const ADVANCED_SECTION_KEYS: string[] = ADVANCED_SECTIONS.map((s) => s.key);
+
+/** 新版可選分類在 interviews.sections 中的格式標記；舊數組沒有此標記，仍按舊規則出題。 */
+export const ADVANCED_SELECTION_VERSION = "modules-v2";
+
+/** 《可選分類》中恢復使用的舊公共題章節；行政資料及其餘重複舊章節繼續封存。 */
+export const REACTIVATED_SHARED_SECTION_KEYS = [
+  "skills",
+  "language",
+  "country",
+  "preferences",
+  "legal",
+] as const;
+export const REACTIVATED_SHARED_SECTION_KEY_SET = new Set<string>(REACTIVATED_SHARED_SECTION_KEYS);
+
+/**
+ * 甲方《可選分類.docx》對應的 23 個可選分類。
+ * 「基本資料」在文件中係分組標題，因此不重複加入舊 basic-info；題目全部映射到現有章節。
+ */
+const ADVANCED_SELECTABLE_SECTION_KEY_ORDER = [
+  "adv-personal",
+  "adv-family",
+  "skills",
+  "adv-willingness",
+  "language",
+  "country",
+  "adv-general",
+  "adv-employer",
+  "preferences",
+  "legal",
+  "adv-health",
+  "adv-financial",
+  "personality",
+  "aptitude",
+  "elderly-care",
+  "pet-care",
+  "housework-cooking",
+  "child-care",
+  "infant-care",
+  "adv-social",
+  "adv-security",
+  "adv-hobbies",
+  "adv-portfolio",
+] as const;
+
+export const ADVANCED_SELECTABLE_SECTIONS: QuestionSection[] = ADVANCED_SELECTABLE_SECTION_KEY_ORDER.map((key) => {
+  const section = ALL_QUESTION_SECTIONS.find((item) => item.key === key);
+  if (!section) throw new Error(`Unknown advanced selectable section: ${key}`);
+  return section;
+});
+export const ADVANCED_SELECTABLE_SECTION_KEYS: string[] = ADVANCED_SELECTABLE_SECTIONS.map((s) => s.key);
+export const ADVANCED_SELECTABLE_SECTION_KEY_SET = new Set<string>(ADVANCED_SELECTABLE_SECTION_KEYS);
 export function sectionLabel(
   key: string,
   locale: "yue" | "cmn" | "zh" | "en" | "id" | "tl"
@@ -272,7 +323,7 @@ const ADVANCED_QUESTION_ARCHIVE: SharedQuestion[] = [
   { section: "infant-care", question: "How would you keep bottles and feeding equipment clean and sterilized?" },
 ];
 
-/** 現行 Advanced 非評分附加題：basic-info 8 題（必做）+ elderly-care 8 題（可選）。 */
+/** Advanced 非評分附加題：basic-info 8 題（舊面試兼容）+ elderly-care 8 題（可選）。 */
 export const ADVANCED_QUESTIONS: SharedQuestion[] = ADVANCED_QUESTION_ARCHIVE.filter(
   (q) => q.section === "basic-info" || q.section === "elderly-care"
 );

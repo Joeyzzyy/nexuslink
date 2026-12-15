@@ -10,11 +10,11 @@ export type SupplementFormData = TemplateSupplement & {
 };
 
 const COPY = {
-  en: { title: "履歷模板補充資料", desc: "原 70 題保持不變。呢度只補充缺少嘅欄位；唔知道可以留空，人工智能唔會猜測。", personal: "個人及家庭", work: "工作經驗確認", employers: "前僱主補充資料", pet: "家中寵物", submit: "保存並繼續", optional: "可選" },
-  zh: { title: "履历模板补充资料", desc: "原 70 题保持不变。这里只补充缺少的字段；不知道可留空，人工智能不会猜测。", personal: "个人及家庭", work: "工作经验确认", employers: "前雇主补充资料", pet: "家中宠物", submit: "保存并继续", optional: "可选" },
-  yue: { title: "履歷模板補充資料", desc: "原 70 題保持不變。呢度只補充缺少嘅欄位；唔知道可以留空，人工智能唔會猜測。", personal: "個人及家庭", work: "工作經驗確認", employers: "前僱主補充資料", pet: "家中寵物", submit: "保存並繼續", optional: "可選" },
-  id: { title: "Data tambahan templat riwayat hidup", desc: "70 pertanyaan asli tidak berubah. Isi hanya kolom yang kurang; kosongkan jika tidak tahu. Kecerdasan buatan tidak akan menebak.", personal: "Data pribadi & keluarga", work: "Konfirmasi pengalaman kerja", employers: "Data tambahan mantan pemberi kerja", pet: "Jenis hewan peliharaan", submit: "Simpan dan lanjutkan", optional: "Opsional" },
-  tl: { title: "Karagdagang impormasyon sa talambuhay", desc: "Hindi babaguhin ang orihinal na 70 tanong. Punan lamang ang kulang; iwanang blanko kung hindi alam. Hindi hahaka ang katalinuhang artipisyal.", personal: "Personal at pamilya", work: "Kumpirmasyon ng karanasan", employers: "Karagdagang dating employer", pet: "Uri ng alaga", submit: "I-save at magpatuloy", optional: "Opsyonal" },
+  en: { title: "履歷模板補充資料", desc: "呢度只補充履歷缺少嘅欄位；唔知道可以留空，人工智能唔會猜測。", personal: "個人及家庭", work: "工作經驗確認", employers: "前僱主補充資料", pet: "家中寵物", submit: "保存並繼續", optional: "可選" },
+  zh: { title: "履历模板补充资料", desc: "这里只补充履历缺少的字段；不知道可留空，人工智能不会猜测。", personal: "个人及家庭", work: "工作经验确认", employers: "前雇主补充资料", pet: "家中宠物", submit: "保存并继续", optional: "可选" },
+  yue: { title: "履歷模板補充資料", desc: "呢度只補充履歷缺少嘅欄位；唔知道可以留空，人工智能唔會猜測。", personal: "個人及家庭", work: "工作經驗確認", employers: "前僱主補充資料", pet: "家中寵物", submit: "保存並繼續", optional: "可選" },
+  id: { title: "Data tambahan templat riwayat hidup", desc: "Isi hanya kolom riwayat hidup yang kurang; kosongkan jika tidak tahu. Kecerdasan buatan tidak akan menebak.", personal: "Data pribadi & keluarga", work: "Konfirmasi pengalaman kerja", employers: "Data tambahan mantan pemberi kerja", pet: "Jenis hewan peliharaan", submit: "Simpan dan lanjutkan", optional: "Opsional" },
+  tl: { title: "Karagdagang impormasyon sa talambuhay", desc: "Punan lamang ang kulang na impormasyon sa talambuhay; iwanang blanko kung hindi alam. Hindi hahaka ang katalinuhang artipisyal.", personal: "Personal at pamilya", work: "Kumpirmasyon ng karanasan", employers: "Karagdagang dating employer", pet: "Uri ng alaga", submit: "I-save at magpatuloy", optional: "Opsyonal" },
 } as const;
 
 const DUTIES: { key: WorkDutyKey; label: string }[] = [

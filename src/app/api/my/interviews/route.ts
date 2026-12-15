@@ -1,7 +1,10 @@
 import { randomBytes } from "crypto";
 import { getSessionCustomer } from "@/lib/booking/auth";
 import { getSupabase } from "@/lib/booking/db";
-import { ADVANCED_SECTIONS } from "@/lib/interview/shared-questions";
+import {
+  ADVANCED_SELECTABLE_SECTION_KEY_SET,
+  ADVANCED_SELECTION_VERSION,
+} from "@/lib/interview/shared-questions";
 import { getActiveSubscription } from "@/lib/interview/plans";
 import { getAnswerCountsByInterview } from "@/lib/interview/store";
 
@@ -78,16 +81,17 @@ export async function POST(request: Request) {
     );
   }
 
-  // advanced 附加測試章節（空 = 僅 70 題審查表主體）
+  // Advanced 23 個分類全部可選；版本標記用來區分「新面試全部不選」與舊面試的空數組。
   let sections: string[] | null = null;
   if (plan === "advanced") {
-    const validKeys = new Set(ADVANCED_SECTIONS.map((s) => s.key));
     const raw = String(form.get("sections") || "");
-    const picked = raw
-      .split(",")
-      .map((s) => s.trim())
-      .filter((s) => validKeys.has(s));
-    sections = picked.length > 0 ? picked : [];
+    const picked = [...new Set(
+      raw
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => ADVANCED_SELECTABLE_SECTION_KEY_SET.has(s))
+    )];
+    sections = [ADVANCED_SELECTION_VERSION, ...picked];
   }
 
   let resumeText = String(form.get("resumeText") || "").trim();

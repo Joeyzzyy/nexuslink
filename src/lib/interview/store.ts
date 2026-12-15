@@ -2,6 +2,9 @@ import { getSupabase } from "@/lib/booking/db";
 import {
   ADVANCED_SECTION_KEYS,
   ADVANCED_SECTIONS,
+  ADVANCED_SELECTABLE_SECTION_KEY_SET,
+  ADVANCED_SELECTABLE_SECTIONS,
+  ADVANCED_SELECTION_VERSION,
   CORE_SECTIONS,
 } from "@/lib/interview/shared-questions";
 import { BASIC_SECTION_KEYS, BASIC_SECTIONS, LOOP_SECTIONS } from "@/lib/interview/question-banks-v3";
@@ -31,9 +34,9 @@ export interface Interview {
   status: "pending" | "in_progress" | "processing" | "completed";
   report: Record<string, unknown> | null;
   customer_id: string | null;
-  /** 計劃類型：basic=核實 CV（公共題庫 9 章節）；advanced=自製 CV（70 題審查表主體 + 勾選測試章節） */
+  /** 計劃類型：basic=核實 CV；advanced=自製 CV（按所選分類動態出題） */
   plan?: "basic" | "advanced" | null;
-  /** advanced 選中的可選測試章節 key 數組（空 = 70 題主體＋必做基本資料） */
+  /** 新版含 ADVANCED_SELECTION_VERSION 標記；舊格式則保留 70 題主體＋basic-info 的歷史語義。 */
   sections?: string[] | null;
   /** 面試模式：continuous=整段錄製（Basic）；per-question=實時逐題（Advanced v2） */
   mode?: "continuous" | "per-question";
@@ -103,60 +106,83 @@ export async function getActiveQuestionsForOwner(ownerId: string | null): Promis
   );
 }
 
-/**
- * 面試作答順序：主體劇本（adv-* / basic-*）→ 必做基本資料 → 可選測試模組 → 自定義題。
- * 各題庫 set 的 sort_order 互相獨立（種子按 set 內索引賦值），不能直接依賴 DB 排序，
- * 否則測試題會插到主體前面，破壞續答位置與「70 題後補充資料」流程。
- */
-const FLOW_CATEGORY_ORDER = new Map(
-  [
-    ...CORE_SECTIONS,
-    ...ADVANCED_SECTIONS,
-    ...BASIC_SECTIONS,
-  ].map((section, index) => [section.key, index] as const)
+/** 舊面試維持原順序；新版按《可選分類》順序排列，自定義題始終在最後。 */
+const LEGACY_FLOW_CATEGORY_ORDER = new Map(
+  [...CORE_SECTIONS, ...ADVANCED_SECTIONS, ...BASIC_SECTIONS].map(
+    (section, index) => [section.key, index] as const
+  )
 );
+const MODULAR_FLOW_CATEGORY_ORDER = new Map(
+  [...ADVANCED_SELECTABLE_SECTIONS, ...BASIC_SECTIONS].map(
+    (section, index) => [section.key, index] as const
+  )
+);
+const LEGACY_ADVANCED_KEY_SET = new Set(ADVANCED_SECTION_KEYS);
+const CORE_CATEGORY_SET = new Set(CORE_SECTIONS.map((s) => s.key));
 
-function sortForInterviewFlow<T extends { category?: string | null; sort_order: number; id: string }>(questions: T[]): T[] {
+function sortForInterviewFlow<T extends { category?: string | null; sort_order: number; id: string }>(
+  questions: T[],
+  categoryOrder: ReadonlyMap<string, number> = LEGACY_FLOW_CATEGORY_ORDER
+): T[] {
   return [...questions].sort((a, b) => {
-    const ao = a.category ? (FLOW_CATEGORY_ORDER.get(a.category) ?? 900) : 1000;
-    const bo = b.category ? (FLOW_CATEGORY_ORDER.get(b.category) ?? 900) : 1000;
+    const ao = a.category ? (categoryOrder.get(a.category) ?? 900) : 1000;
+    const bo = b.category ? (categoryOrder.get(b.category) ?? 900) : 1000;
     return ao - bo || (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id.localeCompare(b.id);
   });
 }
 
-/**
- * 按面試計劃取題：
- * - advanced：v2 主體 70 題（adv-* 章節，必出）+ sections 勾選的附加測試章節 + 該用戶自定義題
- * - basic / 無 plan（舊面試）：只出 Basic 題庫 9 章節（不含 adv-* 及測試章節）+ 自定義題
- */
-export async function getQuestionsForInterview(interview: Interview): Promise<Question[]> {
-  const all = await getActiveQuestionsForOwner(interview.customer_id);
-  const advancedKeys = new Set(ADVANCED_SECTION_KEYS);
+/** 純選題邏輯，供資料庫取題及單元測試共用。 */
+export function filterQuestionsForInterview(
+  interview: Pick<Interview, "plan" | "sections">,
+  all: Question[]
+): Question[] {
   if (interview.plan === "advanced") {
+    const rawSections = Array.isArray(interview.sections) ? interview.sections : [];
+    // 舊面試只可能保存舊可選模組；新格式有版本標記，亦兼容直接寫入新章節 key 的資料。
+    const modular = rawSections.includes(ADVANCED_SELECTION_VERSION) || rawSections.some(
+      (section) => ADVANCED_SELECTABLE_SECTION_KEY_SET.has(section) && !LEGACY_ADVANCED_KEY_SET.has(section)
+    );
+
+    if (modular) {
+      const picked = new Set(
+        rawSections.filter((section) => ADVANCED_SELECTABLE_SECTION_KEY_SET.has(section))
+      );
+      if (rawSections.includes("comprehensive")) {
+        picked.add("aptitude");
+        picked.add("personality");
+      }
+      return sortForInterviewFlow(
+        all.filter((q) => !q.category || picked.has(q.category)),
+        MODULAR_FLOW_CATEGORY_ORDER
+      );
+    }
+
+    // 舊格式：保留原 70 題主體＋basic-info，避免進行中的歷史面試因升級而改變題單。
     const picked = new Set(
       ADVANCED_SECTIONS.filter((section) => section.required).map((section) => section.key)
     );
-    if (Array.isArray(interview.sections)) {
-      for (const section of interview.sections) {
-        if (advancedKeys.has(section) || section === "comprehensive") picked.add(section);
-      }
+    for (const section of rawSections) {
+      if (LEGACY_ADVANCED_KEY_SET.has(section) || section === "comprehensive") picked.add(section);
     }
-    // v4 將綜合測試拆成 aptitude / personality；保留 comprehensive 舊數據兼容。
     if (picked.has("comprehensive")) {
       picked.add("aptitude");
       picked.add("personality");
     }
-    const coreKeys = new Set(CORE_SECTIONS.map((s) => s.key));
-    // 70 題主體（adv-*）永遠全出 + 僅當勾選時加對應測試章節 + 自定義題（無分類）
     return sortForInterviewFlow(all.filter(
-      (q) => !q.category || coreKeys.has(q.category) || picked.has(q.category)
+      (q) => !q.category || CORE_CATEGORY_SET.has(q.category) || picked.has(q.category)
     ));
   }
-  // basic：只出新版 Basic 章節（basic-*）+ 自定義題；舊 9 類別行已 active=false
+
+  // basic / 無 plan（舊面試）：只出新版 Basic 章節 + 自定義題。
   const basicKeys = new Set(BASIC_SECTION_KEYS);
   return sortForInterviewFlow(all.filter(
     (q) => !q.category || basicKeys.has(q.category)
   ));
+}
+
+export async function getQuestionsForInterview(interview: Interview): Promise<Question[]> {
+  const all = await getActiveQuestionsForOwner(interview.customer_id);
+  return filterQuestionsForInterview(interview, all);
 }
 
 /** 共用示範題庫（後台未指定歸屬人的題目） */

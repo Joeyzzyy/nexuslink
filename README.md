@@ -25,10 +25,10 @@
 
 **AI 視頻面試（月費訂閱制，Stripe subscription）**
 - **Basic Plan（核實 CV）HK$199/月**：Q1–Q50＋最終聲明、前雇主按每份合約追問、逐題視頻/轉寫及 AI 簡歷匹配報告。公共題庫之外，agency 可新增自訂題，或只對自己停用公共題（`interview_question_preferences`）。
-- **Advanced Plan（自製 CV）HK$399/月**：原 Q1–Q70 審查劇本＋必做基本資料；DISC 性格與 IQ/AQ/EQ/記憶分開，另有長者、寵物、家務烹飪、小童青少年、嬰幼兒共 7 個獨立可選模組（可全部不選）。
+- **Advanced Plan（自製 CV）HK$399/月**：按《可選分類》提供 23 個獨立分類，全部可自由組合或全部不選；僱傭歷史按前僱主數量動態追問，DISC、能力及照顧／家務測試按所選分類評分。
 - **評分完全按 docs**：4 份專項各 12 題，逐題完整 PASS/FAIL 標準、/12 總分及三檔建議；M1–M4 各兩題 5/3/1、各 /10；DISC 10 題只統計類型，不生成額外總分或合格線。
 - **延遲記憶**：立即复述後繼續其他談話，600 秒插入回憶抽問；超過 900 秒必須重新測試，服務端保存實際延遲並防止跳過。
-- **Advanced CV**：完整 11 章字段、家庭/財務風險、一般諮詢 Yes/No、健康 10 維、安全 6 項及每位雇主詳細職責；原 70 題後另有模板補充資料，未知標「未提供」，不讓 AI 虛構。支持 TXT、列印/保存 PDF、個人近照＋最多 3 菜式＋2 工作照。
+- **Advanced CV**：完整 11 章字段、家庭/財務風險、一般諮詢 Yes/No、健康 10 維、安全 6 項及每位雇主詳細職責；作答後另有模板補充資料，未知標「未提供」，不讓 AI 虛構。支持 TXT、列印/保存 PDF；選中實務作品照片分類時可上傳個人近照＋最多 3 菜式＋2 工作照。
 - 工人端 `/interview/<token>` 免登入，問一題錄一題；流程狀態、雇主數、補充資料和照片均可刷新恢復。服務端重算必答題單，評分標準及 DISC 映射不下發工人。
 - **斷點續答**：逐題作答與進度自動保存（`flow_state`），工人可隨時退出，重開同一連結由上次位置繼續（同意頁顯示已答題數及「繼續作答」）；舊 v3 面試（`flow_state={}`）由 GET 按已落庫作答推導續答位置（`deriveResumeStateFromAnswers`，兼容舊雇主 attempt 映射）。中介列表顯示「已答 N 題 · 進度已保存」。
 - 報告/CV/評分生成失敗會保存 `generation_errors`，記錄頁可重新生成；主體題只標「已作答」，不冒充 AI 通過。
@@ -38,6 +38,7 @@
 - 訂閱由 Stripe webhook 同步；無有效訂閱時 `POST /api/my/interviews` 返回 402，面試及自訂模板均按用戶隔離。
 - 題庫種子：`npm run seed:questions`（`--set core70` 70 題 / `--set basic-v3` Q1–Q50＋count＋聲明 / `--set assessments` 67 題 / `--set advanced` 83 題附加題庫；`--force` 重生成譯文/TTS）。
 - v4 遷移：`interview-question-banks-v4.sql`、`interview-flow-v4.sql`、`interview-agency-templates-v4.sql`（模組分類、恢復狀態、runtime key、agency 模板偏好、Maid No 與生成錯誤）。
+- v5 可選分類：`interview-optional-modules-v5.sql`（恢復 5 個仍使用的舊公共題章節，並記錄新舊 `sections` 格式兼容規則）。
 - 資料表（`interview_questions` / `interviews` / `interview_answers` / `subscriptions`）與主站預約系統完全獨立，後續可隨時拆分成獨立服務
 
 **後台（管理端，Ant Design）**
@@ -70,10 +71,11 @@ npm run build && npm run start
 12. `supabase/interview-question-banks-v4.sql` — DISC/能力模組分類及延遲記憶 rubric
 13. `supabase/interview-flow-v4.sql` — 可恢復流程狀態及 runtime key
 14. `supabase/interview-agency-templates-v4.sql` — agency 模板偏好、Maid No、生成錯誤
+15. `supabase/interview-optional-modules-v5.sql` — 恢復 `skills` / `language` / `country` / `preferences` / `legal` 五個可選分類；**新版部署必做**，否則這些分類會因題目仍為停用而少題
 
 ## 公共題庫導入（種子腳本）
 
-執行完上述 SQL 後，導入現行 Basic / Advanced / 評分題庫（含 5 語翻譯 + TTS；舊 Basic 72 僅封存）：
+執行完上述 SQL 後，導入現行 Basic / Advanced / 評分題庫（含 5 語翻譯 + TTS；舊 Basic 72 中僅上述 5 個分類恢復啟用，其餘繼續封存）：
 
 ```bash
 npm run seed:questions                 # 冪等，可反覆運行（已齊全的自動跳過）
@@ -89,7 +91,7 @@ npm run seed:questions -- --force      # 全部重新生成譯文 + 音頻
 - 本地默認模型：文本 `MiniMax-M2.5`、語音轉寫 `qwen-audio-3.0-asr-flash`、視頻兜底 `gemini-3.6-flash`、TTS `speech-2.8-hd`；可用對應 `OPENHUBS_*_MODEL` 變量覆蓋。
 - `npm run check:interview-ai` 可做小樣本連通性檢查（加 `-- --all-langs` 驗證五語 TTS→STT），不會修改面試數據或全量生成題庫。
 - `npm exec tsx scripts/check-cv-generation.ts`、`npm exec tsx scripts/check-scoring-generation.ts` 分別驗證結構化 CV 與完整評分標準；均使用合成資料，不連接 Supabase。
-- 三個 v4 SQL 及全量種子完成後，`NODE_USE_ENV_PROXY=1 npm exec tsx scripts/verify-interview-e2e.ts` 可建立並自動刪除一場合成面試，驗證 153 道作答、斷點續答推導（80 題中斷→index 80 續答）、4 個 /12 專項、M1–M4、DISC 與完整 CV。
+- 三個 v4 SQL、v5 SQL 及全量種子完成後，`NODE_USE_ENV_PROXY=1 npm exec tsx scripts/verify-interview-e2e.ts` 可建立並自動刪除一場舊格式合成面試，驗證 153 道作答、斷點續答推導（80 題中斷→index 80 續答）、4 個 /12 專項、M1–M4、DISC 與完整 CV。
 
 ## 環境變量
 

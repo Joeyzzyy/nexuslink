@@ -3,6 +3,7 @@ import { BASIC50_QUESTIONS, COMPREHENSIVE_ALL, LOOP_SECTIONS } from "./question-
 import { CORE70_QUESTIONS } from "./shared-questions";
 import {
   buildInterviewFlow,
+  createInitialFlowState,
   createLoopDefinitions,
   deriveResumeStateFromAnswers,
   getMemoryTiming,
@@ -199,5 +200,24 @@ describe("resume derivation for legacy interviews (empty flow_state)", () => {
     expect(derived?.employerCount).toBe(0);
     expect(derived?.step).toBe("perq");
     expect(derived?.currentIndex).toBe(40);
+  });
+
+  it("does not restore the photo step when the portfolio category is absent", () => {
+    const questions = advancedQuestions().filter((q) => q.category !== "adv-portfolio");
+    const loopDefinitions = createLoopDefinitions(questions, LOOP_SECTIONS);
+    const items = buildInterviewFlow({
+      questions, plan: "advanced", employerCount: 0, loopDefinitions,
+    });
+    const answers = items.map((item) => ({
+      question_id: item.qid,
+      runtime_key: item.runtimeKey,
+    }));
+    const base = createInitialFlowState();
+    base.supplement = { status: "completed", data: null };
+    const derived = deriveResumeStateFromAnswers({
+      questions, plan: "advanced", answers, loopDefinitions, base,
+    });
+    expect(derived?.currentIndex).toBe(items.length);
+    expect(derived?.step).toBe("perq");
   });
 });

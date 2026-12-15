@@ -269,6 +269,7 @@ export default function InterviewClient({ token }: { token: string }) {
   );
 
   const questions = useMemo(() => info?.questions ?? [], [info]);
+  const hasPortfolio = questions.some((q) => q.category === "adv-portfolio");
   const currentQ: Question | null = questions[qIndex] ?? null;
   const isLast = qIndex >= questions.length - 1;
   const unansweredCount = questions.length - visitedIds.length;
@@ -687,7 +688,7 @@ export default function InterviewClient({ token }: { token: string }) {
 
   const startSession = () => {
     const stream = streamRef.current;
-    if (!stream || questions.length === 0) return;
+    if (!stream || (questions.length === 0 && info?.plan !== "advanced")) return;
     // 實時逐題模式（Advanced v2）：唔開始連續錄製，逐題錄一題傳一題
     if (isPerq) {
       const saved = flowStateRef.current;
@@ -695,7 +696,9 @@ export default function InterviewClient({ token }: { token: string }) {
       const index = Math.min(saved.currentIndex, list.length);
       const step: FlowStep = saved.step === "employerCount" && saved.employerCount !== null
         ? "perq"
-        : saved.step;
+        : saved.step === "photos" && !hasPortfolio
+          ? "perq"
+          : saved.step;
       setPerqList(list);
       setPerqIndex(index);
       setEmployerCount(saved.employerCount);
@@ -778,10 +781,8 @@ export default function InterviewClient({ token }: { token: string }) {
       return;
     }
 
-    const q70Index = list.findIndex((item) => item.category === "adv-portfolio");
     const supplementPending = flowStateRef.current.supplement.status !== "completed";
-    const supplementDue = advanced && supplementPending &&
-      (q70Index >= 0 ? nextIndex > q70Index : nextIndex >= list.length);
+    const supplementDue = advanced && supplementPending && nextIndex >= list.length;
     if (supplementDue) {
       const supplement = { ...flowStateRef.current.supplement, status: "in_progress" as const };
       setPhase({ name: "supplement" });
@@ -799,7 +800,7 @@ export default function InterviewClient({ token }: { token: string }) {
       await persistFlow({ currentIndex: nextIndex, step: "memoryWait" });
       return;
     }
-    if (advanced) {
+    if (advanced && hasPortfolio) {
       setPhase({ name: "photos" });
       await persistFlow({ currentIndex: nextIndex, step: "photos" });
       return;
@@ -1069,7 +1070,8 @@ export default function InterviewClient({ token }: { token: string }) {
       if (flowStateRef.current.memory.timedOut) {
         restartMemoryTest();
       } else if (info?.plan === "advanced") {
-        setPhase({ name: "photos" });
+        if (hasPortfolio) setPhase({ name: "photos" });
+        else setPhase({ name: "supplement" });
       } else if (memoryItems.instruction && memoryItems.recall && flowStateRef.current.memory.status !== "completed") {
         setPhase({ name: "memoryWait" });
       } else {
@@ -1298,7 +1300,7 @@ export default function InterviewClient({ token }: { token: string }) {
     }, 700);
   };
 
-  /** 補充資料完成後沿用同一路由，照片步驟保留。 */
+  /** 補充資料完成後沿用同一路由；只有選中實務作品照片分類才進入照片步驟。 */
   const completeSupplement = async () => {
     clearTimeout(supplementSaveRef.current);
     try {
