@@ -442,20 +442,27 @@ html {
   margin: 12mm;
 }
 @media print {
+  html,
   body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
     background: #fff !important;
   }
-  body * {
-    visibility: hidden !important;
+  body {
+    display: block !important;
+  }
+  /* 只列印快照：其餘頁面內容直接移出排版，
+     避免 visibility:hidden 仍佔高度而產生尾隨空白頁。 */
+  body > *:not(.cv-print-active) {
+    display: none !important;
   }
   .cv-print-active,
   .cv-print-active * {
     visibility: visible !important;
   }
   .cv-print-active {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
+    position: static !important;
     display: block !important;
     width: 100% !important;
     margin: 0 !important;
