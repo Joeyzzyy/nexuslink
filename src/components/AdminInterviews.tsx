@@ -26,12 +26,14 @@ import {
 } from "@ant-design/icons";
 import type { UploadFile } from "antd";
 import { useLanguage } from "@/lib/i18n";
-import { ADVANCED_SECTIONS, ALL_QUESTION_SECTIONS, sectionLabel } from "@/lib/interview/shared-questions";
+import { ADVANCED_SECTIONS, ALL_QUESTION_SECTIONS, QUESTION_SECTIONS, sectionLabel } from "@/lib/interview/shared-questions";
 import { BASIC_SECTIONS } from "@/lib/interview/question-banks-v3";
 
 const OPTIONAL_ADVANCED_SECTIONS = ADVANCED_SECTIONS.filter((s) => !s.required);
 const REQUIRED_ADVANCED_SECTIONS = ADVANCED_SECTIONS.filter((s) => s.required);
 const QUESTION_GROUP_SECTIONS = [...BASIC_SECTIONS, ...ALL_QUESTION_SECTIONS];
+/** 舊版 9 類公共題庫已停用且不再參與面試，避免與新版「個人紀錄」等章節重複顯示。 */
+const LEGACY_SHARED_SECTION_KEYS = new Set(QUESTION_SECTIONS.map((s) => s.key));
 
 interface Question {
   id: string;
@@ -142,10 +144,14 @@ export default function AdminInterviews({
   }, [load]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  /** 題目按分類分組：Basic 9 章 + Advanced 8 章（固定順序）→ 其他未知分類 → 自定義問題（最後） */
+  /** 題目按分類分組：新版 Basic、Advanced 主體及測試章節（固定順序）→ 其他未知分類 → 自定義問題（最後） */
+  const visibleQuestions = useMemo(
+    () => questions.filter((q) => !(q.customer_id === null && q.active === false && LEGACY_SHARED_SECTION_KEYS.has(q.category || ""))),
+    [questions]
+  );
   const groups = useMemo(() => {
     const byCat = new Map<string, Question[]>();
-    for (const q of questions) {
+    for (const q of visibleQuestions) {
       const key = q.category || "custom";
       if (!byCat.has(key)) byCat.set(key, []);
       byCat.get(key)!.push(q);
@@ -161,7 +167,7 @@ export default function AdminInterviews({
     for (const [key, items] of byCat) ordered.push({ key, label: "其他問題", items });
     if (custom?.length) ordered.push({ key: "custom", label: tq.customGroup, items: custom });
     return ordered;
-  }, [questions, locale, tq.customGroup]);
+  }, [visibleQuestions, locale, tq.customGroup]);
 
   /** 錯誤及警告統一顯示中文，避免上游英文原文直接出現在介面。 */
   const showDetailModal = (type: "error" | "warning", title: string, detail: string) => {
@@ -370,7 +376,7 @@ export default function AdminInterviews({
               </List.Item>
             );
           };
-          if (!loading && questions.length === 0) {
+          if (!loading && visibleQuestions.length === 0) {
             return <List locale={{ emptyText: tq.empty }} />;
           }
           return (
