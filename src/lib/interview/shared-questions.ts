@@ -154,6 +154,53 @@ export const BASIC_RESUME_SECTION: QuestionSection = {
   },
 };
 export const ADVANCED_SELECTABLE_SECTION_KEY_SET = new Set<string>(ADVANCED_SELECTABLE_SECTION_KEYS);
+
+/** 進階面試勾選介面的主題分組；僅影響顯示順序，不影響出題順序與已儲存的 sections。 */
+export interface AdvancedSelectableGroup {
+  key: string;
+  label: { yue: string; zh: string; en: string };
+  keys: readonly string[];
+}
+export const ADVANCED_SELECTABLE_SECTION_GROUPS: AdvancedSelectableGroup[] = [
+  {
+    key: "profile",
+    label: { yue: "個人背景與經驗", zh: "个人背景与经验", en: "Personal Background & Experience" },
+    keys: ["adv-personal", "adv-family", "adv-financial", "skills", "language", "country"],
+  },
+  {
+    key: "work",
+    label: { yue: "工作與僱傭資料", zh: "工作与雇佣资料", en: "Work & Employment" },
+    keys: ["adv-willingness", "adv-general", "adv-employer", "preferences", "legal"],
+  },
+  {
+    key: "wellbeing",
+    label: { yue: "健康、安全與生活", zh: "健康、安全与生活", en: "Health, Safety & Lifestyle" },
+    keys: ["adv-health", "adv-social", "adv-security", "adv-hobbies", "adv-portfolio"],
+  },
+  {
+    key: "assessments",
+    label: { yue: "性格與能力測試", zh: "性格与能力测试", en: "Personality & Aptitude Tests" },
+    keys: ["personality", "aptitude"],
+  },
+  {
+    key: "care",
+    label: { yue: "照顧與家務技能測試", zh: "照顾与家务技能测试", en: "Care & Housework Skill Tests" },
+    keys: ["elderly-care", "pet-care", "housework-cooking", "child-care", "infant-care"],
+  },
+  {
+    key: "extra",
+    label: { yue: "額外題庫", zh: "额外题库", en: "Additional Question Bank" },
+    keys: [BASIC_RESUME_SECTION_KEY],
+  },
+];
+export function advancedSectionGroupLabel(
+  group: AdvancedSelectableGroup,
+  locale: "yue" | "cmn" | "zh" | "en" | "id" | "tl"
+): string {
+  if (locale === "en") return group.label.en;
+  if (locale === "zh" || locale === "cmn") return group.label.zh;
+  return group.label.yue;
+}
 export function sectionLabel(
   key: string,
   locale: "yue" | "cmn" | "zh" | "en" | "id" | "tl"
@@ -352,9 +399,9 @@ const ADVANCED_QUESTION_ARCHIVE: SharedQuestion[] = [
   { section: "infant-care", question: "How would you keep bottles and feeding equipment clean and sterilized?" },
 ];
 
-/** Advanced 非評分附加題：basic-info 8 題（舊面試兼容）+ elderly-care 8 題（可選）。 */
+/** Advanced 非評分附加題：只保留 elderly-care 8 題（可選）；舊 basic-info「基本資料」與個人紀錄重複，已取消種入。 */
 export const ADVANCED_QUESTIONS: SharedQuestion[] = ADVANCED_QUESTION_ARCHIVE.filter(
-  (q) => q.section === "basic-info" || q.section === "elderly-care"
+  (q) => q.section === "elderly-care"
 );
 
 /** 舊版 48 題僅供歷史對照；種子會將資料庫中對應的舊公共題保持下線。 */

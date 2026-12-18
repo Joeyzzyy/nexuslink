@@ -73,6 +73,7 @@ npm run build && npm run start
 14. `supabase/interview-agency-templates-v4.sql` — agency 模板偏好、Maid No、生成錯誤
 15. `supabase/customer-declaration.sql` — 用戶登記服務使用聲明同意時間及版本記錄
 15. `supabase/interview-optional-modules-v5.sql` — 恢復 `skills` / `language` / `country` / `preferences` / `legal` 五個可選分類；**新版部署必做**，否則這些分類會因題目仍為停用而少題
+16. `supabase/interview-remove-basic-info.sql` — 下線與「個人紀錄」重複的舊版「基本資料」(basic-info) 公共題；可重複執行
 
 ## 公共題庫導入（種子腳本）
 

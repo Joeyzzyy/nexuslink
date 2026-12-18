@@ -5,7 +5,7 @@
  *   npm run seed:questions                    # 插入缺失題目 + 為缺譯文/音頻嘅題目生成資產
  *   npm run seed:questions -- --force         # 全部重新生成 5 語譯文 + TTS 音頻
  *   npm run seed:questions -- --limit 3       # 只處理前 3 題（試跑用）
- *   npm run seed:questions -- --set advanced  # 只種 basic-info（舊面試兼容）+ elderly-care 共 16 題
+ *   npm run seed:questions -- --set advanced  # 只種 elderly-care 共 8 題（舊 basic-info 基本資料已取消）
  *   npm run seed:questions -- --set core70    # 只種 Advanced v2 主體審查表題庫（11 章節 70 題）
  *   npm run seed:questions -- --force --lang yue        # 只重新生成粵語音頻
  *   npm run seed:questions -- --force --lang zh,yue     # 只重新生成普通話 + 粵語
@@ -110,7 +110,7 @@ async function main() {
   const queue = LIMIT > 0 ? ALL_SEED.slice(0, LIMIT) : ALL_SEED;
   const langNote = LANG_FILTER?.length ? `，限 ${TARGET_LANGS.join("/")} 語音頻` : "";
   console.log(
-    `公共題庫種子：共 ${queue.length} 題（舊公共題 ${SHARED_SET.length} + Core70 ${CORE_SET.length} + Basic50 ${BASIC_V3_SET.length} + 評分/能力/DISC ${ASSESS_SET.length} + Advanced基本資料及長者 ${ADVANCED_SET.length}）${FORCE ? "（強制重新生成）" : ""}${langNote}\n`
+    `公共題庫種子：共 ${queue.length} 題（舊公共題 ${SHARED_SET.length} + Core70 ${CORE_SET.length} + Basic50 ${BASIC_V3_SET.length} + 評分/能力/DISC ${ASSESS_SET.length} + Advanced長者照顧 ${ADVANCED_SET.length}）${FORCE ? "（強制重新生成）" : ""}${langNote}\n`
   );
 
   // 已有公共題按「章節|題目原文」索引；只有 comprehensive 允許跨章節遷移，

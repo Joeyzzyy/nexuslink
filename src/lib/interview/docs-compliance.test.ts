@@ -8,10 +8,13 @@ import {
   LOOP_SECTIONS,
 } from "./question-banks-v3";
 import {
+  ADVANCED_SELECTABLE_SECTION_GROUPS,
   ADVANCED_SELECTABLE_SECTION_KEYS,
   ADVANCED_SELECTABLE_SECTIONS,
+  BASIC_RESUME_SECTION_KEY,
   CORE70_QUESTIONS,
   REACTIVATED_SHARED_SECTION_KEYS,
+  advancedSectionGroupLabel,
   sectionLabel,
 } from "./shared-questions";
 
@@ -37,6 +40,23 @@ describe("docs question-bank compliance", () => {
     expect(REACTIVATED_SHARED_SECTION_KEYS).toEqual([
       "skills", "language", "country", "preferences", "legal",
     ]);
+  });
+
+  it("groups every selectable advanced category exactly once for the UI", () => {
+    const groupedKeys = ADVANCED_SELECTABLE_SECTION_GROUPS.flatMap((group) => group.keys);
+    expect(groupedKeys).toHaveLength(ADVANCED_SELECTABLE_SECTIONS.length + 1);
+    expect(new Set(groupedKeys).size).toBe(groupedKeys.length);
+    expect(new Set(groupedKeys)).toEqual(
+      new Set([...ADVANCED_SELECTABLE_SECTION_KEYS, BASIC_RESUME_SECTION_KEY])
+    );
+    for (const group of ADVANCED_SELECTABLE_SECTION_GROUPS) {
+      expect(group.label.yue.trim()).toBeTruthy();
+      expect(group.label.zh.trim()).toBeTruthy();
+      expect(group.label.en.trim()).toBeTruthy();
+      expect(advancedSectionGroupLabel(group, "yue")).toBe(group.label.yue);
+      expect(advancedSectionGroupLabel(group, "zh")).toBe(group.label.zh);
+      expect(advancedSectionGroupLabel(group, "en")).toBe(group.label.en);
+    }
   });
 
   it("resolves labels for every Basic section instead of falling back to 其他問題", () => {

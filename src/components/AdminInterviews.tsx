@@ -27,10 +27,11 @@ import {
 import type { UploadFile } from "antd";
 import { useLanguage } from "@/lib/i18n";
 import {
+  ADVANCED_SELECTABLE_SECTION_GROUPS,
   ADVANCED_SELECTABLE_SECTIONS,
   ALL_QUESTION_SECTIONS,
-  BASIC_RESUME_SECTION_KEY,
   QUESTION_SECTIONS,
+  advancedSectionGroupLabel,
   sectionLabel,
 } from "@/lib/interview/shared-questions";
 import { BASIC_SECTIONS } from "@/lib/interview/question-banks-v3";
@@ -38,6 +39,9 @@ import { BASIC_SECTIONS } from "@/lib/interview/question-banks-v3";
 const QUESTION_GROUP_SECTIONS = [...BASIC_SECTIONS, ...ALL_QUESTION_SECTIONS];
 /** 隱藏已停用的舊版公共題，避免與現用章節重複顯示；重新啟用的可選分類不受影響。 */
 const LEGACY_SHARED_SECTION_KEYS = new Set(QUESTION_SECTIONS.map((s) => s.key));
+/** 舊版「基本資料」(basic-info) 與「個人紀錄」內容重複，已取消，不再於題庫列表顯示。 */
+const REMOVED_QUESTION_GROUP_KEYS = new Set(["basic-info"]);
+const ALL_ADVANCED_OPTION_KEYS: string[] = ADVANCED_SELECTABLE_SECTION_GROUPS.flatMap((group) => [...group.keys]);
 
 interface Question {
   id: string;
@@ -122,6 +126,18 @@ export default function AdminInterviews({
   const workerNameValue = Form.useWatch("workerName", form);
   const resumeTextValue = Form.useWatch("resumeText", form);
   const planValue = Form.useWatch("plan", form);
+  const watchedSections = Form.useWatch("sections", form);
+  const selectedSectionValues: string[] = Array.isArray(watchedSections)
+    ? watchedSections
+    : ADVANCED_SELECTABLE_SECTIONS.map((s) => s.key);
+  const selectedSectionSet = new Set(selectedSectionValues);
+  const toggleSectionGroup = (keys: readonly string[], allSelected: boolean) => {
+    const groupKeys = new Set(keys);
+    const next = allSelected
+      ? selectedSectionValues.filter((key) => !groupKeys.has(key))
+      : [...selectedSectionValues, ...keys.filter((key) => !selectedSectionSet.has(key))];
+    form.setFieldValue("sections", next);
+  };
   /** advanced 訂閱用戶可選自製 CV；否則固定 basic */
   const canUseAdvanced = entitlement === "advanced";
   const effectivePlan = canUseAdvanced && planValue === "advanced" ? "advanced" : "basic";
@@ -151,7 +167,11 @@ export default function AdminInterviews({
 
   /** 題目按分類分組：新版 Basic、Advanced 主體及測試章節（固定順序）→ 其他未知分類 → 自定義問題（最後） */
   const visibleQuestions = useMemo(
-    () => questions.filter((q) => !(q.customer_id === null && q.active === false && LEGACY_SHARED_SECTION_KEYS.has(q.category || ""))),
+    () => questions.filter(
+      (q) =>
+        !REMOVED_QUESTION_GROUP_KEYS.has(q.category || "") &&
+        !(q.customer_id === null && q.active === false && LEGACY_SHARED_SECTION_KEYS.has(q.category || ""))
+    ),
     [questions]
   );
   const groups = useMemo(() => {
@@ -489,19 +509,69 @@ export default function AdminInterviews({
               initialValue={ADVANCED_SELECTABLE_SECTIONS.map((s) => s.key)}
               extra={<span className="block text-[12.5px] leading-[1.7] text-[#8b95ad]">{tcr.sectionsHint}</span>}
             >
-              <Checkbox.Group
-                className="grid grid-cols-2 gap-y-2"
-                options={[
-                  ...ADVANCED_SELECTABLE_SECTIONS.map((s) => ({
-                    label: sectionLabel(s.key, locale),
-                    value: s.key,
-                  })),
-                  {
-                    label: sectionLabel(BASIC_RESUME_SECTION_KEY, locale),
-                    value: BASIC_RESUME_SECTION_KEY,
-                  },
-                ]}
-              />
+              <Checkbox.Group className="block w-full">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-black/[0.025] px-3 py-2">
+                  <span className="text-[12.5px] font-medium text-[#5d6b85]">
+                    {tcr.sectionsSelected(
+                      ALL_ADVANCED_OPTION_KEYS.filter((key) => selectedSectionSet.has(key)).length,
+                      ALL_ADVANCED_OPTION_KEYS.length
+                    )}
+                  </span>
+                  <div className="flex items-center gap-3 text-[12px]">
+                    <button
+                      type="button"
+                      onClick={() => form.setFieldValue("sections", ALL_ADVANCED_OPTION_KEYS)}
+                      className="cursor-pointer rounded-md border-0 bg-transparent px-1 py-0.5 text-[#4f46e5] hover:bg-[#4f46e5]/10"
+                    >
+                      {tcr.selectAllSections}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => form.setFieldValue("sections", [])}
+                      className="cursor-pointer rounded-md border-0 bg-transparent px-1 py-0.5 text-[#8b95ad] hover:bg-black/[0.05]"
+                    >
+                      {tcr.clearAllSections}
+                    </button>
+                  </div>
+                </div>
+                <div className="grid gap-3">
+                  {ADVANCED_SELECTABLE_SECTION_GROUPS.map((group) => {
+                    const selectedCount = group.keys.filter((key) => selectedSectionSet.has(key)).length;
+                    const allSelected = selectedCount === group.keys.length;
+                    return (
+                      <div
+                        key={group.key}
+                        className="rounded-xl border border-black/[0.06] bg-black/[0.015] px-3.5 py-3"
+                      >
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-semibold text-[#161b2e]">
+                            {advancedSectionGroupLabel(group, locale)}
+                            <span className="ml-1.5 text-[11.5px] font-normal text-[#8b95ad]">
+                              {selectedCount}/{group.keys.length}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleSectionGroup(group.keys, allSelected)}
+                            className="cursor-pointer rounded-md border-0 bg-transparent px-1.5 py-0.5 text-[12px] text-[#4f46e5] hover:bg-[#4f46e5]/10"
+                          >
+                            {allSelected ? tcr.groupClear : tcr.groupSelectAll}
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 lg:grid-cols-3">
+                          {group.keys.map((key) => (
+                            <Checkbox key={key} value={key}>
+                              <span className="text-[13px] leading-[1.5] text-[#3d4763]">
+                                {sectionLabel(key, locale)}
+                              </span>
+                            </Checkbox>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Checkbox.Group>
             </Form.Item>
           )}
           <Form.Item
